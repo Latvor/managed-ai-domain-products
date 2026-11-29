@@ -1,0 +1,660 @@
+{
+  "format": "coord-ecosystem-workflow-records/1",
+  "domain_id": "products",
+  "records": [
+    {
+      "id": "proc-product-vision-and-direction",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Product Vision and Direction",
+        "summary": "Pin the direction, disposition, and measured user decision, with an owner for every remainder.",
+        "source_id": "products/practices/product-vision-and-direction.md"
+      }
+    },
+    {
+      "id": "dim-product-vision-and-direction",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Product Vision and Direction",
+        "metric_kind": "product-vision-and-direction",
+        "acceptance_rule": "Pin the direction, disposition, and measured user decision, with an owner for every remainder."
+      }
+    },
+    {
+      "id": "role-composition-decider",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-product-vision-and-direction"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-vision-and-direction"
+        }
+      ],
+      "content": {
+        "name": "Composition Decider",
+        "summary": "Pin the direction, disposition, and measured user decision, with an owner for every remainder.",
+        "capabilities": [
+          "product-vision-and-direction"
+        ],
+        "artifact_types": [
+          "products/disposition"
+        ]
+      }
+    },
+    {
+      "id": "step-product-vision-and-direction",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-composition-decider"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-product-vision-and-direction"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-vision-and-direction"
+        }
+      ],
+      "content": {
+        "title": "Record disposition",
+        "phase_kind": "decide",
+        "order": 1,
+        "expected_artifacts": [
+          "products/disposition"
+        ]
+      }
+    },
+    {
+      "id": "fam-product-vision-and-direction",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-composition-decider"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-product-vision-and-direction"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-product-vision-and-direction"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-vision-and-direction"
+        }
+      ],
+      "content": {
+        "name": "Product Vision and Direction",
+        "summary": "Pin the direction, disposition, and measured user decision, with an owner for every remainder.",
+        "artifact_types": [
+          "products/disposition"
+        ]
+      }
+    },
+    {
+      "id": "proc-product-builds-and-rounds",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Product Builds and Rounds",
+        "summary": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work.",
+        "source_id": "products/practices/product-builds-and-rounds.md"
+      }
+    },
+    {
+      "id": "dim-product-builds-and-rounds",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Product Builds and Rounds",
+        "metric_kind": "product-builds-and-rounds",
+        "acceptance_rule": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work."
+      }
+    },
+    {
+      "id": "role-round-builder",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-product-builds-and-rounds"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-builds-and-rounds"
+        }
+      ],
+      "content": {
+        "name": "Round Builder",
+        "summary": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work.",
+        "capabilities": [
+          "product-builds-and-rounds"
+        ],
+        "artifact_types": [
+          "products/frozen-build"
+        ]
+      }
+    },
+    {
+      "id": "step-product-builds-and-rounds",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-round-builder"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-product-builds-and-rounds"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-builds-and-rounds"
+        }
+      ],
+      "content": {
+        "title": "Record frozen build",
+        "phase_kind": "act",
+        "order": 1,
+        "expected_artifacts": [
+          "products/frozen-build"
+        ]
+      }
+    },
+    {
+      "id": "fam-product-builds-and-rounds",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-round-builder"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-product-builds-and-rounds"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-product-builds-and-rounds"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-product-builds-and-rounds"
+        }
+      ],
+      "content": {
+        "name": "Product Builds and Rounds",
+        "summary": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work.",
+        "artifact_types": [
+          "products/frozen-build"
+        ]
+      }
+    },
+    {
+      "id": "proc-freeze-sealed-reading-and-test",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Freeze, Sealed Reading and Test",
+        "summary": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes.",
+        "source_id": "products/practices/freeze-sealed-reading-and-test.md"
+      }
+    },
+    {
+      "id": "dim-freeze-sealed-reading-and-test",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Freeze, Sealed Reading and Test",
+        "metric_kind": "freeze-sealed-reading-and-test",
+        "acceptance_rule": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes."
+      }
+    },
+    {
+      "id": "role-independent-reader",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-freeze-sealed-reading-and-test"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-freeze-sealed-reading-and-test"
+        }
+      ],
+      "content": {
+        "name": "Independent Reader",
+        "summary": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes.",
+        "capabilities": [
+          "freeze-sealed-reading-and-test"
+        ],
+        "artifact_types": [
+          "products/sealed-reading"
+        ]
+      }
+    },
+    {
+      "id": "step-freeze-sealed-reading-and-test",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-independent-reader"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-freeze-sealed-reading-and-test"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-freeze-sealed-reading-and-test"
+        }
+      ],
+      "content": {
+        "title": "Record sealed reading",
+        "phase_kind": "observe",
+        "order": 1,
+        "expected_artifacts": [
+          "products/sealed-reading"
+        ]
+      }
+    },
+    {
+      "id": "fam-freeze-sealed-reading-and-test",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-independent-reader"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-freeze-sealed-reading-and-test"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-freeze-sealed-reading-and-test"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-freeze-sealed-reading-and-test"
+        }
+      ],
+      "content": {
+        "name": "Freeze, Sealed Reading and Test",
+        "summary": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes.",
+        "artifact_types": [
+          "products/sealed-reading"
+        ]
+      }
+    },
+    {
+      "id": "proc-merge-to-live",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Merge to Live",
+        "summary": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition.",
+        "source_id": "products/practices/merge-to-live.md"
+      }
+    },
+    {
+      "id": "dim-merge-to-live",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Merge to Live",
+        "metric_kind": "merge-to-live",
+        "acceptance_rule": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition."
+      }
+    },
+    {
+      "id": "role-merge-operator",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-merge-to-live"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-merge-to-live"
+        }
+      ],
+      "content": {
+        "name": "Merge Operator",
+        "summary": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition.",
+        "capabilities": [
+          "merge-to-live"
+        ],
+        "artifact_types": [
+          "products/live-declaration"
+        ]
+      }
+    },
+    {
+      "id": "step-merge-to-live",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-merge-operator"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-merge-to-live"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-merge-to-live"
+        }
+      ],
+      "content": {
+        "title": "Record live declaration",
+        "phase_kind": "act",
+        "order": 1,
+        "expected_artifacts": [
+          "products/live-declaration"
+        ]
+      }
+    },
+    {
+      "id": "fam-merge-to-live",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-merge-operator"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-merge-to-live"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-merge-to-live"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-merge-to-live"
+        }
+      ],
+      "content": {
+        "name": "Merge to Live",
+        "summary": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition.",
+        "artifact_types": [
+          "products/live-declaration"
+        ]
+      }
+    },
+    {
+      "id": "proc-landing-story-and-user-journey",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Landing Story and User Journey",
+        "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+        "source_id": "products/practices/landing-story-and-user-journey.md"
+      }
+    },
+    {
+      "id": "dim-landing-story-and-user-journey",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Landing Story and User Journey",
+        "metric_kind": "landing-story-and-user-journey",
+        "acceptance_rule": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage."
+      }
+    },
+    {
+      "id": "role-journey-editor",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-landing-story-and-user-journey"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-landing-story-and-user-journey"
+        }
+      ],
+      "content": {
+        "name": "Journey Editor",
+        "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+        "capabilities": [
+          "landing-story-and-user-journey"
+        ],
+        "artifact_types": [
+          "products/landing-candidate"
+        ]
+      }
+    },
+    {
+      "id": "step-landing-story-and-user-journey",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-journey-editor"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-landing-story-and-user-journey"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-landing-story-and-user-journey"
+        }
+      ],
+      "content": {
+        "title": "Record landing candidate",
+        "phase_kind": "act",
+        "order": 1,
+        "expected_artifacts": [
+          "products/landing-candidate"
+        ]
+      }
+    },
+    {
+      "id": "fam-landing-story-and-user-journey",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-journey-editor"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-landing-story-and-user-journey"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-landing-story-and-user-journey"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-landing-story-and-user-journey"
+        }
+      ],
+      "content": {
+        "name": "Landing Story and User Journey",
+        "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+        "artifact_types": [
+          "products/landing-candidate"
+        ]
+      }
+    },
+    {
+      "id": "proc-gaps-and-findings-with-owners",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Gaps and Findings with Owners",
+        "summary": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check.",
+        "source_id": "products/practices/gaps-and-findings-with-owners.md"
+      }
+    },
+    {
+      "id": "dim-gaps-and-findings-with-owners",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Gaps and Findings with Owners",
+        "metric_kind": "gaps-and-findings-with-owners",
+        "acceptance_rule": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check."
+      }
+    },
+    {
+      "id": "role-finding-owner",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-gaps-and-findings-with-owners"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-gaps-and-findings-with-owners"
+        }
+      ],
+      "content": {
+        "name": "Finding Owner",
+        "summary": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check.",
+        "capabilities": [
+          "gaps-and-findings-with-owners"
+        ],
+        "artifact_types": [
+          "products/owned-finding"
+        ]
+      }
+    },
+    {
+      "id": "step-gaps-and-findings-with-owners",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-finding-owner"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-gaps-and-findings-with-owners"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-gaps-and-findings-with-owners"
+        }
+      ],
+      "content": {
+        "title": "Record owned finding",
+        "phase_kind": "orient",
+        "order": 1,
+        "expected_artifacts": [
+          "products/owned-finding"
+        ]
+      }
+    },
+    {
+      "id": "fam-gaps-and-findings-with-owners",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-finding-owner"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-gaps-and-findings-with-owners"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-gaps-and-findings-with-owners"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-gaps-and-findings-with-owners"
+        }
+      ],
+      "content": {
+        "name": "Gaps and Findings with Owners",
+        "summary": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check.",
+        "artifact_types": [
+          "products/owned-finding"
+        ]
+      }
+    }
+  ]
+}

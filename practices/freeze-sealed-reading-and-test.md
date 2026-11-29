@@ -1,0 +1,7 @@
+# Freeze, Sealed Reading and Test
+
+Seal the builder's dated weakest-step account and the decider's independent reading of the same immutable freeze before either reads the other's account. Record which views each opened and what the person did and saw. Relay disagreement to the decider with the exact route and evidence. Run independent cold-reader checks in addition to the sealed pair where the release claim calls for them. Give the cold reader neutral names and keep the expected answer and brief out of the first look.
+
+Calibrate on a known difference and the strongest demonstrated baseline for each key ability. Before the test, write the stopping rule and commission independently drawn domain cases and an answer key. Compare the same decision on two inputs that should yield different outcomes. Ask for actions and consequences, grade against the independent key, and record the facts the user had to find, join or infer.
+
+Use the standing browser harness on the exact bytes at the required sizes, motion settings and input modes. Include real presses, typing, focus, and touch paths when the claim depends on them. Keep original failures and bounded retries with the same route and target. Distinguish application findings, tool and load faults, and uncovered work. Use a second engine where a disputed behavior requires it. State exactly what the test can establish and which path, device or condition remains unread.

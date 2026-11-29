@@ -1,0 +1,80 @@
+{
+  "format": "managed-ai-source-catalogue/1",
+  "id": "products-catalogue",
+  "version": "1.0.0",
+  "title": "Product Vision, Evidence, and Delivery",
+  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+  "source_root": ".",
+  "sources": [
+    {
+      "id": "products/README.md",
+      "path": "README.md",
+      "title": "Product Vision, Evidence, and Delivery",
+      "kind": "document",
+      "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+      "exposure": "available",
+      "bytes": 1033,
+      "sha256": "4dd4a744b00170326e06d3cda2467674da0b18e5013f5ac4c3b0fa5cbc29b221"
+    },
+    {
+      "id": "products/practices/product-vision-and-direction.md",
+      "path": "practices/product-vision-and-direction.md",
+      "title": "Product Vision and Direction",
+      "kind": "procedure",
+      "summary": "Pin the direction, disposition, and measured user decision, with an owner for every remainder.",
+      "exposure": "available",
+      "bytes": 1276,
+      "sha256": "e20acf3636ccf554846c3effde2152a07749756ac1b07e6fdb70cac4a6626439"
+    },
+    {
+      "id": "products/practices/product-builds-and-rounds.md",
+      "path": "practices/product-builds-and-rounds.md",
+      "title": "Product Builds and Rounds",
+      "kind": "procedure",
+      "summary": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work.",
+      "exposure": "available",
+      "bytes": 1297,
+      "sha256": "9dd05c210aed7c20206989887504a1ca24b76d582a2c36eb874e3ec71a3d607d"
+    },
+    {
+      "id": "products/practices/freeze-sealed-reading-and-test.md",
+      "path": "practices/freeze-sealed-reading-and-test.md",
+      "title": "Freeze, Sealed Reading and Test",
+      "kind": "procedure",
+      "summary": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes.",
+      "exposure": "available",
+      "bytes": 1431,
+      "sha256": "94dc95f46fdac81e23e39a9c1f85b77151ec072fa947a39f7c29e435c1976540"
+    },
+    {
+      "id": "products/practices/merge-to-live.md",
+      "path": "practices/merge-to-live.md",
+      "title": "Merge to Live",
+      "kind": "procedure",
+      "summary": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition.",
+      "exposure": "available",
+      "bytes": 1213,
+      "sha256": "f3f5c93e13634a59ba22205cf650c67d750c41b539194b1cba116d0e2e441b6f"
+    },
+    {
+      "id": "products/practices/landing-story-and-user-journey.md",
+      "path": "practices/landing-story-and-user-journey.md",
+      "title": "Landing Story and User Journey",
+      "kind": "procedure",
+      "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+      "exposure": "available",
+      "bytes": 1288,
+      "sha256": "91d00a21baadd3b275f8d63ba5fbef39739e8e12d264f38be2c5e5ae30e8afdd"
+    },
+    {
+      "id": "products/practices/gaps-and-findings-with-owners.md",
+      "path": "practices/gaps-and-findings-with-owners.md",
+      "title": "Gaps and Findings with Owners",
+      "kind": "procedure",
+      "summary": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check.",
+      "exposure": "available",
+      "bytes": 1152,
+      "sha256": "8d72962b8425c43996b7ca2a17861cb463327a667c8d867769f4b0f7a3aa57ae"
+    }
+  ]
+}

@@ -1,0 +1,439 @@
+{
+  "format": "managed-ai-domain/1",
+  "id": "products",
+  "version": "1.0.0",
+  "engine_api": "managed-ai-runtime/1",
+  "title": "Product Vision, Evidence, and Delivery",
+  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+  "description": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+  "source_root": ".",
+  "requires_domains": [],
+  "catalogue": {
+    "path": "catalogue.json",
+    "sha256": "64159f81d0b706a56df3bb6598e62a4696a076c3dd84c92797ff77ec9fd08cc8"
+  },
+  "entry_sources": [
+    "products/README.md",
+    "products/practices/product-vision-and-direction.md",
+    "products/practices/product-builds-and-rounds.md",
+    "products/practices/freeze-sealed-reading-and-test.md",
+    "products/practices/merge-to-live.md",
+    "products/practices/landing-story-and-user-journey.md",
+    "products/practices/gaps-and-findings-with-owners.md"
+  ],
+  "relation_vocabulary": {
+    "predicates": [
+      "maps-to",
+      "includes-role",
+      "has-step",
+      "assigned-to",
+      "follows-procedure",
+      "uses-procedure",
+      "measures",
+      "opens-obligation",
+      "closes-obligation",
+      "observes",
+      "revises-prediction",
+      "informed-by",
+      "references-artifact",
+      "depends-on",
+      "reviews",
+      "locks-region",
+      "promotes-artifact",
+      "supersedes"
+    ],
+    "provenance_self_loop_relations": []
+  },
+  "schemas": {
+    "products-dimension": {
+      "title": "Product Practice Dimension",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "title",
+        "summary",
+        "procedure_source_ids"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "enum": [
+            "product-vision-and-direction",
+            "product-builds-and-rounds",
+            "freeze-sealed-reading-and-test",
+            "merge-to-live",
+            "landing-story-and-user-journey",
+            "gaps-and-findings-with-owners"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "procedure_source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "products-disposition": {
+      "title": "Product Composition Disposition",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_digest",
+        "direction",
+        "owner_role",
+        "outcome",
+        "evidence",
+        "conditions",
+        "open_findings"
+      ],
+      "properties": {
+        "candidate_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "direction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "promote",
+            "revise",
+            "set-aside"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "open_findings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "products-build-freeze": {
+      "title": "Product Build Freeze",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_slug",
+        "baseline_digest",
+        "candidate_digest",
+        "manifest_digest",
+        "file_count",
+        "check_results",
+        "unread_routes"
+      ],
+      "properties": {
+        "product_slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "file_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "check_results": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "unread_routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "products-sealed-reading": {
+      "title": "Independent Sealed Reading",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "freeze_digest",
+        "reader_perspective",
+        "sealed_at",
+        "views",
+        "weakest_step",
+        "calibration",
+        "verdict",
+        "claim_boundary"
+      ],
+      "properties": {
+        "freeze_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reader_perspective": {
+          "type": "string",
+          "enum": [
+            "builder",
+            "decider",
+            "fresh-reader"
+          ]
+        },
+        "sealed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "weakest_step": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calibration": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "not-run"
+          ]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "revise",
+            "insufficient-evidence"
+          ]
+        },
+        "claim_boundary": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "products-live-declaration": {
+      "title": "Verified Live Declaration",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_digest",
+        "previous_live_digest",
+        "served_digest",
+        "route_results",
+        "exceptions",
+        "publication_state",
+        "declared_at"
+      ],
+      "properties": {
+        "candidate_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "previous_live_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "served_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "route_results": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "publication_state": {
+          "type": "string",
+          "enum": [
+            "local",
+            "pushed",
+            "deployed"
+          ]
+        },
+        "declared_at": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "products-landing-stage": {
+      "title": "Landing Journey Stage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_digest",
+        "product_build_digest",
+        "visitor_action",
+        "observable_change",
+        "representation",
+        "claim_boundary",
+        "fresh_reader_result"
+      ],
+      "properties": {
+        "candidate_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "product_build_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "visitor_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observable_change": {
+          "type": "string",
+          "minLength": 1
+        },
+        "representation": {
+          "type": "string",
+          "enum": [
+            "interactive",
+            "recorded-action",
+            "still"
+          ]
+        },
+        "claim_boundary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fresh_reader_result": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "products-finding": {
+      "title": "Owned Product Finding",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "scope",
+        "observed_effect",
+        "evidence",
+        "owner_role",
+        "state",
+        "resolution_check"
+      ],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "product-vision-and-direction",
+            "product-builds-and-rounds",
+            "freeze-sealed-reading-and-test",
+            "merge-to-live",
+            "landing-story-and-user-journey",
+            "gaps-and-findings-with-owners"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_effect": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "owner_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "blocked",
+            "verified",
+            "reopened"
+          ]
+        },
+        "resolution_check": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}
