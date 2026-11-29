@@ -1,5 +1,6 @@
 """Observe pinned Products packages at the managed-ai-integrator/1 boundary."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -14,7 +15,17 @@ from managed_ai_etl.core.contract import (
     digest,
     parse_utc,
 )
-from managed_ai_information.core.storage import MAX_BYTES, read_bytes, strict_json_loads
+from managed_ai_information.core.storage import (
+    MAX_BYTES,
+    exclusive,
+    read_bytes,
+    shared,
+    strict_json_loads,
+)
+from managed_ai_information.store.ingest import (
+    load_existing_records,
+    record_matches_desired,
+)
 from managed_ai_information.store.selection.domain_selection import (
     DomainSelection,
     load_json,
@@ -131,6 +142,7 @@ def _validate_workflows(
     if not any(row["kind"] == "workflow-family" for row in records):
         raise ValueError("Products workflow records must declare a family")
 
+    targets = {ident: defaultdict(set) for ident in by_id}
     for row in records:
         kind = row["kind"]
         allowed = WORKFLOW_EDGES[kind]
@@ -140,8 +152,7 @@ def _validate_workflows(
             _valid_field(content[key], expected) for key, expected in fields.items()
         ):
             raise ValueError(f"invalid Products workflow content: {row['id']}")
-        seen = set()
-        relations = set()
+        relations = targets[row["id"]]
         for edge in row["relations"]:
             if (
                 not isinstance(edge, dict)
@@ -154,18 +165,35 @@ def _validate_workflows(
                 relation not in allowed
                 or relation not in predicates
                 or by_id.get(target, {}).get("kind") != allowed[relation]
-                or (relation, target) in seen
+                or target in relations[relation]
             ):
                 raise ValueError(f"invalid workflow edge from {row['id']}: {edge}")
-            seen.add((relation, target))
-            relations.add(relation)
-        if relations != allowed.keys():
+            relations[relation].add(target)
+        if kind == "workflow-step" and len(relations.get("assigned-to", ())) != 1:
+            raise ValueError(
+                f"Products workflow step requires exactly one assignee: {row['id']}"
+            )
+        if relations.keys() != allowed.keys():
             raise ValueError(f"missing workflow edges from {row['id']}")
         if (
             kind == "procedure"
             and row["content"].get("source_id") not in procedure_sources
         ):
             raise ValueError(f"workflow procedure source is unpinned: {row['id']}")
+    included_steps = set()
+    for row in records:
+        if row["kind"] != "workflow-family":
+            continue
+        family = targets[row["id"]]
+        for step in family["has-step"]:
+            if not targets[step]["assigned-to"] <= family["includes-role"]:
+                raise ValueError(
+                    f"Products workflow step {step} has an assignee outside family {row['id']}"
+                )
+            included_steps.add(step)
+    for row in records:
+        if row["kind"] == "workflow-step" and row["id"] not in included_steps:
+            raise ValueError(f"Products workflow step has no family: {row['id']}")
     return records
 
 
@@ -261,8 +289,9 @@ def read_edition(
     )[0]
 
 
-def install_workflows(system: System, root: Path, domain_sha256: str) -> dict:
-    """Publish verified workflows in one batch to a store already mounting this exact domain."""
+def _mounted_workflows(
+    system: System, root: Path, domain_sha256: str
+) -> list[dict[str, Any]]:
     manifest = (root / "domain.json").resolve()
     if not any(
         (system.root / binding["path"]).resolve() == manifest
@@ -270,23 +299,67 @@ def install_workflows(system: System, root: Path, domain_sha256: str) -> dict:
         for binding in system.persisted_descriptor.get("domains", ())
     ):
         raise ValueError("receiving store must mount the exact Products domain pin")
-    _, records = _capture(root, domain_sha256, domain_sha256)
-    return system.put_batch(
-        {
-            "format": "managed-ai-batch-update/1",
-            "id": f"products-workflows-{domain_sha256}",
-            "instance_id": system.instance_id,
-            "operations": [
-                {
-                    "id": row["id"],
-                    "expected_revision": 0,
-                    "mode": "replace",
-                    "record": row,
-                }
-                for row in records
+    return _capture(root, domain_sha256, domain_sha256)[1]
+
+
+def install_workflows(system: System, root: Path, domain_sha256: str) -> dict:
+    """Publish verified workflows in one batch to a store already mounting this exact domain."""
+    records = _mounted_workflows(system, root, domain_sha256)
+    with exclusive(system.ex.root / "owner.lock"):
+        return system.put_batch(
+            {
+                "format": "managed-ai-batch-update/1",
+                "id": f"products-workflows-{domain_sha256}",
+                "instance_id": system.instance_id,
+                "operations": [
+                    {
+                        "id": row["id"],
+                        "expected_revision": 0,
+                        "mode": "replace",
+                        "record": row,
+                    }
+                    for row in records
+                ],
+            }
+        )
+
+
+class WorkflowAdoptionConflict(ValueError):
+    """The existing workflow store differs from the independently pinned edition."""
+
+
+def adopt_workflows(system: System, root: Path, domain_sha256: str) -> dict:
+    """Qualify a complete native predecessor in place and return its existing head pins."""
+    if system.backend_bridge.is_primary:
+        raise WorkflowAdoptionConflict(
+            "workflow adoption requires an authoritative native store"
+        )
+    with shared(system.ex.root / "owner.lock"):
+        records = _mounted_workflows(system, root, domain_sha256)
+        heads = load_existing_records(system)
+        expected = {row["id"]: row for row in records}
+        missing = sorted(expected.keys() - heads.keys())
+        unexpected = sorted(
+            ident
+            for ident in heads.keys() - expected.keys()
+            if heads[ident]["kind"] in WORKFLOW_EDGES
+        )
+        different = sorted(
+            ident
+            for ident in expected.keys() & heads.keys()
+            if not record_matches_desired(heads[ident], expected[ident], {})
+        )
+        if missing or unexpected or different:
+            raise WorkflowAdoptionConflict(
+                f"workflow adoption conflict (missing={missing}, unexpected={unexpected}, divergent={different})"
+            )
+        return {
+            "domain_sha256": domain_sha256,
+            "records": [
+                {key: heads[ident][key] for key in ("id", "revision", "sha256")}
+                for ident in sorted(expected)
             ],
         }
-    )
 
 
 def publish_reconciliation(

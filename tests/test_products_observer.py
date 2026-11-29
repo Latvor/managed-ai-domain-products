@@ -5,12 +5,20 @@ import unittest
 from hashlib import sha256
 from pathlib import Path
 
+from coord_ecosystem import (
+    CoordinationTopology,
+    TopologyConfig,
+    WorkflowGraphResolver,
+    materialize_domain_store,
+)
 from managed_ai_etl.core.contract import ConnectorRegistry, Target, digest
 from managed_ai_etl.core.runtime import InboundRuntime
 from managed_ai_information.store.system import System
 
 from products_observer import (
     ProductsObserver,
+    WorkflowAdoptionConflict,
+    adopt_workflows,
     install_workflows,
     publish_reconciliation,
     read_edition,
@@ -70,6 +78,44 @@ class ProductsObserverTests(unittest.TestCase):
 
     def read_json(self, name):
         return json.loads((self.package / name).read_bytes())
+
+    def materialize(self, store, pin, installer=install_workflows):
+        return materialize_domain_store(
+            self.package,
+            store,
+            expected_domain_sha256=pin,
+            verified_installer=installer,
+        )
+
+    def workflow_heads(self, store):
+        if not (store / "system.json").is_file():
+            return {}
+        with System(store) as system:
+            return {row["id"]: row for row in system.records() if row["id"] != "goal"}
+
+    def prepared_store(self, rows):
+        store = self.root / "prepared"
+        System.initialize(
+            store,
+            {"contribution": "Prepare an existing workflow store"},
+            domains=[self.package / "domain.json"],
+        )
+        with System(store) as system:
+            for row in rows:
+                system.put(row, 0)
+            system.put({"id": "existing-note", "kind": "observation", "content": {}}, 0)
+        return store
+
+    def resolve(self, store):
+        for slot in ("work", "artifacts"):
+            path = self.root / slot
+            if not path.exists():
+                System.initialize(path, {"contribution": "Resolve workflows"})
+        config = TopologyConfig(
+            self.root / "work", self.root / "artifacts", {"products": store}
+        )
+        with CoordinationTopology(config) as topology:
+            return WorkflowGraphResolver(topology).resolve_domain("products")
 
     def reseal(self, catalogue=None):
         if catalogue is None:
@@ -157,6 +203,208 @@ class ProductsObserverTests(unittest.TestCase):
             self.assertEqual(len(receipt["records"]), 30)
             self.assertEqual(install_workflows(system, self.package, pin), receipt)
             self.assertEqual(len(system.records()), 31)
+
+    def test_coordination_materializes_and_resolves_all_families(self):
+        store = self.root / "verified"
+        pin = file_digest(self.package / "domain.json")
+        receipts = []
+
+        def installer(system, package, received_pin):
+            self.assertEqual(received_pin, pin)
+            receipts.append(install_workflows(system, package, received_pin))
+
+        self.assertEqual(self.materialize(store, pin, installer), store)
+        self.assertEqual(len(self.workflow_heads(store)), 30)
+        self.assertEqual(self.materialize(store, pin, installer), store)
+        self.assertEqual(len(receipts[0]["records"]), 30)
+        self.assertEqual(receipts[0], receipts[1])
+        families = self.resolve(store)
+        self.assertEqual(len(families), 6)
+        for family in families:
+            self.assertTrue(family.steps)
+            self.assertTrue(
+                all(step.role_id in family.role_ids() for step in family.steps)
+            )
+
+    def test_coordination_refuses_catalogue_pinned_workflows_without_authority(self):
+        pin = file_digest(self.package / "domain.json")
+        for index, kwargs in enumerate(
+            (
+                {},
+                {"expected_domain_sha256": pin},
+                {"verified_installer": install_workflows},
+            )
+        ):
+            store = self.root / f"missing-authority-{index}"
+            with (
+                self.subTest(kwargs=kwargs),
+                self.assertRaisesRegex(ValueError, "trusted installer and domain pin"),
+            ):
+                materialize_domain_store(self.package, store, **kwargs)
+            self.assertEqual(self.workflow_heads(store), {})
+
+    def test_coordination_refuses_a_stale_domain_pin(self):
+        store = self.root / "stale-domain"
+        pin = file_digest(self.package / "domain.json")
+        manifest = self.read_json("domain.json")
+        manifest["title"] += " revised"
+        self.write_json("domain.json", manifest)
+        with self.assertRaisesRegex(ValueError, "domain pin mismatch"):
+            self.materialize(store, pin)
+        self.assertEqual(self.workflow_heads(store), {})
+
+    def test_coordination_refuses_a_stale_catalogue_pin(self):
+        store = self.root / "stale-catalogue"
+        pin = file_digest(self.package / "domain.json")
+        (self.package / "catalogue.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            self.materialize(store, pin)
+        self.assertEqual(self.workflow_heads(store), {})
+
+    def test_coordination_refuses_stale_workflows_and_practices(self):
+        pin = file_digest(self.package / "domain.json")
+        for name in ("workflow_records.json", "practices/product-builds-and-rounds.md"):
+            path = self.package / name
+            original = path.read_bytes()
+            store = self.root / ("stale-" + path.stem)
+            with self.subTest(member=name):
+                path.write_bytes(original + b" ")
+                try:
+                    with self.assertRaises(ValueError):
+                        self.materialize(store, pin)
+                    self.assertEqual(self.workflow_heads(store), {})
+                finally:
+                    path.write_bytes(original)
+
+    def test_adoption_preserves_all_heads_and_the_read_only_predecessor(self):
+        pin = file_digest(self.package / "domain.json")
+        store = self.prepared_store(self.read_json("workflow_records.json")["records"])
+        descriptor = (store / "system.json").read_bytes()
+        before = self.workflow_heads(store)
+        old_families = self.resolve(store)
+        self.assertEqual(self.materialize(store, pin, adopt_workflows), store)
+        with System(store) as system:
+            result = adopt_workflows(system, self.package, pin)
+            self.assertEqual(result, adopt_workflows(system, self.package, pin))
+        self.assertEqual(result["domain_sha256"], pin)
+        self.assertEqual(len(result["records"]), 30)
+        self.assertEqual(
+            {head["id"]: head["sha256"] for head in result["records"]},
+            {
+                ident: row["sha256"]
+                for ident, row in before.items()
+                if ident != "existing-note"
+            },
+        )
+        self.assertEqual(self.workflow_heads(store), before)
+        self.assertEqual((store / "system.json").read_bytes(), descriptor)
+        self.assertEqual(len(old_families), 6)
+        self.assertEqual(self.resolve(store), old_families)
+
+    def test_adoption_rejects_another_binding_before_mutating_the_receiver(self):
+        store = self.prepared_store(self.read_json("workflow_records.json")["records"])
+        other_package = self.root / "other-package"
+        shutil.copytree(self.package, other_package)
+        before = self.workflow_heads(store)
+        with self.assertRaisesRegex(ValueError, "selected domain pin"):
+            materialize_domain_store(
+                other_package,
+                store,
+                expected_domain_sha256=file_digest(other_package / "domain.json"),
+                verified_installer=adopt_workflows,
+            )
+        self.assertEqual(self.workflow_heads(store), before)
+
+    def test_adoption_refuses_incomplete_and_divergent_stores(self):
+        pin = file_digest(self.package / "domain.json")
+        rows = self.read_json("workflow_records.json")["records"]
+        store = self.prepared_store(rows[:-1])
+        before = self.workflow_heads(store)
+        with self.assertRaisesRegex(WorkflowAdoptionConflict, "missing=.*fam-"):
+            self.materialize(store, pin, adopt_workflows)
+        self.assertEqual(self.workflow_heads(store), before)
+
+        with System(store) as system:
+            system.put(rows[-1], 0)
+            changed = rows[0].copy()
+            changed["content"] = dict(
+                changed["content"], summary="A divergent procedure"
+            )
+            system.put(changed, 1)
+        before = self.workflow_heads(store)
+        with self.assertRaisesRegex(WorkflowAdoptionConflict, "divergent=.*proc-"):
+            self.materialize(store, pin, adopt_workflows)
+        self.assertEqual(self.workflow_heads(store), before)
+
+    def test_adoption_refuses_unexpected_workflow_heads(self):
+        rows = self.read_json("workflow_records.json")["records"]
+        store = self.prepared_store([*rows, dict(rows[0], id="extra-procedure")])
+        before = self.workflow_heads(store)
+        with self.assertRaisesRegex(
+            WorkflowAdoptionConflict, "unexpected=.*extra-procedure"
+        ):
+            self.materialize(
+                store, file_digest(self.package / "domain.json"), adopt_workflows
+            )
+        self.assertEqual(self.workflow_heads(store), before)
+
+    def test_wrong_step_owner_cardinality_or_family_publishes_nothing(self):
+        for case in (
+            "missing",
+            "double",
+            "double-reversed",
+            "out-of-family",
+            "shared",
+            "no-family",
+        ):
+            with self.subTest(case=case):
+                workflow = json.loads((ROOT / "workflow_records.json").read_bytes())
+                steps = [
+                    row for row in workflow["records"] if row["kind"] == "workflow-step"
+                ]
+                step, other_step = steps[:2]
+                other = next(
+                    edge
+                    for edge in other_step["relations"]
+                    if edge["relation"] == "assigned-to"
+                )
+                edges = step["relations"]
+                owner = next(
+                    edge for edge in edges if edge["relation"] == "assigned-to"
+                )
+                has_step = {"relation": "has-step", "target": step["id"]}
+                families = [
+                    row
+                    for row in workflow["records"]
+                    if row["kind"] == "workflow-family"
+                ]
+                family = next(row for row in families if has_step in row["relations"])
+                if case in {"missing", "out-of-family"}:
+                    edges.remove(owner)
+                if case in {"double", "double-reversed", "out-of-family"}:
+                    edges.insert(0 if case == "double-reversed" else len(edges), other)
+                if case in {"double", "double-reversed"}:
+                    family["relations"].append(
+                        {"relation": "includes-role", "target": other["target"]}
+                    )
+                if case == "shared":
+                    next(row for row in families if row != family)["relations"].append(
+                        has_step
+                    )
+                if case == "no-family":
+                    workflow["records"].remove(family)
+                self.write_json("workflow_records.json", workflow)
+                self.reseal()
+                pin = file_digest(self.package / "domain.json")
+                store = self.root / case
+                problem = {
+                    "out-of-family": "assignee outside family",
+                    "shared": "assignee outside family",
+                    "no-family": "no family",
+                }.get(case, "exactly one assignee")
+                with self.assertRaisesRegex(ValueError, problem):
+                    self.materialize(store, pin)
+                self.assertEqual(self.workflow_heads(store), {})
 
     def test_changed_added_and_removed_members_have_one_sorted_delta(self):
         before = self.read()

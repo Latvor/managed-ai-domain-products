@@ -13,7 +13,9 @@ Generalized practices for product direction, frozen builds, independent review, 
 
 ## Mount and resolve
 
-Mount [domain.json](domain.json) with Managed AI Information. The [catalogue](catalogue.json) pins the practices and [workflow records](workflow_records.json). In a store that mounts the selected domain, call `install_workflows(system, package_dir, domain_sha256)`. This verifies the workflow bytes and typed edges before publishing the records together. Use Coordination's WorkflowGraphResolver to resolve the resulting families.
+The [catalogue](catalogue.json) pins the practices and [workflow records](workflow_records.json). Call Coordination's `materialize_domain_store(package_dir, store, expected_domain_sha256=domain_sha256, verified_installer=install_workflows)` with the digest of [domain.json](domain.json) from trusted edition provenance. Import `install_workflows` from the trusted Products runtime. The installer verifies the package and publishes the workflow records together. Each step has exactly one assignee and that role must belong to every family that includes the step. Use Coordination's `WorkflowGraphResolver` to resolve the resulting families.
+
+For an existing native store, use the exact package path and trusted digest that the store already mounts and pass `verified_installer=adopt_workflows`. Adoption checks the complete workflow set, including content and typed edges, and returns the existing head pins when called directly. Missing, divergent, or unexpected workflow records cause a conflict. Adoption writes no workflow records and leaves the descriptor in place, so the previous read-only consumer can reopen the same store. Keep the mounted edition available at its original path. To use a different edition, materialize it into a separate store and retain the predecessor until the consumer has accepted the new binding.
 
 ## Observe edition changes
 

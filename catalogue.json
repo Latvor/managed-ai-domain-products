@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
   "source_root": ".",
@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
       "exposure": "available",
-      "bytes": 2250,
-      "sha256": "9abe3f0679c0f5e8cfd337a786e5470bdfc99754e4b8055b44d666c5b5e14c0f"
+      "bytes": 3150,
+      "sha256": "d8d8a72d51f2031f61644ad16b33138473ea63627f43e23fd2b797ed3d5cc48e"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",
