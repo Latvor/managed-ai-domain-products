@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "64159f81d0b706a56df3bb6598e62a4696a076c3dd84c92797ff77ec9fd08cc8"
+    "sha256": "1b932d6ccf470e55bc85147fdd4299b00bab6483ea3220b699b4febb3a80d77b"
   },
   "entry_sources": [
     "products/README.md",

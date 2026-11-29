@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
   "source_root": ".",
@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
       "exposure": "available",
-      "bytes": 1033,
-      "sha256": "4dd4a744b00170326e06d3cda2467674da0b18e5013f5ac4c3b0fa5cbc29b221"
+      "bytes": 2250,
+      "sha256": "9abe3f0679c0f5e8cfd337a786e5470bdfc99754e4b8055b44d666c5b5e14c0f"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",
@@ -75,6 +75,16 @@
       "exposure": "available",
       "bytes": 1152,
       "sha256": "8d72962b8425c43996b7ca2a17861cb463327a667c8d867769f4b0f7a3aa57ae"
+    },
+    {
+      "id": "products/workflow_records.json",
+      "path": "workflow_records.json",
+      "title": "Products Workflow Records",
+      "kind": "workflow-records",
+      "summary": "Typed workflow families, steps, roles, procedures and measurement dimensions.",
+      "exposure": "available",
+      "bytes": 18729,
+      "sha256": "05fe4794e79679543717c525ea5ab9b1cab01893f2aa1796fcf8723c131d975b"
     }
   ]
 }
