@@ -4,7 +4,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from time import perf_counter_ns
+from typing import Any, Protocol
 
 from managed_ai_etl.core.contract import (
     ArtifactObservation,
@@ -424,6 +425,48 @@ def publish_reconciliation(
     )
 
 
+def _require_digest(value: str) -> None:
+    if not isinstance(value, str) or len(value) != 64 or set(value) - set("0123456789abcdef"):
+        raise ValueError("Expected a lowercase SHA-256 pin")
+
+
+@dataclass(frozen=True)
+class EditionPin:
+    occurrence: str
+    sha256: str
+
+    def __post_init__(self):
+        if not self.occurrence:
+            raise ValueError("An edition occurrence is required")
+        _require_digest(self.sha256)
+
+
+@dataclass(frozen=True)
+class ServedCapture:
+    source: EditionPin
+    staged: EditionPin
+    served: EditionPin
+    routes: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class ServedCaptureReceipt:
+    capability_sha256: str
+    source: EditionPin
+    staged: EditionPin
+    served: EditionPin
+    # Each row carries the observed route edition digest and independent proof.
+    routes: tuple[tuple[str, str, str], ...]
+
+
+class PresentationCapture(Protocol):
+    """Callable resolved by the receiver from its trusted Presentation edition."""
+
+    capability_sha256: str
+
+    def __call__(self, request: ServedCapture) -> ServedCaptureReceipt: ...
+
+
 class ProductsObserver:
     """Expose one consecutive edition pair through the inbound observer port."""
 
@@ -447,6 +490,107 @@ class ProductsObserver:
         self.previous = previous
         self.current = current
         self.observed_at = observed_at
+
+    def prove_served(
+        self,
+        target: Target,
+        cursor: str | None,
+        request: ServedCapture,
+        *,
+        capture: PresentationCapture,
+        capability_sha256: str,
+        telemetry=None,
+    ) -> dict:
+        """Join one complete observer page and a pinned Presentation readback.
+
+        The caller supplies independently acquired staging and serving pins,
+        a selected Presentation capability and optionally a live Profiling
+        SDK (Telemetry, Attempt) pair from the surrounding caller frame.
+        The receipt stops at the launch decision.
+        """
+        _require_digest(capability_sha256)
+        if capture.capability_sha256 != capability_sha256:
+            raise ValueError("Presentation capture capability changed")
+        if request.source != EditionPin(self.current.occurrence, digest(self.current.manifest())):
+            raise ValueError("Capture request does not bind the observed source edition")
+        paths = [path for path, _ in request.routes]
+        if (
+            not 1 <= len(paths) <= 64 or len(paths) != len(set(paths))
+            or any(not path.startswith("/") or path.startswith("//") for path in paths)
+        ):
+            raise ValueError("Capture requires one to 64 unique product routes")
+        for _, route_sha256 in request.routes:
+            _require_digest(route_sha256)
+        parent = self.previous.occurrence if self.previous else None
+        if cursor != parent:
+            raise ValueError("Capture requires the registered predecessor cursor")
+
+        started = perf_counter_ns()
+        disposition = "failed"
+        try:
+            page = self.observe(target, cursor, 1)
+            if page["gap"] or page["truncated"] or page["cursor"] != request.source.occurrence:
+                disposition = "held"
+                raise ValueError("Products observation page is incomplete")
+            prior_members = self.previous.members if self.previous else ()
+            if len(page["artifacts"]) != int(prior_members != self.current.members):
+                disposition = "held"
+                raise ValueError("Products observation page is incomplete")
+            for artifact in page["artifacts"]:
+                observation = artifact["observation"]
+                if (
+                    observation["coverage"] != "complete"
+                    or observation["native_manifest"]["sha256"] != request.source.sha256
+                    or observation["delta_manifest"]["sha256"] != digest(artifact["delta"])
+                ):
+                    disposition = "held"
+                    raise ValueError("Products observation page is incomplete")
+            captured = capture(request)
+            disposition = "ok"
+        finally:
+            self._capture_phase(telemetry, "service", started, disposition)
+
+        started = perf_counter_ns()
+        disposition = "held"
+        try:
+            if (
+                captured.capability_sha256 != capability_sha256
+                or (captured.source, captured.staged, captured.served)
+                != (request.source, request.staged, request.served)
+                or len(captured.routes) != len(request.routes)
+                or tuple((path, sha) for path, sha, _ in captured.routes) != request.routes
+            ):
+                raise ValueError("Presentation receipt does not prove served route parity")
+            for _, _, proof_sha256 in captured.routes:
+                _require_digest(proof_sha256)
+            receipt = {
+                "format": "products-served-proof/1",
+                "source": {"occurrence": request.source.occurrence, "sha256": request.source.sha256},
+                "staged": {"occurrence": request.staged.occurrence, "sha256": request.staged.sha256},
+                "served": {"occurrence": request.served.occurrence, "sha256": request.served.sha256},
+                "cursor": page["cursor"],
+                "observation_sha256": digest(page),
+                "capture_sha256": capability_sha256,
+                "route_proofs": captured.routes,
+                "disposition": "awaiting-launch-decision",
+            }
+            disposition = "ok"
+            return receipt
+        finally:
+            self._capture_phase(telemetry, "verify", started, disposition)
+
+    @staticmethod
+    def _capture_phase(telemetry, phase, started, disposition):
+        if telemetry is not None:
+            sdk, attempt = telemetry
+            try:
+                sdk.phase(
+                    attempt, phase=phase, observed="measured",
+                    duration_us=(perf_counter_ns() - started) // 1000,
+                    disposition=disposition,
+                )
+            except Exception:
+                sdk.missing_observation()
 
     def observe(
         self, target: Target, cursor: str | None, limit: int

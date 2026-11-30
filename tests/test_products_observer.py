@@ -2,8 +2,10 @@ import json
 import shutil
 import tempfile
 import unittest
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 
 from coord_ecosystem import (
     CoordinationTopology,
@@ -16,7 +18,10 @@ from managed_ai_etl.core.runtime import InboundRuntime
 from managed_ai_information.store.system import System
 
 from products_observer import (
+    EditionPin,
     ProductsObserver,
+    ServedCapture,
+    ServedCaptureReceipt,
     WorkflowAdoptionConflict,
     adopt_workflows,
     install_workflows,
@@ -463,6 +468,83 @@ class ProductsObserverTests(unittest.TestCase):
                 "gap": True,
             },
         )
+
+    def test_served_proof_preserves_editions_and_yields_a_decision(self):
+        observer, request, capture = self.served_fixture()
+        page = observer.observe(TARGET, None, 1)
+        proof = observer.prove_served(
+            TARGET, None, request, capture=capture, capability_sha256="a" * 64,
+        )
+        self.assertEqual(proof["cursor"], page["cursor"])
+        self.assertEqual(proof["observation_sha256"], digest(page))
+        self.assertEqual([proof[key]["occurrence"] for key in ("source", "staged", "served")],
+                         ["source", "stage", "live"])
+        self.assertEqual(proof["route_proofs"], capture.receipt.routes)
+        self.assertEqual(proof["disposition"], "awaiting-launch-decision")
+        self.assertEqual(capture.calls, [request])
+
+    def test_served_proof_holds_incomplete_observation_before_capturing(self):
+        observer, request, capture = self.served_fixture()
+        page = observer.observe(TARGET, None, 1)
+        for partial in (
+            {"gap": True}, {"truncated": True}, {"cursor": "different"}, {"artifacts": []},
+        ):
+            with self.subTest(partial=partial), patch.object(
+                observer, "observe", return_value=page | partial,
+            ):
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    observer.prove_served(
+                        TARGET, None, request, capture=capture, capability_sha256="a" * 64,
+                    )
+        self.assertEqual(capture.calls, [])
+
+    def test_served_proof_rejects_other_authority_edition_and_route(self):
+        observer, request, capture = self.served_fixture()
+        for mismatch in (
+            {"capability_sha256": "b" * 64},
+            {"source": request.staged},
+            {"staged": request.served},
+            {"served": request.staged},
+            {"routes": ()},
+            {"routes": tuple(reversed(capture.receipt.routes))},
+            {"routes": (("/", "0" * 64, "4" * 64), *capture.receipt.routes[1:])},
+        ):
+            with self.subTest(mismatch=mismatch):
+                with patch.object(capture, "receipt", replace(capture.receipt, **mismatch)):
+                    with self.assertRaisesRegex(ValueError, "route parity"):
+                        observer.prove_served(
+                            TARGET, None, request, capture=capture, capability_sha256="a" * 64,
+                        )
+        with self.assertRaisesRegex(ValueError, "capability changed"):
+            observer.prove_served(
+                TARGET, None, request, capture=capture, capability_sha256="c" * 64,
+            )
+
+    def served_fixture(self):
+        current = self.read("source")
+        observer = ProductsObserver(TARGET, None, current, STAMP)
+        request = ServedCapture(
+            EditionPin(current.occurrence, digest(current.manifest())),
+            EditionPin("stage", "1" * 64),
+            EditionPin("live", "2" * 64),
+            (("/", "3" * 64), ("/details", "4" * 64)),
+        )
+
+        class Capture:
+            capability_sha256 = "a" * 64
+
+            def __init__(self):
+                self.calls = []
+                self.receipt = ServedCaptureReceipt(
+                    self.capability_sha256, request.source, request.staged, request.served,
+                    tuple((path, sha, "5" * 64) for path, sha in request.routes),
+                )
+
+            def __call__(self, selected):
+                self.calls.append(selected)
+                return self.receipt
+
+        return observer, request, Capture()
 
     def test_native_runtime_replays_the_same_structural_intake(self):
         observer = ProductsObserver(TARGET, None, self.read(), STAMP)
