@@ -1,16 +1,16 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
-  "description": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. Includes source-bound HCI and usable-progress acceptance rules.",
+  "description": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. Includes source-bound HCI and usable-progress acceptance rules.",
   "source_root": ".",
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "6cff32ae7deaef05fb488258f90f236c7365875de0bb9cbabfcef7206a6e54ec"
+    "sha256": "37402a056809f104afac1f07f809d8cfa54b4b89eba10feada6c3dd4aaa7eae2"
   },
   "entry_sources": [
     "products/README.md",
@@ -40,7 +40,8 @@
       "reviews",
       "locks-region",
       "promotes-artifact",
-      "supersedes"
+      "supersedes",
+      "evidences"
     ],
     "provenance_self_loop_relations": []
   },
@@ -432,6 +433,329 @@
             "minLength": 1
           },
           "minItems": 1
+        }
+      }
+    },
+    "products-source-passage": {
+      "title": "Products Source Passage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "authority",
+        "standing",
+        "availability",
+        "custody",
+        "edition",
+        "passage",
+        "relocated_from"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "enum": [
+            "binding-practice",
+            "founder-symptom",
+            "design-direction",
+            "research-observation",
+            "answer-key",
+            "relocation-notice"
+          ]
+        },
+        "standing": {
+          "type": "string",
+          "enum": [
+            "current",
+            "historical",
+            "relocated"
+          ]
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "restricted",
+            "unavailable"
+          ]
+        },
+        "custody": {
+          "title": "Source Custody",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "locator"
+          ],
+          "properties": {
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "edition": {
+          "title": "Exact Source Edition",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "occurrence",
+            "sha256"
+          ],
+          "properties": {
+            "occurrence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "passage": {
+          "title": "Inclusive Source Lines",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first",
+            "last",
+            "sha256"
+          ],
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "last": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "relocated_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "products-progress-journey": {
+      "title": "Products Progress Journey",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "job",
+        "goal",
+        "comparison_basis",
+        "observations",
+        "outcome",
+        "intervention",
+        "artifact",
+        "uncertainty",
+        "view"
+      ],
+      "properties": {
+        "product": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "comparison_basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "title": "Comparable Observation",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "window",
+              "completed_tasks",
+              "usable_units",
+              "finding",
+              "sources"
+            ],
+            "properties": {
+              "window": {
+                "type": "string",
+                "minLength": 1
+              },
+              "completed_tasks": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "usable_units": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "finding": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "outcome": {
+          "title": "Usable Outcome",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "finding",
+            "merge_source",
+            "call_source",
+            "installation_source",
+            "consumer"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "unverified",
+                "blocked",
+                "merged",
+                "called",
+                "installed"
+              ]
+            },
+            "finding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "merge_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "call_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "installation_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "consumer": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            }
+          }
+        },
+        "intervention": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uncertainty": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "view": {
+          "title": "Journey View",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "position",
+            "form",
+            "accessible",
+            "opened_for_detail",
+            "goal_visible",
+            "usable_change_visible",
+            "next_action_visible"
+          ],
+          "properties": {
+            "position": {
+              "type": "string",
+              "enum": [
+                "default",
+                "detail"
+              ]
+            },
+            "form": {
+              "type": "string",
+              "enum": [
+                "domain-model",
+                "task-inventory",
+                "table",
+                "other"
+              ]
+            },
+            "accessible": {
+              "type": "boolean"
+            },
+            "opened_for_detail": {
+              "type": "boolean"
+            },
+            "goal_visible": {
+              "type": "boolean"
+            },
+            "usable_change_visible": {
+              "type": "boolean"
+            },
+            "next_action_visible": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

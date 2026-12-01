@@ -23,7 +23,7 @@
       "content": {
         "name": "Product Vision and Direction",
         "metric_kind": "product-vision-and-direction",
-        "acceptance_rule": "Pin the direction, disposition, and measured user decision, with an owner for every remainder."
+        "acceptance_rule": "Pin the direction, disposition, and measured user decision, with an owner for every remainder. For the agent-coding progress view, put the goal, change in usable work and next decision in front. Reject a default task inventory. An accessible table opened for detail can pass."
       }
     },
     {
@@ -48,7 +48,8 @@
           "product-vision-and-direction"
         ],
         "artifact_types": [
-          "products/disposition"
+          "products/disposition",
+          "products/progress-journey"
         ]
       }
     },
@@ -107,7 +108,8 @@
         "name": "Product Vision and Direction",
         "summary": "Pin the direction, disposition, and measured user decision, with an owner for every remainder.",
         "artifact_types": [
-          "products/disposition"
+          "products/disposition",
+          "products/progress-journey"
         ]
       }
     },
@@ -132,7 +134,7 @@
       "content": {
         "name": "Product Builds and Rounds",
         "metric_kind": "product-builds-and-rounds",
-        "acceptance_rule": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work."
+        "acceptance_rule": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work. For a progress journey, compare the same goal, work scope, usable outcome and unit across observations. Report task counts separately. Point to the artifact, next intervention and uncertainty."
       }
     },
     {
@@ -157,7 +159,8 @@
           "product-builds-and-rounds"
         ],
         "artifact_types": [
-          "products/frozen-build"
+          "products/frozen-build",
+          "products/progress-journey"
         ]
       }
     },
@@ -216,7 +219,8 @@
         "name": "Product Builds and Rounds",
         "summary": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work.",
         "artifact_types": [
-          "products/frozen-build"
+          "products/frozen-build",
+          "products/progress-journey"
         ]
       }
     },
@@ -241,7 +245,7 @@
       "content": {
         "name": "Freeze, Sealed Reading and Test",
         "metric_kind": "freeze-sealed-reading-and-test",
-        "acceptance_rule": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes."
+        "acceptance_rule": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes. For a product journey, compare the same practitioner action on the candidate, strongest earlier example and equivalent text. Verify exact source bodies and passage pins. Retain unread routes and distinguish binding practice, direction, findings and reports."
       }
     },
     {
@@ -266,7 +270,8 @@
           "freeze-sealed-reading-and-test"
         ],
         "artifact_types": [
-          "products/sealed-reading"
+          "products/sealed-reading",
+          "products/source-passage"
         ]
       }
     },
@@ -325,7 +330,8 @@
         "name": "Freeze, Sealed Reading and Test",
         "summary": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes.",
         "artifact_types": [
-          "products/sealed-reading"
+          "products/sealed-reading",
+          "products/source-passage"
         ]
       }
     },
@@ -350,7 +356,7 @@
       "content": {
         "name": "Merge to Live",
         "metric_kind": "merge-to-live",
-        "acceptance_rule": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition."
+        "acceptance_rule": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition. For a progress journey, verify merge, normal invocation and receiving installation independently against the same artifact. Keep remaining uncertainty visible."
       }
     },
     {
@@ -375,7 +381,8 @@
           "merge-to-live"
         ],
         "artifact_types": [
-          "products/live-declaration"
+          "products/live-declaration",
+          "products/progress-journey"
         ]
       }
     },
@@ -434,7 +441,8 @@
         "name": "Merge to Live",
         "summary": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition.",
         "artifact_types": [
-          "products/live-declaration"
+          "products/live-declaration",
+          "products/progress-journey"
         ]
       }
     },

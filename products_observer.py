@@ -97,6 +97,167 @@ class Edition:
         ]
 
 
+PROGRESS_JOURNEY = "products-progress-journey"
+SOURCE_PASSAGE = "products-source-passage"
+
+
+class ProgressRuleError(ValueError):
+    """An evidence or presentation rule refused the selected progress journey."""
+
+    def __init__(self, rule: str, subject: str):
+        self.rule = rule
+        super().__init__(f"{rule}: {subject}")
+
+
+def resolve_source_passage(source: dict, read_body) -> bytes:
+    """Use a trusted custody reader returning (exact occurrence, bytes), or None."""
+    title = source.get("title")
+    title = title.strip() if isinstance(title, str) else ""
+    abbreviation = title.removesuffix(".md").replace(".", "")
+    if abbreviation.isalpha() and abbreviation.isupper():
+        raise ProgressRuleError("progress-source-acronym-only", title)
+    edition = source.get("edition")
+    passage = source.get("passage")
+    custody = source.get("custody")
+    subject = title or "unnamed passage"
+    if not all(isinstance(part, dict) for part in (edition, passage, custody)):
+        raise ProgressRuleError("progress-source-pin-missing", subject)
+    first, last = passage.get("first"), passage.get("last")
+    if (
+        not title
+        or not all(custody.get(key) for key in ("scope", "locator"))
+        or not edition.get("occurrence")
+        or type(first) is not int
+        or type(last) is not int
+        or not 1 <= first <= last
+        or (source.get("standing") == "relocated") != bool(source.get("relocated_from"))
+    ):
+        raise ProgressRuleError("progress-source-pin-missing", subject)
+    try:
+        _require_digest(edition.get("sha256"))
+        _require_digest(passage.get("sha256"))
+    except ValueError as exc:
+        raise ProgressRuleError("progress-source-pin-missing", subject) from exc
+
+    try:
+        received = None if source.get("availability") == "unavailable" else read_body(source)
+    except FileNotFoundError:
+        received = None
+    if received is None or not received[1]:
+        raise ProgressRuleError("progress-source-body-missing", subject)
+    occurrence, raw = received
+    if occurrence != edition["occurrence"] or sha256(raw).hexdigest() != edition["sha256"]:
+        raise ProgressRuleError("progress-source-edition-mismatch", subject)
+    lines = raw.splitlines(keepends=True)
+    selected = b"".join(lines[first - 1:last])
+    if last > len(lines) or sha256(selected).hexdigest() != passage["sha256"]:
+        raise ProgressRuleError("progress-source-passage-mismatch", subject)
+    return selected
+
+
+def validate_progress_view(product: str, job: str, view: dict) -> None:
+    """Apply journey rules to the agent-coding progress surface and its drill."""
+    if (product, job) != ("agent-coding", "progress"):
+        return
+    if view["position"] == "detail":
+        if not (view["accessible"] and view["opened_for_detail"]):
+            raise ProgressRuleError("progress-detail-access", product)
+        return
+    if view["form"] == "task-inventory":
+        raise ProgressRuleError("progress-default-task-inventory", product)
+    if not all(view[field] for field in (
+        "accessible", "goal_visible", "usable_change_visible", "next_action_visible"
+    )):
+        raise ProgressRuleError("progress-default-outcome-missing", product)
+
+
+def _progress_direction(observations: list[dict]) -> str:
+    windows = [observation["window"] for observation in observations]
+    if len(windows) != len(set(windows)):
+        raise ProgressRuleError("progress-observation-window-repeated", windows[-1])
+    # The producer declares a single comparable basis and orders its observations.
+    # Compare the latest pair and keep a missing reading visible.
+    if len(observations) < 2:
+        return "unmeasured"
+    before, after = (item["usable_units"] for item in observations[-2:])
+    if before is None or after is None:
+        return "unmeasured"
+    if after > before:
+        return "advancing"
+    return "stalled" if after == before else "regressing"
+
+
+def _outcome_sources(outcome: dict) -> set[str]:
+    fields = ("merge_source", "call_source", "installation_source")
+    rung = {"merged": "merge_source", "called": "call_source",
+            "installed": "installation_source"}.get(outcome["state"])
+    sources = [outcome[field] for field in fields if outcome[field] is not None]
+    if (
+        (rung is not None and not outcome[rung])
+        or (outcome["installation_source"] is not None and not outcome["consumer"])
+        or len(sources) != len(set(sources))
+    ):
+        raise ProgressRuleError("progress-outcome-proof-missing", outcome["state"])
+    return set(sources)
+
+
+def progress_evidence_record(record: dict) -> dict | None:
+    """Unwrap a typed Products record from a scoped coordination publication."""
+    if record["kind"] in (PROGRESS_JOURNEY, SOURCE_PASSAGE):
+        return record
+    if record["kind"] != "cw-decision":
+        return None
+    provenance = record["content"].get("provenance")
+    evidence = provenance.get("domain_record") if isinstance(provenance, dict) else None
+    if not isinstance(evidence, dict) or evidence.get("kind") not in (
+        PROGRESS_JOURNEY, SOURCE_PASSAGE
+    ):
+        return None
+    return {**record, "kind": evidence["kind"], "content": evidence["content"]}
+
+
+def read_progress_journeys(records, product: str, job: str, read_body) -> list[dict]:
+    """Read active receiver records by product and job, following typed evidence edges.
+
+    Supply the bounded record set from the receiver and an authorized custody reader.
+    Results contain the original pins and assessment, with passage bytes left in custody.
+    """
+    active = {
+        row["id"]: row for record in records
+        if record["active"] and (row := progress_evidence_record(record)) is not None
+    }
+    journeys = []
+    for ident, row in sorted(active.items()):
+        content = row["content"]
+        if row["kind"] != PROGRESS_JOURNEY or (
+            content["product"], content["job"]
+        ) != (product, job):
+            continue
+        references = {
+            edge["target"] for edge in row["relations"] if edge["relation"] == "evidences"
+        }
+        required = _outcome_sources(content["outcome"])
+        for observation in content["observations"]:
+            required.update(observation["sources"])
+        if not references or not required <= references:
+            raise ProgressRuleError("progress-source-pin-missing", ident)
+        pins = {}
+        for target in sorted(references):
+            source = active.get(target)
+            if source is None or source["kind"] != SOURCE_PASSAGE:
+                raise ProgressRuleError("progress-source-pin-missing", target)
+            resolve_source_passage(source["content"], read_body)
+            pins[target] = source["content"]
+        if content["view"] is not None:
+            validate_progress_view(product, job, content["view"])
+        journeys.append({
+            "id": ident, "record": content, "sources": pins,
+            "progress": _progress_direction(content["observations"]),
+        })
+    return journeys
+
+
+
 def _valid_field(value: object, kind: type) -> bool:
     if kind is int:
         return type(value) is int and value > 0

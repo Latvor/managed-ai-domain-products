@@ -1,9 +1,9 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. Includes source-bound HCI and usable-progress acceptance rules.",
   "source_root": ".",
   "sources": [
     {
@@ -81,10 +81,10 @@
       "path": "workflow_records.json",
       "title": "Products Workflow Records",
       "kind": "workflow-records",
-      "summary": "Typed workflow families, steps, roles, procedures and measurement dimensions.",
+      "summary": "Typed workflow families, steps, roles, procedures and measurement dimensions. Progress and source-passage acceptance extend existing workflow families.",
       "exposure": "available",
-      "bytes": 18729,
-      "sha256": "05fe4794e79679543717c525ea5ab9b1cab01893f2aa1796fcf8723c131d975b"
+      "bytes": 19829,
+      "sha256": "31e1c891812bbbe36da18879c22bedf589da3300876244fdc3395798e26d5533"
     }
   ]
 }

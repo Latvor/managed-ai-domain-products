@@ -20,6 +20,7 @@ from managed_ai_information.store.system import System
 from products_observer import (
     EditionPin,
     ProductsObserver,
+    ProgressRuleError,
     ServedCapture,
     ServedCaptureReceipt,
     WorkflowAdoptionConflict,
@@ -27,6 +28,9 @@ from products_observer import (
     install_workflows,
     publish_reconciliation,
     read_edition,
+    read_progress_journeys,
+    resolve_source_passage,
+    validate_progress_view,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -410,6 +414,132 @@ class ProductsObserverTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, problem):
                     self.materialize(store, pin)
                 self.assertEqual(self.workflow_heads(store), {})
+
+    def test_progress_receiver_distinguishes_outcomes_and_resolves_source_editions(self):
+        store = self.root / "progress-receiver"
+        self.materialize(store, file_digest(self.package / "domain.json"))
+        raw = b"Progress edition\nThe exact passage.\n"
+        editions = {"current": "at-present", "historical": "past", "relocated": "past-moved"}
+        with System(store) as receiver:
+            for standing, occurrence in editions.items():
+                source = self.progress_pin(raw, occurrence, standing)
+                receiver.put(self.progress_record(standing, "products-source-passage", source), 0)
+            scoped = self.progress_journey()
+            receiver.put(self.progress_record("advancing", "products-progress-journey", scoped,
+                                             editions), 0)
+            stalled = self.progress_journey(units=2)
+            stalled["outcome"].update(state="installed", installation_source="historical",
+                                      consumer="release receiver")
+            receiver.put(self.progress_record("stalled", "products-progress-journey", stalled,
+                                             editions), 0)
+            other = {**scoped, "product": "quotation"}
+            receiver.put(self.progress_record("other-product", "products-progress-journey",
+                                              other, editions), 0)
+            receiver.put({**self.progress_record("inactive", "products-progress-journey", scoped),
+                          "active": False}, 0)
+
+            def read_body(source):
+                standing = source["standing"]
+                self.assertEqual(source["custody"]["locator"], f"research/{standing}.md")
+                return editions[standing], raw
+
+            advancing, stalled = read_progress_journeys(
+                receiver.records(), "agent-coding", "progress", read_body
+            )
+        self.assertEqual((advancing["progress"], stalled["progress"]), ("advancing", "stalled"))
+        for journey in (advancing, stalled):
+            self.assertEqual(
+                [row["completed_tasks"] for row in journey["record"]["observations"]], [7, 7]
+            )
+            self.assertEqual({pin["standing"] for pin in journey["sources"].values()}, set(editions))
+            for pin in journey["sources"].values():
+                self.assertEqual(resolve_source_passage(pin, read_body), b"The exact passage.\n")
+        self.assertEqual(advancing["record"]["outcome"]["state"], "merged")
+        self.assertEqual(stalled["record"]["outcome"]["state"], "installed")
+        self.assertEqual(advancing["sources"]["relocated"]["relocated_from"], "research/old.md")
+
+    def test_progress_rejects_missing_or_misbound_evidence_by_rule(self):
+        raw = b"Progress edition\nThe exact passage.\n"
+        good = self.progress_pin(raw, "v1")
+        cases = (
+            (good, None, "progress-source-body-missing"),
+            ({**good, "passage": None}, ("v1", raw), "progress-source-pin-missing"),
+            ({**good, "title": "HCI"}, ("v1", raw), "progress-source-acronym-only"),
+            (good, ("v2", raw), "progress-source-edition-mismatch"),
+            (good, ("v1", raw + b"extra"), "progress-source-edition-mismatch"),
+            ({**good, "passage": {**good["passage"], "sha256": "0" * 64}}, ("v1", raw),
+             "progress-source-passage-mismatch"),
+        )
+        for source, body, rule in cases:
+            with self.subTest(rule=rule), self.assertRaisesRegex(ProgressRuleError, rule):
+                resolve_source_passage(source, lambda _: body)
+        scoped = self.progress_journey()
+        with self.assertRaisesRegex(ProgressRuleError, "progress-source-pin-missing"):
+            read_progress_journeys(
+                [self.progress_record("journey", "products-progress-journey", scoped, ["current"])],
+                "agent-coding", "progress", lambda _: ("v1", raw),
+            )
+        scoped["outcome"]["state"] = "installed"
+        with self.assertRaisesRegex(ProgressRuleError, "progress-outcome-proof-missing"):
+            read_progress_journeys(
+                [self.progress_record("journey", "products-progress-journey", scoped, ["current"])],
+                "agent-coding", "progress", lambda _: ("v1", raw),
+            )
+
+    def test_task_inventory_rejection_is_scoped_and_detail_table_passes(self):
+        view = self.progress_journey()["view"]
+        validate_progress_view("agent-coding", "progress", view)
+        inventory = {**view, "form": "task-inventory"}
+        with self.assertRaisesRegex(ProgressRuleError, "progress-default-task-inventory"):
+            validate_progress_view("agent-coding", "progress", inventory)
+        validate_progress_view("agent-coding", "task-triage", inventory)
+        validate_progress_view("quotation", "progress", inventory)
+        table = {**view, "form": "table", "position": "detail", "opened_for_detail": True,
+                 "goal_visible": False, "usable_change_visible": False}
+        validate_progress_view("agent-coding", "progress", table)
+        with self.assertRaisesRegex(ProgressRuleError, "progress-detail-access"):
+            validate_progress_view("agent-coding", "progress", {**table, "accessible": False})
+        with self.assertRaisesRegex(ProgressRuleError, "progress-detail-access"):
+            validate_progress_view("agent-coding", "progress", {**table, "opened_for_detail": False})
+
+    @staticmethod
+    def progress_journey(units=3):
+        return {
+            "product": "agent-coding", "job": "progress", "goal": "Enable normal receiving use",
+            "comparison_basis": "Cumulative usable routes for the same receiver",
+            "observations": [
+                {"window": "first round", "completed_tasks": 7, "usable_units": 2,
+                 "finding": "Two usable routes", "sources": ["current"]},
+                {"window": "next round", "completed_tasks": 7, "usable_units": units,
+                 "finding": "Route count rechecked", "sources": ["current"]},
+            ],
+            "outcome": {"state": "merged", "finding": "Reviewed change",
+                        "merge_source": "current", "call_source": None,
+                        "installation_source": None, "consumer": None},
+            "intervention": "Check installed route", "artifact": "Candidate route",
+            "uncertainty": ["Runtime adoption is checked separately"],
+            "view": {"position": "default", "form": "domain-model", "accessible": True,
+                     "opened_for_detail": False, "goal_visible": True,
+                     "usable_change_visible": True, "next_action_visible": True},
+        }
+
+    @staticmethod
+    def progress_pin(raw, occurrence, standing="current"):
+        return {
+            "title": "Progress edition", "authority": "design-direction",
+            "standing": standing, "availability": "restricted",
+            "custody": {"scope": "product-research", "locator": f"research/{standing}.md"},
+            "edition": {"occurrence": occurrence, "sha256": sha256(raw).hexdigest()},
+            "passage": {"first": 2, "last": 2, "sha256": sha256(raw.splitlines(keepends=True)[1]).hexdigest()},
+            "relocated_from": "research/old.md" if standing == "relocated" else None,
+        }
+
+    @staticmethod
+    def progress_record(ident, kind, content, sources=()):
+        return {"id": ident, "kind": kind, "active": True, "content": content,
+                "relations": [{"relation": "evidences", "target": source} for source in sources]}
+
+
 
     def test_changed_added_and_removed_members_have_one_sorted_delta(self):
         before = self.read()
