@@ -29,12 +29,22 @@
       "globs": [
         "products_proof.py"
       ]
+    },
+    {
+      "name": "source-evidence",
+      "globs": [
+        "products_source_evidence.py"
+      ]
     }
   ],
   "allowed_edges": [
     {
       "from": "observer",
       "to": "workflow-validation"
+    },
+    {
+      "from": "source-evidence",
+      "to": "observer"
     }
   ],
   "budgets": {

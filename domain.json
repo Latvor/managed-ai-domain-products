@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "57687ddc9324f42283bd97d2c2cf8bddab2d5805ecc8b991d749f0fb7f84a850"
+    "sha256": "c33da2531d96af4f9bbff598b85ff0eccd82f9f5a2ccc2888c331ccbfb8c8661"
   },
   "entry_sources": [
     "products/README.md",

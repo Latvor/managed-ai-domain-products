@@ -61,3 +61,21 @@ Use the Managed AI Information and Managed AI ETL Python libraries in the receiv
 The observer emits one structural delta for changed, added, and removed package members. A byte-identical edition advances the cursor without an event. An unknown predecessor reports a coverage gap. The receiver can call `publish_reconciliation(system, item, anchor_id)` to publish the change and its open obligation in one replay-safe graph batch. Persist the returned cursor after accepting each event. For a predecessor published before workflow pins were added to the catalogue, provide its independently verified `legacy_workflow_sha256` to `read_edition`.
 
 The package contains portable specifications. Product artifacts, identities, launch receipts, and source custody belong to the consuming workspace.
+
+## Receive game builds and source guidance
+
+Use `products_source_evidence` with the receiver's Information and Products runtime. Construct a
+`ReleaseFile` from a source owner's exact scope, release, relative locator and digest. The host
+supplies the expected release, a grant check and a custody reader that returns the observed release
+and exact bytes. An ungranted file is refused before the reader runs.
+
+`extract_game_project` preserves the legacy game directory descriptor. `read_game_build` checks
+the pinned manifest, entry, aggregate digest and every declared build member. Its result covers
+build identity and file membership. Gameplay observations require their own producer and proof.
+
+`qualify_passage` verifies an existing Products source passage and can select a narrower inclusive
+line range. The returned evidence retains the owner, release, occurrence, authority and digest.
+Use `coverage_delta` with the receiver's previous Information view to plan inclusions and explicit
+retirements. The receiver publishes each nonempty delta through its own guarded ChangeSet store.
+The original passage bytes stay with the source owner. Operational landing coverage requires an
+independent served-release pin from the landing owner.
