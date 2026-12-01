@@ -1,9 +1,11 @@
 import json
 import shutil
+import sys
 import tempfile
 import unittest
 from dataclasses import replace
 from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from unittest.mock import patch
 
@@ -144,6 +146,20 @@ class ProductsObserverTests(unittest.TestCase):
         self.assertIn(
             "workflow_records.json", [member["path"] for member in edition.manifest()]
         )
+
+    def test_direct_file_loading_uses_the_sibling_validator(self):
+        spec = spec_from_file_location("direct_products_observer", ROOT / "products_observer.py")
+        observer = module_from_spec(spec)
+        module_path = [entry for entry in sys.path if Path(entry).resolve() != ROOT]
+        with (
+            patch.object(sys, "path", module_path),
+            patch.dict(sys.modules, {spec.name: observer, "products_workflow_validation": None}),
+        ):
+            spec.loader.exec_module(observer)
+            edition = observer.read_edition(
+                self.package, "first", file_digest(self.package / "domain.json")
+            )
+        self.assertEqual(edition.manifest(), self.read().manifest())
 
     def test_rejects_wrong_domain_or_catalogue_pin(self):
         with self.assertRaisesRegex(ValueError, "selected manifest changed"):

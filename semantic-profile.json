@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "domain_vocabulary": [
+    "edition",
+    "catalogue",
+    "workflow",
+    "predicate",
+    "procedure",
+    "proof"
+  ],
+  "test_globs": [
+    "tests/**"
+  ],
+  "layers": [
+    {
+      "name": "observer",
+      "globs": [
+        "products_observer.py"
+      ]
+    },
+    {
+      "name": "workflow-validation",
+      "globs": [
+        "products_workflow_validation.py"
+      ]
+    },
+    {
+      "name": "proof-projection",
+      "globs": [
+        "products_proof.py"
+      ]
+    }
+  ],
+  "allowed_edges": [
+    {
+      "from": "observer",
+      "to": "workflow-validation"
+    }
+  ],
+  "budgets": {
+    "max_hotspot_score": 125.0,
+    "max_prod_fn_loc": 90,
+    "max_blanket_suppressions": 0,
+    "max_scc_count": 0,
+    "max_bypass_count": 0,
+    "max_smeared_write_count": 0,
+    "max_phantom_coupling_count": 0
+  }
+}
