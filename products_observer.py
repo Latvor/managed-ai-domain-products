@@ -99,6 +99,7 @@ class Edition:
 
 PROGRESS_JOURNEY = "products-progress-journey"
 SOURCE_PASSAGE = "products-source-passage"
+LANDING_STAGE = "products-landing-stage"
 
 
 class ProgressRuleError(ValueError):
@@ -201,19 +202,21 @@ def _outcome_sources(outcome: dict) -> set[str]:
     return set(sources)
 
 
-def progress_evidence_record(record: dict) -> dict | None:
-    """Unwrap a typed Products record from a scoped coordination publication."""
-    if record["kind"] in (PROGRESS_JOURNEY, SOURCE_PASSAGE):
+def _domain_evidence_record(record: dict, kinds: tuple[str, ...]) -> dict | None:
+    if record["kind"] in kinds:
         return record
     if record["kind"] != "cw-decision":
         return None
     provenance = record["content"].get("provenance")
     evidence = provenance.get("domain_record") if isinstance(provenance, dict) else None
-    if not isinstance(evidence, dict) or evidence.get("kind") not in (
-        PROGRESS_JOURNEY, SOURCE_PASSAGE
-    ):
+    if not isinstance(evidence, dict) or evidence.get("kind") not in kinds:
         return None
     return {**record, "kind": evidence["kind"], "content": evidence["content"]}
+
+
+def progress_evidence_record(record: dict) -> dict | None:
+    """Unwrap a typed Products record from a scoped coordination publication."""
+    return _domain_evidence_record(record, (PROGRESS_JOURNEY, SOURCE_PASSAGE))
 
 
 def read_progress_journeys(records, product: str, job: str, read_body) -> list[dict]:
@@ -256,6 +259,135 @@ def read_progress_journeys(records, product: str, job: str, read_body) -> list[d
         })
     return journeys
 
+
+
+def landing_blockers(stage: dict, read_asset) -> tuple[str, ...]:
+    """Assess a route-bound stage. The custody reader returns occurrence, bytes and frame size."""
+    surface = stage["surface"]
+    sells = surface in {"company", "home", "demo", "plans"}
+    shows_product = surface in {"company", "home", "demo"}
+    blockers = []
+    claim = stage["primary_claim"]
+    destination = stage["intended_destination"]
+    reader = stage["reader_check"]
+
+    if not all(stage[key].strip() for key in ("actor", "job")) or not (
+        claim["text"].strip() and destination["target"].strip()
+    ):
+        blockers.append("landing-journey-incomplete")
+    if surface == "company" and claim["kind"] != "company-mission":
+        blockers.append("landing-company-mission-missing")
+    if sells and claim["kind"] == "internal-gesture":
+        blockers.append("landing-gesture-as-benefit")
+    if sells and (stage["auth_placement"] == "demo" or (
+        surface == "demo" and destination["purpose"] == "authentication"
+    )):
+        blockers.append("landing-auth-as-demo")
+    if surface == "demo" and stage["auth_placement"] in {"navigation", "entry"}:
+        blockers.append("landing-demo-auth-entry")
+    if sells and stage["legal_placement"] == "selling":
+        blockers.append("landing-legal-as-selling")
+    if sells:
+        endorsement = stage["endorsement"] or {}
+        if not (endorsement.get("parent", "").strip() and endorsement.get("visible")):
+            blockers.append("landing-parent-endorsement-missing")
+        header, footer = endorsement.get("header_marks", []), endorsement.get("footer_marks", [])
+        if len(header) != 1 or header != footer or not header[0].strip():
+            blockers.append("landing-brand-mark-inconsistent")
+        if "stanzaturn" in (stage["product_name"] or "").casefold():
+            blockers.append("landing-rejected-product-name")
+
+    if shows_product:
+        if stage["presentation"] == "words-only" or stage["representation"] == "text":
+            blockers.append("landing-default-text-only")
+        asset = stage["proof_asset"]
+        frame_size = None
+        if asset and asset["kind"] == "product-capture" and (
+            asset["product_build_digest"] == stage["product_build_digest"]
+        ):
+            try:
+                capture = read_asset(asset)
+            except FileNotFoundError:
+                capture = None
+            if capture is not None:
+                occurrence, body, width, height = capture
+                if body and (occurrence, sha256(body).hexdigest()) == (
+                    asset["occurrence"], asset["sha256"]
+                ):
+                    frame_size = (width, height)
+        if frame_size is None:
+            blockers.append("landing-proof-asset-unverified")
+        crop = stage["crop"]
+        if not crop or (frame_size is not None and (
+            crop["x"] + crop["width"] > frame_size[0]
+            or crop["y"] + crop["height"] > frame_size[1]
+        )):
+            blockers.append("landing-proof-crop-invalid")
+        if stage["representation"] == "interactive" and stage["fallback"] == "none":
+            blockers.append("landing-interactive-fallback-missing")
+
+    if surface == "plans":
+        capacity = stage["capacity"] or {}
+        if not (
+            capacity.get("diagram") and capacity.get("aligned_matrix")
+            and len(set(capacity.get("plan_columns", ()))) >= 2
+            and capacity.get("capacity_rows")
+            and all(label.strip() for label in capacity["plan_columns"] + capacity["capacity_rows"])
+        ):
+            blockers.append("landing-capacity-unscannable")
+
+    if not reader["found_destination"] or (sells and reader["method"] != "rendered") or (
+        shows_product and not (
+            stage["visitor_action"].strip() and stage["observable_change"].strip()
+            and reader["saw_action"] and reader["saw_consequence"]
+        )
+    ) or (surface == "plans" and not reader["compared_capacity"]):
+        blockers.append("landing-reader-check-failed")
+    return tuple(blockers)
+
+
+def read_landing_stages(system: System, records, route: str, surface: str, read_body, read_asset) -> list[dict]:
+    """Read scoped landing stages and their original passages from a mounted Products receiver."""
+    if LANDING_STAGE not in system.domain_selection.schemas:
+        raise ValueError("mount the Products landing-stage schema before reading landing stages")
+    family = system.show("fam-landing-story-and-user-journey")
+    if not family["active"] or family["kind"] != "workflow-family":
+        raise ValueError("the Products landing workflow family must be active")
+
+    active = {
+        row["id"]: row for record in records
+        if record["active"] and (
+            row := _domain_evidence_record(record, (LANDING_STAGE, SOURCE_PASSAGE))
+        ) is not None
+    }
+    results = []
+    for ident, row in sorted(active.items()):
+        stage = row["content"]
+        if row["kind"] != LANDING_STAGE or (stage.get("route"), stage.get("surface")) != (route, surface):
+            continue
+        system.domain_selection.validate_record(row)
+        blockers = list(landing_blockers(stage, read_asset))
+        sources = {}
+        references = {edge["target"] for edge in row["relations"] if edge["relation"] == "evidences"}
+        if not references:
+            blockers.append("progress-source-pin-missing")
+        for target in sorted(references):
+            source = active.get(target)
+            if source is None or source["kind"] != SOURCE_PASSAGE:
+                blockers.append("progress-source-pin-missing")
+                continue
+            system.domain_selection.validate_record(source)
+            try:
+                resolve_source_passage(source["content"], read_body)
+            except ProgressRuleError as exc:
+                blockers.append(exc.rule)
+            else:
+                sources[target] = source["content"]
+        results.append({
+            "id": ident, "record": stage, "sources": sources,
+            "blocking_ids": tuple(dict.fromkeys(blockers)),
+        })
+    return results
 
 
 def _valid_field(value: object, kind: type) -> bool:

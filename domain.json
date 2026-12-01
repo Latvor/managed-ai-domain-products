@@ -1,16 +1,16 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. Includes source-bound HCI and usable-progress acceptance rules.",
-  "description": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. Includes source-bound HCI and usable-progress acceptance rules.",
+  "summary": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
+  "description": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
   "source_root": ".",
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "37402a056809f104afac1f07f809d8cfa54b4b89eba10feada6c3dd4aaa7eae2"
+    "sha256": "6b85807470e1b119fbd79522e44536894d44aa39e493c7583038d6221f6b8b01"
   },
   "entry_sources": [
     "products/README.md",
@@ -355,7 +355,9 @@
           "enum": [
             "interactive",
             "recorded-action",
-            "still"
+            "still",
+            "text",
+            "diagram"
           ]
         },
         "claim_boundary": {
@@ -365,8 +367,350 @@
         "fresh_reader_result": {
           "type": "string",
           "minLength": 1
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^/(?:[^/?#][^?#]*)?$"
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "company",
+            "home",
+            "demo",
+            "plans",
+            "legal",
+            "auth",
+            "in-product"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job": {
+          "type": "string",
+          "minLength": 1
+        },
+        "primary_claim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "kind"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "company-mission",
+                "buyer-outcome",
+                "capacity",
+                "internal-gesture",
+                "terms",
+                "authentication",
+                "staged-change"
+              ]
+            }
+          }
+        },
+        "presentation": {
+          "type": "string",
+          "enum": [
+            "product-proof",
+            "words-only",
+            "visual-comparison",
+            "utility"
+          ]
+        },
+        "proof_asset": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "scope",
+            "locator",
+            "occurrence",
+            "sha256",
+            "product_build_digest"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "product-capture",
+                "illustration"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "occurrence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "product_build_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "crop": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "intended_destination": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "purpose"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "product-overview",
+                "demo",
+                "plans",
+                "legal",
+                "authentication",
+                "commitment",
+                "product",
+                "commission",
+                "support"
+              ]
+            }
+          }
+        },
+        "endorsement": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "parent",
+            "visible",
+            "header_marks",
+            "footer_marks"
+          ],
+          "properties": {
+            "parent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "header_marks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "footer_marks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "product_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "reader_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "saw_action",
+            "saw_consequence",
+            "found_destination",
+            "compared_capacity"
+          ],
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": [
+                "rendered",
+                "words-only",
+                "not-run"
+              ]
+            },
+            "saw_action": {
+              "type": "boolean"
+            },
+            "saw_consequence": {
+              "type": "boolean"
+            },
+            "found_destination": {
+              "type": "boolean"
+            },
+            "compared_capacity": {
+              "type": "boolean"
+            }
+          }
+        },
+        "fallback": {
+          "type": "string",
+          "enum": [
+            "none",
+            "keyboard",
+            "text",
+            "keyboard-and-text"
+          ]
+        },
+        "auth_placement": {
+          "type": "string",
+          "enum": [
+            "none",
+            "navigation",
+            "demo",
+            "entry"
+          ]
+        },
+        "legal_placement": {
+          "type": "string",
+          "enum": [
+            "none",
+            "footer-link",
+            "selling",
+            "commitment",
+            "terms"
+          ]
+        },
+        "capacity": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "diagram",
+            "aligned_matrix",
+            "plan_columns",
+            "capacity_rows"
+          ],
+          "properties": {
+            "diagram": {
+              "type": "boolean"
+            },
+            "aligned_matrix": {
+              "type": "boolean"
+            },
+            "plan_columns": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "capacity_rows": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
-      }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "candidate_digest": true,
+            "product_build_digest": true,
+            "visitor_action": true,
+            "observable_change": true,
+            "representation": {
+              "enum": [
+                "interactive",
+                "recorded-action",
+                "still"
+              ]
+            },
+            "claim_boundary": true,
+            "fresh_reader_result": true
+          }
+        },
+        {
+          "required": [
+            "route",
+            "surface",
+            "actor",
+            "job",
+            "primary_claim",
+            "presentation",
+            "proof_asset",
+            "crop",
+            "intended_destination",
+            "endorsement",
+            "product_name",
+            "reader_check",
+            "fallback",
+            "auth_placement",
+            "legal_placement",
+            "capacity"
+          ]
+        }
+      ]
     },
     "products-finding": {
       "title": "Owned Product Finding",

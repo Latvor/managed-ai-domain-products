@@ -454,7 +454,7 @@
       "relations": [],
       "content": {
         "name": "Landing Story and User Journey",
-        "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+        "summary": "Record the actor, offer, product proof, next destination and reader result for each route.",
         "source_id": "products/practices/landing-story-and-user-journey.md"
       }
     },
@@ -467,7 +467,7 @@
       "content": {
         "name": "Landing Story and User Journey",
         "metric_kind": "landing-story-and-user-journey",
-        "acceptance_rule": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage."
+        "acceptance_rule": "Resolve every applicable Products landing blocker by route. Compare the rendered candidate, strongest prior and words-only control with original source editions."
       }
     },
     {
@@ -549,7 +549,7 @@
       ],
       "content": {
         "name": "Landing Story and User Journey",
-        "summary": "A fresh visitor can follow the offer and explain the actual action and visible change shown by each stage.",
+        "summary": "Verify each route in the visitor journey against its actual product proof, parent endorsement and reader evidence.",
         "artifact_types": [
           "products/landing-candidate"
         ]

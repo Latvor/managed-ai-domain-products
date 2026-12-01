@@ -28,6 +28,7 @@ from products_observer import (
     install_workflows,
     publish_reconciliation,
     read_edition,
+    read_landing_stages,
     read_progress_journeys,
     resolve_source_passage,
     validate_progress_view,
@@ -540,6 +541,99 @@ class ProductsObserverTests(unittest.TestCase):
                 "relations": [{"relation": "evidences", "target": source} for source in sources]}
 
 
+
+    def test_mounted_landing_rules_return_every_blocker_by_route(self):
+        store = self.root / "landing-receiver"
+        self.materialize(store, file_digest(self.package / "domain.json"))
+        source_bytes = b"Landing comparison\nThe exact passage.\n"
+        asset_bytes = b"Trusted capture fixture"
+        source = self.progress_record("landing-source", "products-source-passage",
+                                      self.progress_pin(source_bytes, "source-edition"))
+        endorsement = {"parent": "Parent company", "visible": True,
+                       "header_marks": ["mark"], "footer_marks": ["mark"]}
+        reader = {"method": "rendered", "saw_action": True, "saw_consequence": True,
+                  "found_destination": True, "compared_capacity": True}
+        stage = {
+            "candidate_digest": "a" * 64, "product_build_digest": "b" * 64,
+            "visitor_action": "Open the result", "observable_change": "The result appears in place",
+            "representation": "interactive", "claim_boundary": "An example with invented records",
+            "fresh_reader_result": "Found the consequence and destination",
+            "route": "/", "surface": "home", "actor": "Buyer", "job": "Inspect the result",
+            "primary_claim": {"text": "See your result in place", "kind": "buyer-outcome"},
+            "presentation": "product-proof",
+            "proof_asset": {"kind": "product-capture", "scope": "published captures",
+                            "locator": "capture", "occurrence": "capture-edition",
+                            "sha256": sha256(asset_bytes).hexdigest(), "product_build_digest": "b" * 64},
+            "crop": {"x": 8, "y": 8, "width": 40, "height": 20},
+            "intended_destination": {"target": "/demos", "purpose": "demo"},
+            "endorsement": endorsement, "product_name": None, "reader_check": reader,
+            "fallback": "keyboard-and-text", "auth_placement": "navigation",
+            "legal_placement": "footer-link", "capacity": None,
+        }
+        bad_legal = {"legal_placement": "selling"}
+        cases = [
+            ("home", stage, ()),
+            ("home-words", dict(stage, **bad_legal, representation="text", presentation="words-only",
+                                proof_asset=None, crop=None, endorsement=None, product_name="STANZATURN",
+                                reader_check=dict(reader, method="words-only", saw_action=False),
+                                primary_claim={"text": "Keep or undo", "kind": "internal-gesture"}),
+             ("landing-gesture-as-benefit", "landing-legal-as-selling",
+              "landing-parent-endorsement-missing", "landing-brand-mark-inconsistent",
+              "landing-rejected-product-name", "landing-default-text-only",
+              "landing-proof-asset-unverified", "landing-proof-crop-invalid", "landing-reader-check-failed")),
+            ("demo-sign-in", dict(stage, route="/demos", surface="demo", auth_placement="demo",
+                                  fallback="none", crop=dict(stage["crop"], width=999)),
+             ("landing-auth-as-demo", "landing-proof-crop-invalid", "landing-interactive-fallback-missing")),
+            ("demo-nav-sign-in", dict(stage, route="/demos", surface="demo"), ("landing-demo-auth-entry",)),
+            ("demo", dict(stage, route="/demos", surface="demo", auth_placement="none", fallback="text"), ()),
+            ("pricing-wall", dict(stage, route="/pricing", surface="plans", **bad_legal, capacity=None),
+             ("landing-legal-as-selling", "landing-capacity-unscannable")),
+            ("pricing", dict(stage, route="/pricing", surface="plans", legal_placement="commitment",
+                             capacity={"diagram": True, "aligned_matrix": True,
+                                       "plan_columns": ["Solo", "Team"], "capacity_rows": ["Concurrent runs"]}), ()),
+            ("auth", dict(stage, route="/sign-in", surface="auth", auth_placement="entry", endorsement=None), ()),
+            ("terms", dict(stage, route="/terms", surface="legal", legal_placement="terms", endorsement=None), ()),
+            ("staged", dict(stage, route="/app", surface="in-product", endorsement=None,
+                            primary_claim={"text": "Keep or undo", "kind": "internal-gesture"}), ()),
+            ("company", dict(stage, surface="company"), ("landing-company-mission-missing",)),
+        ]
+        with System(store) as receiver:
+            receiver.put(source, 0)
+            for ident, payload, _ in cases:
+                receiver.put(self.progress_record(ident, "products-landing-stage", payload, [source["id"]]), 0)
+            records = receiver.records()
+            for ident, payload, expected in cases:
+                with self.subTest(case=ident):
+                    rows = read_landing_stages(
+                        receiver, records, payload["route"], payload["surface"],
+                        lambda _: ("source-edition", source_bytes),
+                        lambda _: ("capture-edition", asset_bytes, 64, 48),
+                    )
+                    result = next(row for row in rows if row["id"] == ident)
+                    self.assertEqual(result["blocking_ids"], expected)
+                    self.assertEqual(result["sources"], {source["id"]: source["content"]})
+            rows = read_landing_stages(
+                receiver, records, "/", "home",
+                lambda _: ("wrong-edition", source_bytes),
+                lambda _: ("wrong-edition", asset_bytes, 64, 48),
+            )
+            self.assertEqual(rows[0]["blocking_ids"],
+                             ("landing-proof-asset-unverified", "progress-source-edition-mismatch"))
+
+    def test_landing_stage_schema_preserves_legacy_and_refuses_partial_route(self):
+        store = self.root / "landing-legacy"
+        self.materialize(store, file_digest(self.package / "domain.json"))
+        legacy = {
+            "candidate_digest": "a" * 64, "product_build_digest": "b" * 64,
+            "visitor_action": "Open the result", "observable_change": "The result appears",
+            "representation": "still", "claim_boundary": "Example", "fresh_reader_result": "Found it",
+        }
+        with System(store) as receiver:
+            receiver.put(self.progress_record("old-stage", "products-landing-stage", legacy), 0)
+            self.assertEqual(receiver.show("old-stage")["content"], legacy)
+            with self.assertRaises(ValueError):
+                receiver.put(self.progress_record("partial-stage", "products-landing-stage",
+                                                  dict(legacy, route="/")), 0)
 
     def test_changed_added_and_removed_members_have_one_sorted_delta(self):
         before = self.read()

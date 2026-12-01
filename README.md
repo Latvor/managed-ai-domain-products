@@ -17,6 +17,22 @@ The [catalogue](catalogue.json) pins the practices and [workflow records](workfl
 
 For an existing native store, use the exact package path and trusted digest that the store already mounts and pass `verified_installer=adopt_workflows`. Adoption checks the complete workflow set, including content and typed edges, and returns the existing head pins when called directly. Missing, divergent, or unexpected workflow records cause a conflict. Adoption writes no workflow records and leaves the descriptor in place, so the previous read-only consumer can reopen the same store. Keep the mounted edition available at its original path. To use a different edition, materialize it into a separate store and retain the predecessor until the consumer has accepted the new binding.
 
+## Read landing journey stages
+
+After mounting the package, call `read_landing_stages(system, records, route, surface, read_body, read_asset)`
+from the trusted Products runtime. Pass the bounded set of stage and source records, including their
+`evidences` edges. Use the route path and its purpose together. For example, Home is `/` with
+`home`, Demos is `/demos` with `demo`, and Pricing is `/pricing` with `plans`. The company page,
+legal, authentication and in-product stages have their own surface values. Each returned stage has
+all applicable blocking IDs and the verified passage pins. An empty result means no measured stage
+was supplied for that route.
+
+The source custody reader returns the exact occurrence and passage body. The asset custody reader
+returns the exact occurrence, asset bytes and captured frame width and height. Use `None` for an
+unavailable read. The runtime checks the product-build and asset digests and the crop bounds.
+Older landing records are still valid and can be read as records. Route assessments use the expanded
+stage fields and source editions.
+
 ## Observe edition changes
 
 Use the Managed AI Information and Managed AI ETL Python libraries in the receiving runtime. Call `read_edition(package_dir, occurrence, domain_sha256)` for each consecutive immutable edition. Use the native occurrence, such as a commit, and the domain digest from the selected edition's provenance. Register a `ProductsObserver` for the receiver and consecutive edition pair via the `managed-ai-integrator/1` inbound observer port.
