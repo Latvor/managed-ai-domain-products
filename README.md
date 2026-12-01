@@ -134,3 +134,34 @@ and the graph records it reads. Edition 2's registry equals the site claim regis
 managed-ai-cloud commit named in the fixtures. Against the recorded observation, edition 2 lists
 those claims as unserved and the revised Code page copy as changed. Each case names its inputs,
 custody overrides and the expected projection or rejection reason.
+
+## Gate product surfaces for buyer smells
+
+Three gates read captured markup and return `Smell(code, route, detail)` records in a stable
+order; an empty result passes. They only parse the text they are given: no fetch, script, process
+or store. Each needs the captured markup and the facts it is judged against.
+
+- `pricing_cadence_smells(catalog, markup, route="/pricing/")` from `products_pricing_gate`. When
+  a plan has both `monthly_usd` and `annual_usd`, the page needs one Annual/Monthly control group
+  with exactly one selected cadence, or a switch with its checked state. Beside that control it
+  shows the saving that `annual_saving` computes from the catalog, as a percent, dollars or months
+  free. It also carries both prices for every plan; a hidden alternative or a `data-` value
+  counts. A saving the catalog does not support is `annual-discount-mismatch`.
+- `canvas_chrome_smells(online, offline, extensions, domain="products")` from
+  `products_canvas_gate` takes a connected and an offline capture of the Latvor canvas, in the
+  presentation domain's `LatvorCanvas` markup, and the registered `DomainCanvasExtension`
+  documents. The intent field floats in `.lvc-intent-float` and draws no words of its own. A
+  connected canvas says nothing about its connection. Offline, the canvas is greyscale and shows a
+  retry countdown with a retry control. A `?` control opens the guide, which is not drawn
+  until asked. Zoom is two compact glyph controls in `.lvc-zoom`. No chrome control repeats
+  another's name or offers a single choice. Retired chrome phrases and LB5 terms are refused
+  anywhere in the canvas. The named domain registers exactly one `domain-canvas-extension/1`
+  whose object kinds sit in its namespace and each name hover fields.
+- `public_surface_smells(pages, identity, origin=...)` from `products_surface_gate` takes each
+  public route's markup and the `identity` of an `identity_projection`. A demo chip must open a
+  published route, an anchor on its page or a control it names. A chip that is off needs a status
+  note beside it. The title names the product and canonical and `og:url` stay on the origin. A
+  product route is not linked on the maker's host, and a host carrying the product name is the
+  origin. Copy says the product is by its maker. Retired product names, LB5 terms, working
+  vocabulary and internal record IDs are refused in reader copy; pass `evidence_routes` for
+  receipt pages that cite records.

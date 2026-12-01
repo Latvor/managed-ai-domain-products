@@ -7,7 +7,9 @@
     "predicate",
     "procedure",
     "proof",
-    "identity"
+    "identity",
+    "smell",
+    "gate"
   ],
   "test_globs": [
     "tests/**"
@@ -42,6 +44,20 @@
       "globs": [
         "products_identity.py"
       ]
+    },
+    {
+      "name": "page-reading",
+      "globs": [
+        "products_page_reading.py"
+      ]
+    },
+    {
+      "name": "smell-gates",
+      "globs": [
+        "products_pricing_gate.py",
+        "products_canvas_gate.py",
+        "products_surface_gate.py"
+      ]
     }
   ],
   "allowed_edges": [
@@ -52,6 +68,10 @@
     {
       "from": "source-evidence",
       "to": "observer"
+    },
+    {
+      "from": "smell-gates",
+      "to": "page-reading"
     }
   ],
   "budgets": {
