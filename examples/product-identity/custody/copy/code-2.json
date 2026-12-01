@@ -1,0 +1,20 @@
+{
+  "copy_id": "code",
+  "format": "products-approved-copy/1",
+  "nodes": {
+    "code-bottlenecks-lede": "A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.",
+    "code-canvas-lede": "Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.",
+    "code-fixture": "The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.",
+    "code-graph-health-labels": "Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2",
+    "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
+    "code-graph-health-maintenance": "Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0",
+    "code-graph-health-measured": "Not illustrative: these labels and counts come from Oulipoly's own research graph, each traced to a commit and a graph record on the receipts page.",
+    "code-graph-health-miss": "One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.",
+    "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
+    "code-health-lede": "Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.",
+    "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+    "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
+    "code-profiling-lede": "Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.",
+    "code-relationships-lede": "Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes."
+  }
+}

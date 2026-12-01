@@ -1,0 +1,56 @@
+{
+  "extraction": "Every element whose class includes claim, keyed by its id, with tags removed and whitespace collapsed. On / the identity claims are read from the description meta tag (identity.tagline) and the footer mission paragraph (identity.maker-mission).",
+  "format": "products-served-claims/1",
+  "observed_at": "2026-12-01T21:21:35Z",
+  "origin": "https://latvor.oulipoly.ai",
+  "routes": {
+    "/": {
+      "bytes": 15603,
+      "claims": {
+        "identity.maker-mission": "Our mission: to change how people work with AI. You shouldn’t have to know what to ask for.",
+        "identity.tagline": "Latvor by Oulipoly puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
+      },
+      "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+    },
+    "/code/": {
+      "bytes": 117669,
+      "claims": {
+        "code-bottlenecks-lede": "A bottleneck is a file that many others depend on and that changes often. Its rank moves as code is split or joined.",
+        "code-canvas-lede": "Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.",
+        "code-fixture": "The figures below are illustrative, for an invented parcel-routing service. No profiler run produced them yet.",
+        "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
+        "code-health-lede": "Counts per revision on one axis: cycles, boundary shortcuts, very large files, and the result of each gate.",
+        "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+        "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
+        "code-profiling-lede": "Width shows how much code a change has to read; shade shows the hotspot score. Test-suite time and agent work time appear where they were measured.",
+        "code-relationships-lede": "Modules, the imports between them, cycles, shortcuts past a boundary, and files that change together without importing each other."
+      },
+      "sha256": "d5cdd4b04be053badd77224b22d68224cd724694a3eff95a0c25874ed4d06e78"
+    },
+    "/domains/": {
+      "bytes": 4785,
+      "claims": {
+        "domains-lead": "Each domain page walks one sample through the same frame: a few questions, a lens for each, and how it changes over time."
+      },
+      "sha256": "ea103781d533fbb67b9a581b1e596fb21250188bd2553ca80fe8517f1fd353cf"
+    },
+    "/domains/business/": {
+      "bytes": 89902,
+      "claims": {
+        "business-alignment-finding": "1 objective has no assets behind it, and 3 of 42 assets serve no goal. 30 requirements are grouped by objective.",
+        "business-chip-1": "Which goals have nothing behind them?",
+        "business-chip-2": "What have we promised but not proven?",
+        "business-chip-3": "What serves no goal?",
+        "business-coverage-finding": "8 top requirements across 6 segment and tier columns: 16 of 34 in-scope cells settled, 18 need action. 14 cells are out of scope.",
+        "business-demand-finding": "Top mover: Same-day delivery asked for, 7 to 14 a week. 2 weekly counts are withheld below 5.",
+        "business-door-ask": "Ask the sample Planned.",
+        "business-door-bring": "Try your own documents Planned.",
+        "business-door-look": "Look around the sample Planned.",
+        "business-health-finding": "Week 6: requirements covered 55%, days to acceptance proof 9 days, decisions held 2.",
+        "business-obligations-finding": "2 of 12 obligations lack acceptance proof: Recall contact within 4 hours (No delivery record attached); Shelf-life label on every crate (Label photos not linked).",
+        "business-strategy-map-finding": "1 of 5 objectives is unbacked: Launch the regional subscription box. Rank 1 has 42% proven, up to 61% possible."
+      },
+      "sha256": "cfee7ef8b7cf222f1d430a6b3c487cd5f25de85d02ddae2810a5afd0e50ac84a"
+    }
+  }
+}

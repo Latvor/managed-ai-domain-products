@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys and portable product identity.",
@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "92a5c01caa2d8f9bb73d645a9446499c440087fc267b8ca0f9eda6f40ea016c8"
+    "sha256": "d5ace3227d91bb858a3c4af3d3cfbfdee3c2e827a1e94660cc345ae06ae307d1"
   },
   "entry_sources": [
     "products/README.md",
@@ -1389,6 +1389,7 @@
         "source",
         "custody",
         "identity",
+        "routes",
         "display_claims",
         "assets",
         "capabilities",
@@ -1397,7 +1398,7 @@
       "properties": {
         "format": {
           "type": "string",
-          "const": "products-identity-edition/1"
+          "const": "products-identity-edition/2"
         },
         "product_id": {
           "type": "string",
@@ -1532,6 +1533,15 @@
             }
           }
         },
+        "routes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "title": "Served Route Path",
+            "type": "string",
+            "pattern": "^/(?:[a-z0-9][a-z0-9-]*/)*$"
+          }
+        },
         "display_claims": {
           "type": "array",
           "items": {
@@ -1541,12 +1551,15 @@
             "required": [
               "claim_id",
               "copy_id",
-              "node"
+              "node",
+              "path",
+              "modality",
+              "evidence"
             ],
             "properties": {
               "claim_id": {
                 "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+                "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
               },
               "copy_id": {
                 "type": "string",
@@ -1555,6 +1568,45 @@
               "node": {
                 "type": "string",
                 "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^/(?:[a-z0-9][a-z0-9-]*/)*$"
+              },
+              "modality": {
+                "type": "string",
+                "enum": [
+                  "demonstrated",
+                  "planned",
+                  "attributed"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "title": "Exact Source Occurrence",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "scope",
+                    "occurrence",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "scope": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "occurrence": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
               }
             }
           }

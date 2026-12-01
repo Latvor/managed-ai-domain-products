@@ -1,0 +1,340 @@
+{
+  "assets": [
+    {
+      "asset_id": "mark",
+      "bytes": 1566,
+      "locator": "brand/mark.svg",
+      "media_type": "image/svg+xml",
+      "role": "mark",
+      "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+    },
+    {
+      "asset_id": "favicon",
+      "bytes": 816,
+      "locator": "brand/favicon.svg",
+      "media_type": "image/svg+xml",
+      "role": "favicon",
+      "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+    }
+  ],
+  "capabilities": [
+    "engine.local-store",
+    "engine.stale-write-refusal",
+    "workspace.shared-hosted"
+  ],
+  "commercial_copy": [
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 386,
+      "copy_id": "home",
+      "locator": "copy/home.json",
+      "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4",
+      "terms": [
+        {
+          "edition": "2026-11-30",
+          "owner": "managed-ai-domain-business",
+          "sha256": "58c6f8402740f92e708067fb311cd2f23c6fc5a982380c9e4c8f13b366129d06",
+          "terms_id": "refund"
+        }
+      ]
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/domains/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "ea103781d533fbb67b9a581b1e596fb21250188bd2553ca80fe8517f1fd353cf"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 229,
+      "copy_id": "domains",
+      "locator": "copy/domains.json",
+      "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198",
+      "terms": []
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/code/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "d5cdd4b04be053badd77224b22d68224cd724694a3eff95a0c25874ed4d06e78"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 1391,
+      "copy_id": "code",
+      "locator": "copy/code-1.json",
+      "sha256": "c465fc828f428033df8ded0f7c274d959ddd8f023054c1f29d69d2a6c8387e91",
+      "terms": []
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/domains/business/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "cfee7ef8b7cf222f1d430a6b3c487cd5f25de85d02ddae2810a5afd0e50ac84a"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 1352,
+      "copy_id": "business",
+      "locator": "copy/business.json",
+      "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643",
+      "terms": []
+    }
+  ],
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "latvor-workspace"
+  },
+  "display_claims": [
+    {
+      "claim_id": "identity.tagline",
+      "copy_id": "home",
+      "evidence": [
+        {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        }
+      ],
+      "modality": "attributed",
+      "node": "tagline",
+      "path": "/"
+    },
+    {
+      "claim_id": "identity.maker-mission",
+      "copy_id": "home",
+      "evidence": [
+        {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        }
+      ],
+      "modality": "attributed",
+      "node": "maker-mission",
+      "path": "/"
+    },
+    {
+      "claim_id": "business-alignment-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-alignment-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-1",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-1",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-2",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-2",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-3",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-3",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-coverage-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-coverage-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-demand-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-demand-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-ask",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-ask",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-bring",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-bring",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-look",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-look",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-health-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-health-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-obligations-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-obligations-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-strategy-map-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-strategy-map-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "code-bottlenecks-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-bottlenecks-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-canvas-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-canvas-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-fixture",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "a8192acce8487af82698056ed2079ef6239e1c89:apps/site/src/content/code-showcase/bundle.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-fixture",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-graph-health-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-health-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-health-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-numbers",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-numbers",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-profiling-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-profiling-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-relationships-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-relationships-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "domains-lead",
+      "copy_id": "domains",
+      "evidence": [],
+      "modality": "planned",
+      "node": "domains-lead",
+      "path": "/domains/"
+    }
+  ],
+  "edition": 1,
+  "format": "products-identity-edition/2",
+  "identity": {
+    "display_name": "Latvor",
+    "first_mention": "Latvor by Oulipoly",
+    "maker": "Oulipoly",
+    "maker_site": "https://oulipoly.ai/",
+    "seller": {
+      "contact": "https://latvor.oulipoly.ai/enterprise/",
+      "jurisdiction": "Nevada",
+      "legal_name": "Oulipoly LLC"
+    }
+  },
+  "predecessor": null,
+  "product_id": "latvor",
+  "routes": [
+    "/",
+    "/code/",
+    "/domains/",
+    "/domains/business/"
+  ],
+  "source": {
+    "occurrence": "latvor-served-20261201.json",
+    "scope": "https://latvor.oulipoly.ai",
+    "sha256": "b48062a9184f11b14daf35ee7f887caa6627bd86b1ff5c8e7083c63786becd83"
+  }
+}

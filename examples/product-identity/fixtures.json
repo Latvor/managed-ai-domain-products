@@ -2,88 +2,404 @@
   "cases": [
     {
       "custody_overrides": {},
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "accepted": true,
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 295,
+              "bytes": 816,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+              "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
             },
             "mark": {
-              "bytes": 295,
+              "bytes": 1566,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+              "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
             }
           },
           "capabilities": [
             "engine.local-store",
             "engine.stale-write-refusal",
-            "workspace.shared-hosted"
+            "workspace.shared-hosted",
+            "graph.health-measured"
           ],
+          "claim_evidence": {
+            "code-fixture": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/bundle.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+              }
+            ],
+            "code-graph-health-labels": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+              },
+              {
+                "occurrence": "records/gh13-case-composed_hub@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "aed1e2e1bc294cb593edcce0d37661ee7ccb9137a0f1d3079db7c8ae8a6e014f"
+              },
+              {
+                "occurrence": "records/gh13-case-god_node@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "a309ddb548947c1f02c5c4979440da3b297c71521b7a255345b1b44c61f858ac"
+              },
+              {
+                "occurrence": "records/gh13-case-giant_research_report@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "8dce4f69c931bb0635f1a7d550d068744fc16dbf48769fa7518133f5d85a387f"
+              },
+              {
+                "occurrence": "records/gh13-case-hollow_file_pointer@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "7d20bdfab1d4d08e94b5c6d590e3068e838f1572717eff86ad44041f14887049"
+              }
+            ],
+            "code-graph-health-maintenance": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+              },
+              {
+                "occurrence": "records/gh13-census@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "aa42a18091b6f64a232ec5391bd5b1588f95134850e53ca5bb595cc15d7be5a6"
+              },
+              {
+                "occurrence": "records/gh13-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "1fd224a2f4c537be7cf0a7933666b777dac6c946fee0c82aea2c7e3138dd3ab6"
+              },
+              {
+                "occurrence": "records/gh13-review-residuals@3",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "322236637cae9d3334419ff7b6e2ab4b9c47eff653476c0bc4fc0637c3678e9d"
+              },
+              {
+                "occurrence": "records/gh15-residual-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "83513db0d5941e3fbd96cb78a28239a9ba4c6b014c22d6309c406a14faed0626"
+              },
+              {
+                "occurrence": "records/gh15-residual-batch-01-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "861b8d50129734186e10fe4295a05e91f44e164b959cf26bcea08fadb189f7db"
+              },
+              {
+                "occurrence": "records/gh15-residual-batch-02-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "e696a58158727564f0cdf4ad397fc2eaf7167fd4b8c556c91e5be104ae6c8b11"
+              },
+              {
+                "occurrence": "records/gh15-residual-batch-03-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "c669f84d57ee633d54753979478bfe1c6229344c938dda435be3c406bbe5bcf0"
+              },
+              {
+                "occurrence": "records/gh15-residual-batch-04-verification@1",
+                "scope": "oulipoly-research-studies",
+                "sha256": "bd6bf83cda2a1c0a6f38e66b7fc7448e8e5421005daa94e1f3e7c15035a200c8"
+              }
+            ],
+            "code-graph-health-measured": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+              },
+              {
+                "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+              },
+              {
+                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+              },
+              {
+                "occurrence": "records/gh13-bind-grammar@3",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "62beeedd3b993aa8156d25da607bf39ea255592391d81273b375b83b4c1e242d"
+              },
+              {
+                "occurrence": "records/ws-agy-r16-opus55-mai-gh13-serve-classifier-verification@1",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "79131be6e205c377faf7982ca92706f80ba58d6cad4f2c6d2e350dbdd9dc638f"
+              }
+            ],
+            "code-graph-health-miss": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+              },
+              {
+                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+              }
+            ],
+            "code-graph-health-qualified": [
+              {
+                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+              },
+              {
+                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+              },
+              {
+                "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
+                "scope": "oulipoly-ecosystem",
+                "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+              }
+            ],
+            "identity.maker-mission": [
+              {
+                "occurrence": "/ served 2026-12-01T21:21:35Z",
+                "scope": "https://latvor.oulipoly.ai",
+                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+              }
+            ],
+            "identity.tagline": [
+              {
+                "occurrence": "/ served 2026-12-01T21:21:35Z",
+                "scope": "https://latvor.oulipoly.ai",
+                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+              }
+            ]
+          },
+          "claim_registry": {
+            "business-alignment-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-1": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-2": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-3": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-coverage-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-demand-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-ask": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-bring": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-look": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-health-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-obligations-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-strategy-map-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "code-bottlenecks-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-canvas-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-fixture": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-labels": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-graph-health-maintenance": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-measured": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-miss": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-qualified": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-health-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-numbers": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-profiling-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-relationships-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "domains-lead": {
+              "modality": "planned",
+              "path": "/domains/"
+            },
+            "identity.maker-mission": {
+              "modality": "attributed",
+              "path": "/"
+            },
+            "identity.tagline": {
+              "modality": "attributed",
+              "path": "/"
+            }
+          },
           "claims": {
-            "identity.maker-mission": "Our mission: to change how people work with AI.",
-            "identity.tagline": "Agent work, checked before it lands, on your machine.",
-            "status.hosted": "The hosted Shared Workspace is built and tested, and is not yet open to customers."
+            "business-alignment-finding": "1 objective has no assets behind it, and 3 of 42 assets serve no goal. 30 requirements are grouped by objective.",
+            "business-chip-1": "Which goals have nothing behind them?",
+            "business-chip-2": "What have we promised but not proven?",
+            "business-chip-3": "What serves no goal?",
+            "business-coverage-finding": "8 top requirements across 6 segment and tier columns: 16 of 34 in-scope cells settled, 18 need action. 14 cells are out of scope.",
+            "business-demand-finding": "Top mover: Same-day delivery asked for, 7 to 14 a week. 2 weekly counts are withheld below 5.",
+            "business-door-ask": "Ask the sample Planned.",
+            "business-door-bring": "Try your own documents Planned.",
+            "business-door-look": "Look around the sample Planned.",
+            "business-health-finding": "Week 6: requirements covered 55%, days to acceptance proof 9 days, decisions held 2.",
+            "business-obligations-finding": "2 of 12 obligations lack acceptance proof: Recall contact within 4 hours (No delivery record attached); Shelf-life label on every crate (Label photos not linked).",
+            "business-strategy-map-finding": "1 of 5 objectives is unbacked: Launch the regional subscription box. Rank 1 has 42% proven, up to 61% possible.",
+            "code-bottlenecks-lede": "A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.",
+            "code-canvas-lede": "Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.",
+            "code-fixture": "The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.",
+            "code-graph-health-labels": "Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2",
+            "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
+            "code-graph-health-maintenance": "Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0",
+            "code-graph-health-measured": "Not illustrative: these labels and counts come from Oulipoly's own research graph, each traced to a commit and a graph record on the receipts page.",
+            "code-graph-health-miss": "One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.",
+            "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
+            "code-health-lede": "Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.",
+            "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+            "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
+            "code-profiling-lede": "Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.",
+            "code-relationships-lede": "Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.",
+            "domains-lead": "Each domain page walks one sample through the same frame: a few questions, a lens for each, and how it changes over time.",
+            "identity.maker-mission": "Our mission: to change how people work with AI. You shouldn’t have to know what to ask for.",
+            "identity.tagline": "Latvor by Oulipoly puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
           },
           "commercial_copy": [
             {
-              "copy_id": "landing",
-              "sha256": "68f6513505686077a508ff4967ebed7619317f5dc9b04d90256dc56611010575"
+              "copy_id": "business",
+              "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643"
+            },
+            {
+              "copy_id": "code",
+              "sha256": "0b43897b41ff8f3c320936a123241abc5c3dbb2f9bdb828fc890c9e1ad35933e"
+            },
+            {
+              "copy_id": "domains",
+              "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198"
+            },
+            {
+              "copy_id": "home",
+              "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
             }
           ],
           "edition": {
             "edition": 2,
-            "product_id": "ostina",
-            "sha256": "9e789711262e690b9056f06004807bb698bd45bde9214d67fde1f6c5b05f991b"
+            "product_id": "latvor",
+            "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
           },
           "identity": {
-            "display_name": "Ostina",
-            "first_mention": "Ostina by Oulipoly",
+            "display_name": "Latvor",
+            "first_mention": "Latvor by Oulipoly",
             "maker": "Oulipoly",
-            "maker_site": "https://example.com/",
+            "maker_site": "https://oulipoly.ai/",
             "seller": {
-              "contact": "contact@example.com",
+              "contact": "https://latvor.oulipoly.ai/enterprise/",
               "jurisdiction": "Nevada",
               "legal_name": "Oulipoly LLC"
             }
           },
-          "publication_sha256": "5fb49c78a8d471cd8e0a479d3b46e3f7f8cd143eedaca58ea69f941b3043de92"
+          "publication_sha256": "679b86f8113b587660eca5a63c0ecb3dfc29b8e4cb144d3dcaf9708c8c655f9f",
+          "routes": [
+            "/",
+            "/code/",
+            "/domains/",
+            "/domains/business/"
+          ]
         }
       },
       "finding": "C05",
       "id": "c05-current-edition",
-      "publication": "ostina-publication-2.json",
-      "purpose": "Site and console read one published edition and render the same identity values and asset digests."
+      "publication": "latvor-publication-2.json",
+      "purpose": "Site and console read one published edition and render the same identity values, claim registry and asset digests."
     },
     {
       "custody_overrides": {},
-      "edition": "ostina-edition-1.json",
+      "edition": "latvor-edition-1.json",
       "expect": {
         "rejected": "stale-edition",
         "subject": "edition 1"
       },
       "finding": "C05",
       "id": "c05-stale-edition",
-      "publication": "ostina-publication-2.json",
-      "purpose": "A surface still pinned to the superseded edition is refused, so one surface cannot keep an old name."
+      "publication": "latvor-publication-2.json",
+      "purpose": "A surface still pinned to the superseded edition is refused, so the live site cannot keep the claims the head replaced."
     },
     {
       "custody_overrides": {
         "brand/mark.svg": null
       },
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "rejected": "missing-content",
         "subject": "brand/mark.svg"
       },
       "finding": "C05",
       "id": "c05-missing-mark",
-      "publication": "ostina-publication-2.json",
+      "publication": "latvor-publication-2.json",
       "purpose": "An asset the edition binds but custody cannot supply is refused."
     },
     {
@@ -92,157 +408,523 @@
           "utf8": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n"
         }
       },
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "rejected": "changed-content",
         "subject": "brand/mark.svg"
       },
       "finding": "C05",
       "id": "c05-changed-mark",
-      "publication": "ostina-publication-2.json",
+      "publication": "latvor-publication-2.json",
       "purpose": "Asset bytes that differ from the pinned digest are refused."
     },
     {
       "custody_overrides": {},
-      "edition": "ostina-edition-1.json",
+      "edition": "latvor-edition-1.json",
       "expect": {
         "accepted": true,
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 295,
+              "bytes": 816,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+              "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
             },
             "mark": {
-              "bytes": 295,
+              "bytes": 1566,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+              "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
             }
           },
           "capabilities": [
             "engine.local-store",
-            "engine.stale-write-refusal"
+            "engine.stale-write-refusal",
+            "workspace.shared-hosted"
           ],
+          "claim_evidence": {
+            "code-fixture": [
+              {
+                "occurrence": "a8192acce8487af82698056ed2079ef6239e1c89:apps/site/src/content/code-showcase/bundle.json",
+                "scope": "git:managed-ai-cloud",
+                "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+              }
+            ],
+            "identity.maker-mission": [
+              {
+                "occurrence": "/ served 2026-12-01T21:21:35Z",
+                "scope": "https://latvor.oulipoly.ai",
+                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+              }
+            ],
+            "identity.tagline": [
+              {
+                "occurrence": "/ served 2026-12-01T21:21:35Z",
+                "scope": "https://latvor.oulipoly.ai",
+                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+              }
+            ]
+          },
+          "claim_registry": {
+            "business-alignment-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-1": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-2": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-chip-3": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-coverage-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-demand-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-ask": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-bring": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-door-look": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-health-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-obligations-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "business-strategy-map-finding": {
+              "modality": "planned",
+              "path": "/domains/business/"
+            },
+            "code-bottlenecks-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-canvas-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-fixture": {
+              "modality": "demonstrated",
+              "path": "/code/"
+            },
+            "code-graph-health-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-health-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-numbers": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-profiling-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "code-relationships-lede": {
+              "modality": "planned",
+              "path": "/code/"
+            },
+            "domains-lead": {
+              "modality": "planned",
+              "path": "/domains/"
+            },
+            "identity.maker-mission": {
+              "modality": "attributed",
+              "path": "/"
+            },
+            "identity.tagline": {
+              "modality": "attributed",
+              "path": "/"
+            }
+          },
           "claims": {
-            "identity.maker-mission": "Our mission: to change how people work with AI.",
-            "identity.tagline": "Agent work, checked before it lands.",
-            "status.hosted": "The hosted Shared Workspace is built and tested, and is not yet open to customers."
+            "business-alignment-finding": "1 objective has no assets behind it, and 3 of 42 assets serve no goal. 30 requirements are grouped by objective.",
+            "business-chip-1": "Which goals have nothing behind them?",
+            "business-chip-2": "What have we promised but not proven?",
+            "business-chip-3": "What serves no goal?",
+            "business-coverage-finding": "8 top requirements across 6 segment and tier columns: 16 of 34 in-scope cells settled, 18 need action. 14 cells are out of scope.",
+            "business-demand-finding": "Top mover: Same-day delivery asked for, 7 to 14 a week. 2 weekly counts are withheld below 5.",
+            "business-door-ask": "Ask the sample Planned.",
+            "business-door-bring": "Try your own documents Planned.",
+            "business-door-look": "Look around the sample Planned.",
+            "business-health-finding": "Week 6: requirements covered 55%, days to acceptance proof 9 days, decisions held 2.",
+            "business-obligations-finding": "2 of 12 obligations lack acceptance proof: Recall contact within 4 hours (No delivery record attached); Shelf-life label on every crate (Label photos not linked).",
+            "business-strategy-map-finding": "1 of 5 objectives is unbacked: Launch the regional subscription box. Rank 1 has 42% proven, up to 61% possible.",
+            "code-bottlenecks-lede": "A bottleneck is a file that many others depend on and that changes often. Its rank moves as code is split or joined.",
+            "code-canvas-lede": "Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.",
+            "code-fixture": "The figures below are illustrative, for an invented parcel-routing service. No profiler run produced them yet.",
+            "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
+            "code-health-lede": "Counts per revision on one axis: cycles, boundary shortcuts, very large files, and the result of each gate.",
+            "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+            "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
+            "code-profiling-lede": "Width shows how much code a change has to read; shade shows the hotspot score. Test-suite time and agent work time appear where they were measured.",
+            "code-relationships-lede": "Modules, the imports between them, cycles, shortcuts past a boundary, and files that change together without importing each other.",
+            "domains-lead": "Each domain page walks one sample through the same frame: a few questions, a lens for each, and how it changes over time.",
+            "identity.maker-mission": "Our mission: to change how people work with AI. You shouldn’t have to know what to ask for.",
+            "identity.tagline": "Latvor by Oulipoly puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
           },
           "commercial_copy": [
             {
-              "copy_id": "landing",
-              "sha256": "d8f01dceb12d57d1720ea860f575e5c31b0b896631a56795ee78f3b28941f563"
+              "copy_id": "business",
+              "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643"
+            },
+            {
+              "copy_id": "code",
+              "sha256": "c465fc828f428033df8ded0f7c274d959ddd8f023054c1f29d69d2a6c8387e91"
+            },
+            {
+              "copy_id": "domains",
+              "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198"
+            },
+            {
+              "copy_id": "home",
+              "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
             }
           ],
           "edition": {
             "edition": 1,
-            "product_id": "ostina",
-            "sha256": "f729fbec19fcb785bb523d38ffe7cf673ac43b6191c3cbf2c68097f1add6d8fb"
+            "product_id": "latvor",
+            "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
           },
           "identity": {
-            "display_name": "Ostina",
-            "first_mention": "Ostina by Oulipoly",
+            "display_name": "Latvor",
+            "first_mention": "Latvor by Oulipoly",
             "maker": "Oulipoly",
-            "maker_site": "https://example.com/",
+            "maker_site": "https://oulipoly.ai/",
             "seller": {
-              "contact": "contact@example.com",
+              "contact": "https://latvor.oulipoly.ai/enterprise/",
               "jurisdiction": "Nevada",
               "legal_name": "Oulipoly LLC"
             }
           },
-          "publication_sha256": "e57f7751bcebd334553cf07f67b43daf99b0a59ba824c67ad2bae43d174d06e6"
+          "publication_sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75",
+          "routes": [
+            "/",
+            "/code/",
+            "/domains/",
+            "/domains/business/"
+          ]
         }
       },
       "finding": "C06",
       "id": "c06-current-copy",
-      "publication": "ostina-publication-1.json",
-      "purpose": "Display claims come only from approved copy bound to the published edition."
+      "publication": "latvor-publication-1.json",
+      "purpose": "Display claims come only from approved copy bound to the published edition, each with its route and modality."
     },
     {
       "custody_overrides": {},
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "rejected": "unpublished-edition",
         "subject": "edition 2"
       },
       "finding": "C06",
       "id": "c06-unpublished-successor",
-      "publication": "ostina-publication-1.json",
-      "purpose": "Copy from an edition the publication head has not published yet is refused."
+      "publication": "latvor-publication-1.json",
+      "purpose": "Copy and Graph Health claims from an edition the publication head has not published yet are refused."
     },
     {
       "custody_overrides": {
-        "copy/landing-2.json": null
+        "copy/code-2.json": null
       },
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "rejected": "missing-content",
-        "subject": "copy/landing-2.json"
+        "subject": "copy/code-2.json"
       },
       "finding": "C06",
       "id": "c06-missing-copy",
-      "publication": "ostina-publication-2.json",
+      "publication": "latvor-publication-2.json",
       "purpose": "Approved copy that custody cannot supply is refused."
     },
     {
       "custody_overrides": {
-        "copy/landing-2.json": {
-          "utf8": "{\n  \"copy_id\": \"landing\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"hosted-status\": \"The hosted Shared Workspace is built and tested, and is not yet open to customers.\",\n    \"maker-mission\": \"Our mission: to change how people work with AI.\",\n    \"tagline\": \"Agent work, checked before it lands, everywhere.\"\n  }\n}\n"
+        "copy/code-2.json": {
+          "utf8": "{\n  \"copy_id\": \"code\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"code-bottlenecks-lede\": \"A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.\",\n    \"code-canvas-lede\": \"Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.\",\n    \"code-fixture\": \"The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.\",\n    \"code-graph-health-labels\": \"Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2\",\n    \"code-graph-health-lede\": \"Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.\",\n    \"code-graph-health-maintenance\": \"Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0\",\n    \"code-graph-health-measured\": \"Not illustrative: these labels and counts come from a research graph, each traced to a commit and a graph record on the receipts page.\",\n    \"code-graph-health-miss\": \"One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.\",\n    \"code-graph-health-qualified\": \"19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.\",\n    \"code-health-lede\": \"Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.\",\n    \"code-lede\": \"Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.\",\n    \"code-numbers\": \"Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16\",\n    \"code-profiling-lede\": \"Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.\",\n    \"code-relationships-lede\": \"Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.\"\n  }\n}\n"
         }
       },
-      "edition": "ostina-edition-2.json",
+      "edition": "latvor-edition-2.json",
       "expect": {
         "rejected": "changed-content",
-        "subject": "copy/landing-2.json"
+        "subject": "copy/code-2.json"
       },
       "finding": "C06",
       "id": "c06-changed-copy",
-      "publication": "ostina-publication-2.json",
-      "purpose": "A page adapter that rewords approved copy is refused because the copy digest no longer matches."
+      "publication": "latvor-publication-2.json",
+      "purpose": "Approved copy whose bytes changed after approval is refused."
     }
   ],
   "contract": {
     "approved_copy_format": "products-approved-copy/1",
+    "claim_modalities": [
+      "demonstrated",
+      "planned",
+      "attributed"
+    ],
     "domain": "products",
+    "edition_format": "products-identity-edition/2",
     "edition_kind": "products-identity-edition",
     "publication_kind": "products-identity-publication",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
-  "custody_scope": "ostina-workspace",
+  "custody_scope": "latvor-workspace",
   "files": {
+    "custody/brand/favicon.svg": {
+      "bytes": 816,
+      "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+    },
     "custody/brand/mark.svg": {
-      "bytes": 295,
-      "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+      "bytes": 1566,
+      "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
     },
-    "custody/copy/landing-1.json": {
-      "bytes": 318,
-      "sha256": "d8f01dceb12d57d1720ea860f575e5c31b0b896631a56795ee78f3b28941f563"
+    "custody/copy/business.json": {
+      "bytes": 1352,
+      "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643"
     },
-    "custody/copy/landing-2.json": {
-      "bytes": 335,
-      "sha256": "68f6513505686077a508ff4967ebed7619317f5dc9b04d90256dc56611010575"
+    "custody/copy/code-1.json": {
+      "bytes": 1391,
+      "sha256": "c465fc828f428033df8ded0f7c274d959ddd8f023054c1f29d69d2a6c8387e91"
     },
-    "ostina-edition-1.json": {
-      "bytes": 2353,
-      "sha256": "f729fbec19fcb785bb523d38ffe7cf673ac43b6191c3cbf2c68097f1add6d8fb"
+    "custody/copy/code-2.json": {
+      "bytes": 3054,
+      "sha256": "0b43897b41ff8f3c320936a123241abc5c3dbb2f9bdb828fc890c9e1ad35933e"
     },
-    "ostina-edition-2.json": {
-      "bytes": 2484,
-      "sha256": "9e789711262e690b9056f06004807bb698bd45bde9214d67fde1f6c5b05f991b"
+    "custody/copy/domains.json": {
+      "bytes": 229,
+      "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198"
     },
-    "ostina-publication-1.json": {
-      "bytes": 531,
-      "sha256": "e57f7751bcebd334553cf07f67b43daf99b0a59ba824c67ad2bae43d174d06e6"
+    "custody/copy/home.json": {
+      "bytes": 386,
+      "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
     },
-    "ostina-publication-2.json": {
-      "bytes": 632,
-      "sha256": "5fb49c78a8d471cd8e0a479d3b46e3f7f8cd143eedaca58ea69f941b3043de92"
+    "latvor-edition-1.json": {
+      "bytes": 9224,
+      "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+    },
+    "latvor-edition-2.json": {
+      "bytes": 16183,
+      "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
+    },
+    "latvor-publication-1.json": {
+      "bytes": 550,
+      "sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75"
+    },
+    "latvor-publication-2.json": {
+      "bytes": 690,
+      "sha256": "679b86f8113b587660eca5a63c0ecb3dfc29b8e4cb144d3dcaf9708c8c655f9f"
+    },
+    "latvor-served-20261201.json": {
+      "bytes": 4175,
+      "sha256": "b48062a9184f11b14daf35ee7f887caa6627bd86b1ff5c8e7083c63786becd83"
     }
   },
   "format": "products-identity-fixtures/1",
+  "served": {
+    "drift": {
+      "latvor-edition-1.json": {
+        "aligned": true,
+        "changed": [],
+        "unobserved_routes": [],
+        "unregistered": [],
+        "unserved": []
+      },
+      "latvor-edition-2.json": {
+        "aligned": false,
+        "changed": [
+          [
+            "/code/",
+            "code-bottlenecks-lede"
+          ],
+          [
+            "/code/",
+            "code-fixture"
+          ],
+          [
+            "/code/",
+            "code-health-lede"
+          ],
+          [
+            "/code/",
+            "code-profiling-lede"
+          ],
+          [
+            "/code/",
+            "code-relationships-lede"
+          ]
+        ],
+        "unobserved_routes": [],
+        "unregistered": [],
+        "unserved": [
+          [
+            "/code/",
+            "code-graph-health-labels"
+          ],
+          [
+            "/code/",
+            "code-graph-health-maintenance"
+          ],
+          [
+            "/code/",
+            "code-graph-health-measured"
+          ],
+          [
+            "/code/",
+            "code-graph-health-miss"
+          ],
+          [
+            "/code/",
+            "code-graph-health-qualified"
+          ]
+        ]
+      }
+    },
+    "observation": "latvor-served-20261201.json",
+    "observed_at": "2026-12-01T21:21:35Z",
+    "origin": "https://latvor.oulipoly.ai"
+  },
+  "site_registry": {
+    "claims": {
+      "business-alignment-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-chip-1": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-chip-2": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-chip-3": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-coverage-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-demand-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-door-ask": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-door-bring": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-door-look": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-health-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-obligations-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "business-strategy-map-finding": {
+        "modality": "planned",
+        "path": "/domains/business/"
+      },
+      "code-bottlenecks-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-canvas-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-fixture": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-graph-health-labels": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-graph-health-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-graph-health-maintenance": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-graph-health-measured": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-graph-health-miss": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-graph-health-qualified": {
+        "modality": "demonstrated",
+        "path": "/code/"
+      },
+      "code-health-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-numbers": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-profiling-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "code-relationships-lede": {
+        "modality": "planned",
+        "path": "/code/"
+      },
+      "domains-lead": {
+        "modality": "planned",
+        "path": "/domains/"
+      }
+    },
+    "commit": "538289f294b970b9813a00e437085a8ae3c9276f",
+    "path": "apps/site/src/domains/claims.ts",
+    "repo": "managed-ai-cloud",
+    "sha256": "bbfcc4fc679e60d79e93a95c819e6d996bb0f08780107143f962ce9ee547ad04"
+  },
   "source_findings": {
     "C05": {
       "replaces": {
@@ -265,6 +947,9 @@
           "identity.seller",
           "identity.maker_site",
           "claims.identity.maker-mission"
+        ],
+        "apps/site/src/domains/claims.ts#CLAIMS": [
+          "claim_registry"
         ]
       },
       "repo": "managed-ai-cloud",

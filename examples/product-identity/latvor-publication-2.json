@@ -1,0 +1,23 @@
+{
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "latvor-workspace"
+  },
+  "edition": {
+    "edition": 2,
+    "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
+  },
+  "format": "products-identity-publication/1",
+  "product_id": "latvor",
+  "release_evidence": {
+    "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/domains/claims.ts",
+    "scope": "git:managed-ai-cloud",
+    "sha256": "bbfcc4fc679e60d79e93a95c819e6d996bb0f08780107143f962ce9ee547ad04"
+  },
+  "sequence": 2,
+  "state": "published",
+  "supersedes": {
+    "sequence": 1,
+    "sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75"
+  }
+}

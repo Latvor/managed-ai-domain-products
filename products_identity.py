@@ -1,7 +1,7 @@
 """Resolve a portable product identity edition against its publication head and workspace custody."""
 
 import copy
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from managed_ai_information.store.domain_api import (
@@ -19,8 +19,13 @@ COPY_FORMAT = "products-approved-copy/1"
 REASONS = frozenset({
     "changed-content", "missing-content", "noncanonical-content", "invalid-content",
     "stale-edition", "unpublished-edition", "withdrawn-edition", "product-mismatch",
-    "unapproved-copy",
+    "unapproved-copy", "unproven-claim",
 })
+# A claim's modality says how a reader may trust it: "demonstrated" is shown from recorded output,
+# "attributed" is reported by a named source, "planned" is specified and not yet available.
+# Demonstrated and attributed claims cite evidence; planned claims cite none.
+CLAIM_MODALITIES = ("demonstrated", "planned", "attributed")
+EVIDENCED_MODALITIES = frozenset({"demonstrated", "attributed"})
 
 ReadMember = Callable[[str, str], bytes | None]
 
@@ -61,13 +66,25 @@ class ResolvedAsset:
 
 
 @dataclass(frozen=True, slots=True)
+class ResolvedClaim:
+    """One display claim: its approved text, the route that prints it, its modality and evidence."""
+
+    claim_id: str
+    path: str
+    modality: str
+    text: str
+    evidence: tuple[tuple[str, str, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
 class IdentityRelease:
     """One verified edition with the bytes its renderers may use."""
 
     pin: IdentityPin
     publication_sha256: str
     identity: dict
-    claims: tuple[tuple[str, str], ...]
+    routes: tuple[str, ...]
+    claims: tuple[ResolvedClaim, ...]
     assets: tuple[ResolvedAsset, ...]
     capabilities: tuple[str, ...]
     commercial_copy: tuple[tuple[str, str], ...]
@@ -168,16 +185,37 @@ def _read_copy(read_member: ReadMember, scope: str, entry: dict) -> dict[str, st
     return nodes
 
 
-def _claims(edition: dict, copies: dict[str, dict[str, str]]) -> tuple[tuple[str, str], ...]:
+def _routes(edition: dict) -> tuple[str, ...]:
+    routes = edition["routes"]
+    if len(set(routes)) != len(routes):
+        raise IdentityContentError("invalid-content", "duplicate route")
+    return tuple(sorted(routes))
+
+
+def _evidence(claim: dict) -> tuple[tuple[str, str, str], ...]:
+    rows = [(row["scope"], row["occurrence"], row["sha256"]) for row in claim["evidence"]]
+    if len(set(rows)) != len(rows):
+        raise IdentityContentError("invalid-content", claim["claim_id"])
+    if claim["modality"] in EVIDENCED_MODALITIES and not rows:
+        raise IdentityContentError("unproven-claim", claim["claim_id"])
+    if claim["modality"] not in EVIDENCED_MODALITIES and rows:
+        raise IdentityContentError("invalid-content", claim["claim_id"])
+    return tuple(rows)
+
+
+def _claims(
+    edition: dict, routes: tuple[str, ...], copies: dict[str, dict[str, str]],
+) -> tuple[ResolvedClaim, ...]:
     claims = []
     for claim in _unique(edition["display_claims"], "claim_id").values():
-        if claim["copy_id"] not in copies:
-            raise IdentityContentError("invalid-content", claim["claim_id"])
+        claim_id = claim["claim_id"]
+        if claim["copy_id"] not in copies or claim["path"] not in routes:
+            raise IdentityContentError("invalid-content", claim_id)
         text = copies[claim["copy_id"]].get(claim["node"])
         if text is None:
-            raise IdentityContentError("missing-content", claim["claim_id"])
-        claims.append((claim["claim_id"], text))
-    return tuple(sorted(claims))
+            raise IdentityContentError("missing-content", claim_id)
+        claims.append(ResolvedClaim(claim_id, claim["path"], claim["modality"], text, _evidence(claim)))
+    return tuple(sorted(claims, key=lambda c: c.claim_id))
 
 
 def resolve_identity(
@@ -201,11 +239,13 @@ def resolve_identity(
         raise IdentityContentError("invalid-content", "duplicate capability")
     entries = _unique(edition["commercial_copy"], "copy_id")
     copies = {copy_id: _read_copy(read_member, scope, entry) for copy_id, entry in entries.items()}
+    routes = _routes(edition)
     return IdentityRelease(
         pin=pin,
         publication_sha256=publication_sha256,
         identity=copy.deepcopy(edition["identity"]),
-        claims=_claims(edition, copies),
+        routes=routes,
+        claims=_claims(edition, routes, copies),
         assets=assets,
         capabilities=tuple(edition["capabilities"]),
         commercial_copy=tuple(sorted((k, v["sha256"]) for k, v in entries.items())),
@@ -222,7 +262,18 @@ def identity_projection(release: IdentityRelease) -> dict:
         },
         "publication_sha256": release.publication_sha256,
         "identity": copy.deepcopy(release.identity),
-        "claims": dict(release.claims),
+        "routes": list(release.routes),
+        "claims": {claim.claim_id: claim.text for claim in release.claims},
+        "claim_registry": {
+            claim.claim_id: {"path": claim.path, "modality": claim.modality} for claim in release.claims
+        },
+        "claim_evidence": {
+            claim.claim_id: [
+                {"scope": scope, "occurrence": occurrence, "sha256": sha256}
+                for scope, occurrence, sha256 in claim.evidence
+            ]
+            for claim in release.claims if claim.evidence
+        },
         "assets": {
             asset.asset_id: {
                 "role": asset.role, "media_type": asset.media_type,
@@ -233,3 +284,32 @@ def identity_projection(release: IdentityRelease) -> dict:
         "capabilities": list(release.capabilities),
         "commercial_copy": [{"copy_id": k, "sha256": v} for k, v in release.commercial_copy],
     }
+
+
+def served_claim_drift(projection: dict, served: Mapping[str, Mapping[str, str]]) -> dict:
+    """Compare an identity projection with the claims a live origin served on each route.
+
+    `served` maps a route path to the claim ids observed on it and their rendered text. The result
+    names the edition routes nobody observed, registered claims a route did not serve, served claim
+    ids the edition does not register on that route, and served text that differs from approved copy.
+    Routes outside the edition are not judged.
+    """
+    registry, texts = projection["claim_registry"], projection["claims"]
+    routes = projection["routes"]
+    unserved, unregistered, changed = [], [], []
+    for path in (route for route in routes if route in served):
+        observed = served[path]
+        registered = {claim_id for claim_id, entry in registry.items() if entry["path"] == path}
+        unserved += [[path, claim_id] for claim_id in sorted(registered - observed.keys())]
+        unregistered += [[path, claim_id] for claim_id in sorted(observed.keys() - registered)]
+        changed += [
+            [path, claim_id] for claim_id in sorted(registered & observed.keys())
+            if observed[claim_id] != texts[claim_id]
+        ]
+    drift = {
+        "unobserved_routes": [route for route in routes if route not in served],
+        "unserved": unserved,
+        "unregistered": unregistered,
+        "changed": changed,
+    }
+    return dict(drift, aligned=not any(drift.values()))

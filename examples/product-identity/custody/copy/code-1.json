@@ -1,0 +1,15 @@
+{
+  "copy_id": "code",
+  "format": "products-approved-copy/1",
+  "nodes": {
+    "code-bottlenecks-lede": "A bottleneck is a file that many others depend on and that changes often. Its rank moves as code is split or joined.",
+    "code-canvas-lede": "Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.",
+    "code-fixture": "The figures below are illustrative, for an invented parcel-routing service. No profiler run produced them yet.",
+    "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
+    "code-health-lede": "Counts per revision on one axis: cycles, boundary shortcuts, very large files, and the result of each gate.",
+    "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+    "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
+    "code-profiling-lede": "Width shows how much code a change has to read; shade shows the hotspot score. Test-suite time and agent work time appear where they were measured.",
+    "code-relationships-lede": "Modules, the imports between them, cycles, shortcuts past a boundary, and files that change together without importing each other."
+  }
+}

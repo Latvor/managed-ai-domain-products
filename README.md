@@ -100,14 +100,37 @@ unavailable. The resolver refuses the edition with an `IdentityContentError` who
   `withdrawn-edition` when the pinned edition is not currently published;
 - `missing-content` when a member, approved copy or claimed copy node is unavailable;
 - `changed-content` when bytes differ from the edition, publication or member digest;
+- `unproven-claim` when a demonstrated or attributed claim cites no evidence;
 - `noncanonical-content`, `invalid-content`, `product-mismatch` and `unapproved-copy`.
 
+Each display claim in a `products-identity-edition/2` names the served route `path` that prints it,
+one of the edition's `routes`, and a `modality`: `demonstrated` is shown from recorded output,
+`attributed` is reported by a named source and `planned` is specified and not yet available.
+Demonstrated and attributed claims list their `evidence` as exact source occurrences, such as a
+graph record at a revision with its envelope digest or a file at a commit; planned claims cite
+none. A claim on a route the edition does not list, a planned claim with evidence and duplicate
+evidence are `invalid-content`.
+
 Pass the returned release to `identity_projection` and give every surface that same projection, so a
-site and a console render one name, one mark and one set of claims from one edition. Approved copy
+site and a console render one name, one mark and one set of claims from one edition. The projection
+carries the claim texts, the `routes`, a `claim_registry` of each claim's `path` and `modality`, and
+the `claim_evidence` of every evidenced claim. The registry has the same shape as a site's own
+claim registry, so the site can check its rendered claims against the edition. Approved copy
 uses the `products-approved-copy/1` document: a `copy_id` and a `nodes` object of node texts.
 Commercial terms are referenced by owner, ID, edition and digest; the terms owner verifies them.
 
-[`examples/product-identity`](examples/product-identity/fixtures.json) holds two example Ostina
-editions, their publications, example custody bytes and replayable fixture cases for the identity
-and commercial-copy consumers. Each case names its inputs, custody overrides and the
-expected projection or rejection reason. The example values are illustrative, not release claims.
+`served_claim_drift(projection, served)` compares a projection with what a live origin served. The
+`served` argument maps each route path to the claim ids observed on it and their rendered text. The
+result lists edition routes nobody observed, registered claims a route did not serve, served claim
+ids the edition does not register on that route and served text that differs from approved copy.
+
+[`examples/product-identity`](examples/product-identity/fixtures.json) holds two Latvor by Oulipoly
+editions with their publications, custody bytes and replayable fixture cases for the identity and
+commercial-copy consumers. Edition 1 reproduces the claims `https://latvor.oulipoly.ai` served on
+`/`, `/domains/`, `/code/` and `/domains/business/` in the recorded observation
+`latvor-served-20261201.json`, and the mark and favicon bytes it served. Edition 2 adds the Code
+page's measured work-graph health claims. Each of those claims cites the pinned receipts bundle
+and the graph records it reads. Edition 2's registry equals the site claim registry at the
+managed-ai-cloud commit named in the fixtures. Against the recorded observation, edition 2 lists
+those claims as unserved and the revised Code page copy as changed. Each case names its inputs,
+custody overrides and the expected projection or rejection reason.

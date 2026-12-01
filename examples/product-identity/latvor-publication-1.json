@@ -1,0 +1,20 @@
+{
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "latvor-workspace"
+  },
+  "edition": {
+    "edition": 1,
+    "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+  },
+  "format": "products-identity-publication/1",
+  "product_id": "latvor",
+  "release_evidence": {
+    "occurrence": "latvor-served-20261201.json",
+    "scope": "https://latvor.oulipoly.ai",
+    "sha256": "b48062a9184f11b14daf35ee7f887caa6627bd86b1ff5c8e7083c63786becd83"
+  },
+  "sequence": 1,
+  "state": "published",
+  "supersedes": null
+}

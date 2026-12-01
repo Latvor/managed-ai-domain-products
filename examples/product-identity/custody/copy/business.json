@@ -1,0 +1,18 @@
+{
+  "copy_id": "business",
+  "format": "products-approved-copy/1",
+  "nodes": {
+    "business-alignment-finding": "1 objective has no assets behind it, and 3 of 42 assets serve no goal. 30 requirements are grouped by objective.",
+    "business-chip-1": "Which goals have nothing behind them?",
+    "business-chip-2": "What have we promised but not proven?",
+    "business-chip-3": "What serves no goal?",
+    "business-coverage-finding": "8 top requirements across 6 segment and tier columns: 16 of 34 in-scope cells settled, 18 need action. 14 cells are out of scope.",
+    "business-demand-finding": "Top mover: Same-day delivery asked for, 7 to 14 a week. 2 weekly counts are withheld below 5.",
+    "business-door-ask": "Ask the sample Planned.",
+    "business-door-bring": "Try your own documents Planned.",
+    "business-door-look": "Look around the sample Planned.",
+    "business-health-finding": "Week 6: requirements covered 55%, days to acceptance proof 9 days, decisions held 2.",
+    "business-obligations-finding": "2 of 12 obligations lack acceptance proof: Recall contact within 4 hours (No delivery record attached); Shelf-life label on every crate (Label photos not linked).",
+    "business-strategy-map-finding": "1 of 5 objectives is unbacked: Launch the regional subscription box. Rank 1 has 42% proven, up to 61% possible."
+  }
+}

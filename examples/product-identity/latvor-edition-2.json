@@ -1,0 +1,509 @@
+{
+  "assets": [
+    {
+      "asset_id": "mark",
+      "bytes": 1566,
+      "locator": "brand/mark.svg",
+      "media_type": "image/svg+xml",
+      "role": "mark",
+      "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+    },
+    {
+      "asset_id": "favicon",
+      "bytes": 816,
+      "locator": "brand/favicon.svg",
+      "media_type": "image/svg+xml",
+      "role": "favicon",
+      "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+    }
+  ],
+  "capabilities": [
+    "engine.local-store",
+    "engine.stale-write-refusal",
+    "workspace.shared-hosted",
+    "graph.health-measured"
+  ],
+  "commercial_copy": [
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 386,
+      "copy_id": "home",
+      "locator": "copy/home.json",
+      "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4",
+      "terms": [
+        {
+          "edition": "2026-11-30",
+          "owner": "managed-ai-domain-business",
+          "sha256": "58c6f8402740f92e708067fb311cd2f23c6fc5a982380c9e4c8f13b366129d06",
+          "terms_id": "refund"
+        }
+      ]
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/domains/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "ea103781d533fbb67b9a581b1e596fb21250188bd2553ca80fe8517f1fd353cf"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 229,
+      "copy_id": "domains",
+      "locator": "copy/domains.json",
+      "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198",
+      "terms": []
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/pages/Code.tsx",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "fc7863d98ec833562d46e8025ceced0f168f0781897f35602ef96ef70a669c40"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 3054,
+      "copy_id": "code",
+      "locator": "copy/code-2.json",
+      "sha256": "0b43897b41ff8f3c320936a123241abc5c3dbb2f9bdb828fc890c9e1ad35933e",
+      "terms": []
+    },
+    {
+      "approval": {
+        "evidence": {
+          "occurrence": "/domains/business/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "cfee7ef8b7cf222f1d430a6b3c487cd5f25de85d02ddae2810a5afd0e50ac84a"
+        },
+        "role": "product-owner",
+        "state": "approved"
+      },
+      "bytes": 1352,
+      "copy_id": "business",
+      "locator": "copy/business.json",
+      "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643",
+      "terms": []
+    }
+  ],
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "latvor-workspace"
+  },
+  "display_claims": [
+    {
+      "claim_id": "identity.tagline",
+      "copy_id": "home",
+      "evidence": [
+        {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        }
+      ],
+      "modality": "attributed",
+      "node": "tagline",
+      "path": "/"
+    },
+    {
+      "claim_id": "identity.maker-mission",
+      "copy_id": "home",
+      "evidence": [
+        {
+          "occurrence": "/ served 2026-12-01T21:21:35Z",
+          "scope": "https://latvor.oulipoly.ai",
+          "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+        }
+      ],
+      "modality": "attributed",
+      "node": "maker-mission",
+      "path": "/"
+    },
+    {
+      "claim_id": "business-alignment-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-alignment-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-1",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-1",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-2",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-2",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-chip-3",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-chip-3",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-coverage-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-coverage-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-demand-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-demand-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-ask",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-ask",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-bring",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-bring",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-door-look",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-door-look",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-health-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-health-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-obligations-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-obligations-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "business-strategy-map-finding",
+      "copy_id": "business",
+      "evidence": [],
+      "modality": "planned",
+      "node": "business-strategy-map-finding",
+      "path": "/domains/business/"
+    },
+    {
+      "claim_id": "code-bottlenecks-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-bottlenecks-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-canvas-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-canvas-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-fixture",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/bundle.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-fixture",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-labels",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+        },
+        {
+          "occurrence": "records/gh13-case-composed_hub@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "aed1e2e1bc294cb593edcce0d37661ee7ccb9137a0f1d3079db7c8ae8a6e014f"
+        },
+        {
+          "occurrence": "records/gh13-case-god_node@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "a309ddb548947c1f02c5c4979440da3b297c71521b7a255345b1b44c61f858ac"
+        },
+        {
+          "occurrence": "records/gh13-case-giant_research_report@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "8dce4f69c931bb0635f1a7d550d068744fc16dbf48769fa7518133f5d85a387f"
+        },
+        {
+          "occurrence": "records/gh13-case-hollow_file_pointer@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "7d20bdfab1d4d08e94b5c6d590e3068e838f1572717eff86ad44041f14887049"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-graph-health-labels",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-graph-health-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-maintenance",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+        },
+        {
+          "occurrence": "records/gh13-census@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "aa42a18091b6f64a232ec5391bd5b1588f95134850e53ca5bb595cc15d7be5a6"
+        },
+        {
+          "occurrence": "records/gh13-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "1fd224a2f4c537be7cf0a7933666b777dac6c946fee0c82aea2c7e3138dd3ab6"
+        },
+        {
+          "occurrence": "records/gh13-review-residuals@3",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "322236637cae9d3334419ff7b6e2ab4b9c47eff653476c0bc4fc0637c3678e9d"
+        },
+        {
+          "occurrence": "records/gh15-residual-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "83513db0d5941e3fbd96cb78a28239a9ba4c6b014c22d6309c406a14faed0626"
+        },
+        {
+          "occurrence": "records/gh15-residual-batch-01-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "861b8d50129734186e10fe4295a05e91f44e164b959cf26bcea08fadb189f7db"
+        },
+        {
+          "occurrence": "records/gh15-residual-batch-02-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "e696a58158727564f0cdf4ad397fc2eaf7167fd4b8c556c91e5be104ae6c8b11"
+        },
+        {
+          "occurrence": "records/gh15-residual-batch-03-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "c669f84d57ee633d54753979478bfe1c6229344c938dda435be3c406bbe5bcf0"
+        },
+        {
+          "occurrence": "records/gh15-residual-batch-04-verification@1",
+          "scope": "oulipoly-research-studies",
+          "sha256": "bd6bf83cda2a1c0a6f38e66b7fc7448e8e5421005daa94e1f3e7c15035a200c8"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-graph-health-maintenance",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-measured",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+        },
+        {
+          "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+        },
+        {
+          "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+        },
+        {
+          "occurrence": "records/gh13-bind-grammar@3",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "62beeedd3b993aa8156d25da607bf39ea255592391d81273b375b83b4c1e242d"
+        },
+        {
+          "occurrence": "records/ws-agy-r16-opus55-mai-gh13-serve-classifier-verification@1",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "79131be6e205c377faf7982ca92706f80ba58d6cad4f2c6d2e350dbdd9dc638f"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-graph-health-measured",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-miss",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+        },
+        {
+          "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-graph-health-miss",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-graph-health-qualified",
+      "copy_id": "code",
+      "evidence": [
+        {
+          "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
+          "scope": "git:managed-ai-cloud",
+          "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+        },
+        {
+          "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+        },
+        {
+          "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
+          "scope": "oulipoly-ecosystem",
+          "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+        }
+      ],
+      "modality": "demonstrated",
+      "node": "code-graph-health-qualified",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-health-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-health-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-numbers",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-numbers",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-profiling-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-profiling-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "code-relationships-lede",
+      "copy_id": "code",
+      "evidence": [],
+      "modality": "planned",
+      "node": "code-relationships-lede",
+      "path": "/code/"
+    },
+    {
+      "claim_id": "domains-lead",
+      "copy_id": "domains",
+      "evidence": [],
+      "modality": "planned",
+      "node": "domains-lead",
+      "path": "/domains/"
+    }
+  ],
+  "edition": 2,
+  "format": "products-identity-edition/2",
+  "identity": {
+    "display_name": "Latvor",
+    "first_mention": "Latvor by Oulipoly",
+    "maker": "Oulipoly",
+    "maker_site": "https://oulipoly.ai/",
+    "seller": {
+      "contact": "https://latvor.oulipoly.ai/enterprise/",
+      "jurisdiction": "Nevada",
+      "legal_name": "Oulipoly LLC"
+    }
+  },
+  "predecessor": {
+    "edition": 1,
+    "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+  },
+  "product_id": "latvor",
+  "routes": [
+    "/",
+    "/code/",
+    "/domains/",
+    "/domains/business/"
+  ],
+  "source": {
+    "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/domains/claims.ts",
+    "scope": "git:managed-ai-cloud",
+    "sha256": "bbfcc4fc679e60d79e93a95c819e6d996bb0f08780107143f962ce9ee547ad04"
+  }
+}
