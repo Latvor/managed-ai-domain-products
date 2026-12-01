@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
   "source_root": ".",
@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
       "exposure": "available",
-      "bytes": 4238,
-      "sha256": "ddd069ec21ca7597c9bd7018de24aa8dd58f9652f98775084ff965d5717f27a7"
+      "bytes": 5683,
+      "sha256": "33d943d258a0c9415eac193fd1476d244420894d860a80977336239d42680e77"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",

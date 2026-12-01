@@ -33,6 +33,27 @@ unavailable read. The runtime checks the product-build and asset digests and the
 Older landing records are still valid and can be read as records. Route assessments use the expanded
 stage fields and source editions.
 
+## Project proof records
+
+Mount the Products domain and call `project_proof(system, family, source, source_bytes)` from
+`products_proof`. The five families are forecast, receipt, undo, promotion and export. Supply the
+original JSON bytes and a source pin with `namespace`, `record_id`, `edition` and `sha256`. For
+a native record, use its ID and decimal revision string. For other record formats, use the writer's
+immutable edition identifier. The projection carries that pin and fingerprints the exact source
+bytes. The caller retains those bytes in the original custody.
+
+New sources supply a `proof` object with the fields they can attest. Its optional
+`previous_fingerprint` links to an explicitly supplied earlier fingerprint. A missing link is
+unknown. Timestamps with offsets are rendered in UTC. Summaries use one sentence, up to 35 words,
+and the Products plain-language rules. Scope accounts for every remaining target. Legacy reads
+recognize an explicit forecast match flag and unambiguous event timestamps. Unknown fields are
+`null`, including approvals and scope when the source lacks them.
+
+Writers call the same function with `writing=True` to receive warning codes alongside the
+projection. A closed forecast with a missing or pending verdict emits
+`closed-forecast-without-verdict`. A receipt with a missing actor emits `receipt-without-actor`.
+Each source owner decides how to persist the projection and surface its warnings.
+
 ## Observe edition changes
 
 Use the Managed AI Information and Managed AI ETL Python libraries in the receiving runtime. Call `read_edition(package_dir, occurrence, domain_sha256)` for each consecutive immutable edition. Use the native occurrence, such as a commit, and the domain digest from the selected edition's provenance. Register a `ProductsObserver` for the receiver and consecutive edition pair via the `managed-ai-integrator/1` inbound observer port.
