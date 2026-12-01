@@ -1,0 +1,9 @@
+{
+  "copy_id": "landing",
+  "format": "products-approved-copy/1",
+  "nodes": {
+    "hosted-status": "The hosted Shared Workspace is built and tested, and is not yet open to customers.",
+    "maker-mission": "Our mission: to change how people work with AI.",
+    "tagline": "Agent work, checked before it lands."
+  }
+}

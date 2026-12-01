@@ -1,0 +1,297 @@
+{
+  "cases": [
+    {
+      "custody_overrides": {},
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "accepted": true,
+        "projection": {
+          "assets": {
+            "favicon": {
+              "bytes": 295,
+              "media_type": "image/svg+xml",
+              "role": "favicon",
+              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+            },
+            "mark": {
+              "bytes": 295,
+              "media_type": "image/svg+xml",
+              "role": "mark",
+              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+            }
+          },
+          "capabilities": [
+            "engine.local-store",
+            "engine.stale-write-refusal",
+            "workspace.shared-hosted"
+          ],
+          "claims": {
+            "identity.maker-mission": "Our mission: to change how people work with AI.",
+            "identity.tagline": "Agent work, checked before it lands, on your machine.",
+            "status.hosted": "The hosted Shared Workspace is built and tested, and is not yet open to customers."
+          },
+          "commercial_copy": [
+            {
+              "copy_id": "landing",
+              "sha256": "68f6513505686077a508ff4967ebed7619317f5dc9b04d90256dc56611010575"
+            }
+          ],
+          "edition": {
+            "edition": 2,
+            "product_id": "ostina",
+            "sha256": "9e789711262e690b9056f06004807bb698bd45bde9214d67fde1f6c5b05f991b"
+          },
+          "identity": {
+            "display_name": "Ostina",
+            "first_mention": "Ostina by Oulipoly",
+            "maker": "Oulipoly",
+            "maker_site": "https://example.com/",
+            "seller": {
+              "contact": "contact@example.com",
+              "jurisdiction": "Nevada",
+              "legal_name": "Oulipoly LLC"
+            }
+          },
+          "publication_sha256": "5fb49c78a8d471cd8e0a479d3b46e3f7f8cd143eedaca58ea69f941b3043de92"
+        }
+      },
+      "finding": "C05",
+      "id": "c05-current-edition",
+      "publication": "ostina-publication-2.json",
+      "purpose": "Site and console read one published edition and render the same identity values and asset digests."
+    },
+    {
+      "custody_overrides": {},
+      "edition": "ostina-edition-1.json",
+      "expect": {
+        "rejected": "stale-edition",
+        "subject": "edition 1"
+      },
+      "finding": "C05",
+      "id": "c05-stale-edition",
+      "publication": "ostina-publication-2.json",
+      "purpose": "A surface still pinned to the superseded edition is refused, so one surface cannot keep an old name."
+    },
+    {
+      "custody_overrides": {
+        "brand/mark.svg": null
+      },
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "rejected": "missing-content",
+        "subject": "brand/mark.svg"
+      },
+      "finding": "C05",
+      "id": "c05-missing-mark",
+      "publication": "ostina-publication-2.json",
+      "purpose": "An asset the edition binds but custody cannot supply is refused."
+    },
+    {
+      "custody_overrides": {
+        "brand/mark.svg": {
+          "utf8": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n"
+        }
+      },
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "rejected": "changed-content",
+        "subject": "brand/mark.svg"
+      },
+      "finding": "C05",
+      "id": "c05-changed-mark",
+      "publication": "ostina-publication-2.json",
+      "purpose": "Asset bytes that differ from the pinned digest are refused."
+    },
+    {
+      "custody_overrides": {},
+      "edition": "ostina-edition-1.json",
+      "expect": {
+        "accepted": true,
+        "projection": {
+          "assets": {
+            "favicon": {
+              "bytes": 295,
+              "media_type": "image/svg+xml",
+              "role": "favicon",
+              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+            },
+            "mark": {
+              "bytes": 295,
+              "media_type": "image/svg+xml",
+              "role": "mark",
+              "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+            }
+          },
+          "capabilities": [
+            "engine.local-store",
+            "engine.stale-write-refusal"
+          ],
+          "claims": {
+            "identity.maker-mission": "Our mission: to change how people work with AI.",
+            "identity.tagline": "Agent work, checked before it lands.",
+            "status.hosted": "The hosted Shared Workspace is built and tested, and is not yet open to customers."
+          },
+          "commercial_copy": [
+            {
+              "copy_id": "landing",
+              "sha256": "d8f01dceb12d57d1720ea860f575e5c31b0b896631a56795ee78f3b28941f563"
+            }
+          ],
+          "edition": {
+            "edition": 1,
+            "product_id": "ostina",
+            "sha256": "f729fbec19fcb785bb523d38ffe7cf673ac43b6191c3cbf2c68097f1add6d8fb"
+          },
+          "identity": {
+            "display_name": "Ostina",
+            "first_mention": "Ostina by Oulipoly",
+            "maker": "Oulipoly",
+            "maker_site": "https://example.com/",
+            "seller": {
+              "contact": "contact@example.com",
+              "jurisdiction": "Nevada",
+              "legal_name": "Oulipoly LLC"
+            }
+          },
+          "publication_sha256": "e57f7751bcebd334553cf07f67b43daf99b0a59ba824c67ad2bae43d174d06e6"
+        }
+      },
+      "finding": "C06",
+      "id": "c06-current-copy",
+      "publication": "ostina-publication-1.json",
+      "purpose": "Display claims come only from approved copy bound to the published edition."
+    },
+    {
+      "custody_overrides": {},
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "rejected": "unpublished-edition",
+        "subject": "edition 2"
+      },
+      "finding": "C06",
+      "id": "c06-unpublished-successor",
+      "publication": "ostina-publication-1.json",
+      "purpose": "Copy from an edition the publication head has not published yet is refused."
+    },
+    {
+      "custody_overrides": {
+        "copy/landing-2.json": null
+      },
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "rejected": "missing-content",
+        "subject": "copy/landing-2.json"
+      },
+      "finding": "C06",
+      "id": "c06-missing-copy",
+      "publication": "ostina-publication-2.json",
+      "purpose": "Approved copy that custody cannot supply is refused."
+    },
+    {
+      "custody_overrides": {
+        "copy/landing-2.json": {
+          "utf8": "{\n  \"copy_id\": \"landing\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"hosted-status\": \"The hosted Shared Workspace is built and tested, and is not yet open to customers.\",\n    \"maker-mission\": \"Our mission: to change how people work with AI.\",\n    \"tagline\": \"Agent work, checked before it lands, everywhere.\"\n  }\n}\n"
+        }
+      },
+      "edition": "ostina-edition-2.json",
+      "expect": {
+        "rejected": "changed-content",
+        "subject": "copy/landing-2.json"
+      },
+      "finding": "C06",
+      "id": "c06-changed-copy",
+      "publication": "ostina-publication-2.json",
+      "purpose": "A page adapter that rewords approved copy is refused because the copy digest no longer matches."
+    }
+  ],
+  "contract": {
+    "approved_copy_format": "products-approved-copy/1",
+    "domain": "products",
+    "edition_kind": "products-identity-edition",
+    "publication_kind": "products-identity-publication",
+    "version": "1.6.0"
+  },
+  "custody_scope": "ostina-workspace",
+  "files": {
+    "custody/brand/mark.svg": {
+      "bytes": 295,
+      "sha256": "685f342db0ff9eba69f664c26e3b22527f4cdde60bc537e78e9efc16e22c78f3"
+    },
+    "custody/copy/landing-1.json": {
+      "bytes": 318,
+      "sha256": "d8f01dceb12d57d1720ea860f575e5c31b0b896631a56795ee78f3b28941f563"
+    },
+    "custody/copy/landing-2.json": {
+      "bytes": 335,
+      "sha256": "68f6513505686077a508ff4967ebed7619317f5dc9b04d90256dc56611010575"
+    },
+    "ostina-edition-1.json": {
+      "bytes": 2353,
+      "sha256": "f729fbec19fcb785bb523d38ffe7cf673ac43b6191c3cbf2c68097f1add6d8fb"
+    },
+    "ostina-edition-2.json": {
+      "bytes": 2484,
+      "sha256": "9e789711262e690b9056f06004807bb698bd45bde9214d67fde1f6c5b05f991b"
+    },
+    "ostina-publication-1.json": {
+      "bytes": 531,
+      "sha256": "e57f7751bcebd334553cf07f67b43daf99b0a59ba824c67ad2bae43d174d06e6"
+    },
+    "ostina-publication-2.json": {
+      "bytes": 632,
+      "sha256": "5fb49c78a8d471cd8e0a479d3b46e3f7f8cd143eedaca58ea69f941b3043de92"
+    }
+  },
+  "format": "products-identity-fixtures/1",
+  "source_findings": {
+    "C05": {
+      "replaces": {
+        "apps/console/src/assets/brand/favicon.svg": [
+          "assets.favicon"
+        ],
+        "apps/console/src/brand.ts#BRAND": [
+          "identity.display_name",
+          "identity.first_mention",
+          "identity.maker",
+          "identity.seller.legal_name",
+          "identity.seller.contact"
+        ],
+        "apps/site/src/brand-kit/favicon.svg": [
+          "assets.favicon"
+        ],
+        "apps/site/src/brand.ts#BRAND": [
+          "identity.display_name",
+          "identity.maker",
+          "identity.seller",
+          "identity.maker_site",
+          "claims.identity.maker-mission"
+        ]
+      },
+      "repo": "managed-ai-cloud",
+      "retained_by_consumer": [
+        "image sizes",
+        "accessible labels",
+        "deployment origin",
+        "UI rendering"
+      ]
+    },
+    "C06": {
+      "replaces": {
+        "apps/site/src/content/landing-copy.ts#landingCopy": [
+          "commercial_copy",
+          "claims"
+        ],
+        "apps/site/src/copy.tsx#OVERRIDES": [
+          "commercial_copy"
+        ]
+      },
+      "repo": "managed-ai-cloud",
+      "retained_by_consumer": [
+        "page rendering",
+        "authorized delivery",
+        "release selection"
+      ],
+      "terms_owner": "managed-ai-domain-business"
+    }
+  }
+}

@@ -79,3 +79,35 @@ Use `coverage_delta` with the receiver's previous Information view to plan inclu
 retirements. The receiver publishes each nonempty delta through its own guarded ChangeSet store.
 The original passage bytes stay with the source owner. Operational landing coverage requires an
 independent served-release pin from the landing owner.
+
+## Resolve product identity editions
+
+A product's names, seller details, display claims, asset digests, capability IDs and approved
+commercial-copy references form one immutable `products-identity-edition`. A separate
+`products-identity-publication` records whether an edition is a candidate, published or withdrawn,
+and which publication it supersedes. Both documents name their source occurrence and the product
+workspace that holds the member bytes. The workspace keeps the branded files, the approved copy and
+the release-specific claims; this package defines only the contract.
+
+Producers call `seal_document(system, kind, document)` from `products_identity` to validate a
+document against the mounted schema and receive its canonical bytes and digest. Consumers call
+`resolve_identity(system, pin, edition_bytes, publication_bytes, publication_sha256, read_member)`
+with the edition they pinned, the current publication head and a custody reader. The reader takes
+the custody scope and a relative locator and returns the exact bytes, or `None` when they are
+unavailable. The resolver refuses the edition with an `IdentityContentError` whose `reason` is one of:
+
+- `stale-edition` when the head publishes a newer edition, and `unpublished-edition` or
+  `withdrawn-edition` when the pinned edition is not currently published;
+- `missing-content` when a member, approved copy or claimed copy node is unavailable;
+- `changed-content` when bytes differ from the edition, publication or member digest;
+- `noncanonical-content`, `invalid-content`, `product-mismatch` and `unapproved-copy`.
+
+Pass the returned release to `identity_projection` and give every surface that same projection, so a
+site and a console render one name, one mark and one set of claims from one edition. Approved copy
+uses the `products-approved-copy/1` document: a `copy_id` and a `nodes` object of node texts.
+Commercial terms are referenced by owner, ID, edition and digest; the terms owner verifies them.
+
+[`examples/product-identity`](examples/product-identity/fixtures.json) holds two example Ostina
+editions, their publications, example custody bytes and replayable fixture cases for the identity
+and commercial-copy consumers. Each case names its inputs, custody overrides and the
+expected projection or rejection reason. The example values are illustrative, not release claims.

@@ -6,7 +6,8 @@
     "workflow",
     "predicate",
     "procedure",
-    "proof"
+    "proof",
+    "identity"
   ],
   "test_globs": [
     "tests/**"
@@ -34,6 +35,12 @@
       "name": "source-evidence",
       "globs": [
         "products_source_evidence.py"
+      ]
+    },
+    {
+      "name": "identity-contract",
+      "globs": [
+        "products_identity.py"
       ]
     }
   ],

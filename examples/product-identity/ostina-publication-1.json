@@ -1,0 +1,20 @@
+{
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "ostina-workspace"
+  },
+  "edition": {
+    "edition": 1,
+    "sha256": "f729fbec19fcb785bb523d38ffe7cf673ac43b6191c3cbf2c68097f1add6d8fb"
+  },
+  "format": "products-identity-publication/1",
+  "product_id": "ostina",
+  "release_evidence": {
+    "occurrence": "example-approval-1",
+    "scope": "ostina-workspace",
+    "sha256": "23d167000b15616558cca7b7173846bc98efce51a0d039d3984791e113be1239"
+  },
+  "sequence": 1,
+  "state": "published",
+  "supersedes": null
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>Example mark</title>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#1f2a44" stroke-width="6"/>
+  <path d="M20 40 L32 20 L44 40" fill="none" stroke="#1f2a44" stroke-width="6" stroke-linejoin="round"/>
+</svg>

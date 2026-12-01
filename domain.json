@@ -1,16 +1,16 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
-  "description": "Practices for product direction, delivery, source-bound progress and route-scoped landing journeys.",
+  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys and portable product identity.",
+  "description": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys and portable product identity.",
   "source_root": ".",
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "c33da2531d96af4f9bbff598b85ff0eccd82f9f5a2ccc2888c331ccbfb8c8661"
+    "sha256": "92a5c01caa2d8f9bb73d645a9446499c440087fc267b8ca0f9eda6f40ea016c8"
   },
   "entry_sources": [
     "products/README.md",
@@ -1372,6 +1372,488 @@
             },
             "next_action_visible": {
               "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "products-identity-edition": {
+      "title": "Products Identity Edition",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "product_id",
+        "edition",
+        "predecessor",
+        "source",
+        "custody",
+        "identity",
+        "display_claims",
+        "assets",
+        "capabilities",
+        "commercial_copy"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-identity-edition/1"
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "edition": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "predecessor": {
+          "anyOf": [
+            {
+              "title": "Identity Edition Pin",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "edition",
+                "sha256"
+              ],
+              "properties": {
+                "edition": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "title": "Exact Source Occurrence",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "occurrence",
+            "sha256"
+          ],
+          "properties": {
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "occurrence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "custody": {
+          "title": "Member Custody",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "custodian",
+            "scope"
+          ],
+          "properties": {
+            "custodian": {
+              "type": "string",
+              "enum": [
+                "product-workspace"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "identity": {
+          "title": "Display Identity",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "display_name",
+            "first_mention",
+            "maker",
+            "seller",
+            "maker_site"
+          ],
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_mention": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maker": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seller": {
+              "title": "Selling Entity",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "legal_name",
+                "jurisdiction",
+                "contact"
+              ],
+              "properties": {
+                "legal_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "jurisdiction": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "contact": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "maker_site": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "display_claims": {
+          "type": "array",
+          "items": {
+            "title": "Display Claim",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claim_id",
+              "copy_id",
+              "node"
+            ],
+            "properties": {
+              "claim_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+              },
+              "copy_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "node": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "title": "Asset Digest",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "asset_id",
+              "role",
+              "media_type",
+              "locator",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "mark",
+                  "favicon",
+                  "lockup",
+                  "social-card",
+                  "screenshot"
+                ]
+              },
+              "media_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9._/-]*$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+          }
+        },
+        "commercial_copy": {
+          "type": "array",
+          "items": {
+            "title": "Approved Commercial Copy Reference",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "copy_id",
+              "locator",
+              "bytes",
+              "sha256",
+              "approval",
+              "terms"
+            ],
+            "properties": {
+              "copy_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9._/-]*$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "approval": {
+                "title": "Copy Approval",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state",
+                  "role",
+                  "evidence"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "pending",
+                      "rejected"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "evidence": {
+                    "title": "Exact Source Occurrence",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scope",
+                      "occurrence",
+                      "sha256"
+                    ],
+                    "properties": {
+                      "scope": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "occurrence": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "title": "Commercial Terms Reference",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "owner",
+                    "terms_id",
+                    "edition",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "terms_id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "edition": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-identity-publication": {
+      "title": "Products Identity Publication",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "product_id",
+        "sequence",
+        "state",
+        "edition",
+        "supersedes",
+        "release_evidence",
+        "custody"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-identity-publication/1"
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "candidate",
+            "published",
+            "withdrawn"
+          ]
+        },
+        "edition": {
+          "title": "Identity Edition Pin",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "edition",
+            "sha256"
+          ],
+          "properties": {
+            "edition": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "title": "Publication Pin",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sequence",
+                "sha256"
+              ],
+              "properties": {
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_evidence": {
+          "title": "Exact Source Occurrence",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "occurrence",
+            "sha256"
+          ],
+          "properties": {
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "occurrence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "custody": {
+          "title": "Member Custody",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "custodian",
+            "scope"
+          ],
+          "properties": {
+            "custodian": {
+              "type": "string",
+              "enum": [
+                "product-workspace"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
             }
           }
         }
