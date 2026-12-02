@@ -326,3 +326,60 @@ stable order and scores trial records deterministically. Generic fixtures live i
   `goal-handoff-trial/1` at every required width: wrong first activations (including hits on the
   static illustration), recovered named results, examples preserved into the handoff and a keyboard
   session that recovers the result. It keeps the fastest route that is accurate at every width.
+
+## Qualify product captures, the guided tour and design metrics
+
+Public interactive scenes replay the real product: they are captured from it, never drawn as
+marketing mocks. Three tenant-agnostic modules qualify that from exact bytes, an evidence-oracle
+port and the discovered tenant context. Generic fixtures live in
+[`examples/product-capture`](examples/product-capture/).
+
+- `capture_fidelity_smells(manifest, read_scene_bytes, oracle, context=..., served_commit=...,
+  centre_radius=0.25, frontier=0.6, layout_tolerance=0.05)` from `products_capture_fidelity`
+  reads a `product-capture-manifest/1` (typed by `read_manifest` as a `ProductCaptureManifest`).
+  It names one of the tenant's living products, the product `edition` commit, the `captures`
+  (each a product `commit`, the digest of its `product-scene/1` bytes and the animation
+  descriptors recorded in the run: views joined, duration, easing, frame digest and the nodes
+  moved, entered and exited) and the public `scenes` (route, the capture replayed, its own scene
+  digest, the captured animations it plays and the capture nodes it declares `elided`). A
+  `product-scene/1` holds a `view`, its `frame`, `nodes` (`id`, `kind`, `maturity` of
+  `established`, `integrated`, `predicted` or `revised`, `apex`, `box`) and `edges`. The custody
+  reader returns exact bytes by digest; the oracle returns an independent
+  `product-capture-observation/1` (only `method` `product-run` counts, with the `commit`, `view`,
+  `structure_sha256` from `structure_digest` and the `animation_frames` it saw play). A scene with
+  no capture, or whose capture is missing, changed, unattested, synthetic, stale against the
+  served commit or disputed by the oracle, is `scene-unprovenanced`. A scene that invents, drops,
+  restyles or re-links nodes is `scene-diverges`, one that moves nodes beyond `layout_tolerance` of
+  the frame is `layout-diverges`, and an animation the product run did not record is
+  `animation-unprovenanced`. Goals sit out on the outer frontier: a goal within `centre_radius` of
+  the frame centre (`frontier_radius` is 0 at the centre and 1 on the edge) is
+  `goal-center-pinned`, one inside `frontier` is `goal-not-on-frontier`, one inside the work it
+  pulls is `goal-inside-work`, and eliding the apex goal is `goal-elided`. These hold for the
+  capture as well as the public scene, so a faithful replay of a centre-pinned product still fails.
+- `tour_smells(tour, manifest, max_choices=3)` from `products_guided_tour` reads a `guided-tour/1`
+  decision tree: a `root`, the `start_view`, the `targets` it must reach and `nodes` of a `prompt`
+  and exactly two `choices`, each going on to a `next` node, steering to a `view` through a
+  captured `transition`, or both. Every target is reached within `max_choices` choices, the tree
+  has no cycles, orphans, dead ends or dangling nodes, and every view change plays a manifest
+  animation from the view the tour is on to the view chosen.
+- `tour_session_smells(sessions, tour, manifest, oracle, yield_ms=250, max_occlusion=0.0,
+  landmark_kinds=PRIMARY_LANDMARKS)` reads `tour-session/1` browser recordings: the `viewport`,
+  the `overlay` boxes of the `tour` panel and the `intent_bar`, the primary `landmarks`
+  (neighborhoods, goals, heatmaps, wins and hotspots) and timed `state`, `choice`, `transition`
+  and `canvas-input` events. The tour starts at its root, takes choices of its tree and plays the
+  transitions they call for. Within `yield_ms` of direct canvas input it pauses and any running
+  transition has eased to a stop; while paused it neither chooses nor animates; it resumes at the
+  node it paused on. A session that never interrupts or never resumes fails. The overlay stays in
+  view and covers at most `max_occlusion` of any primary landmark. The oracle must return a
+  `browser` `tour-session-observation/1` of the same bytes that saw the tour yield and resume.
+- `design_metric_report(registry, manifest, scenes, observations=None)` from
+  `products_design_metrics` measures every metric of a `design-metric-registry/1` on every capture
+  (`verified_captures` supplies the scenes). Built-in measures are `movement-clutter-ratio`,
+  `transition-continuity` and `goal-frontier-radius`; `observed` metrics, such as a trial's
+  smell-spotting clarity, take values supplied per capture. A `candidate` metric is reported
+  against its proposed threshold and never gates. A `promoted` metric gates every capture once its
+  `validation` holds: at least the registry's `min_samples` (default 20), `agreement` of at least
+  `min_agreement` (default 0.7) and a study pinned by namespace, record id, revision and SHA-256;
+  short of that it is `metric-promoted-unvalidated` and gates nothing until fixed. The report holds
+  the gate smells (`metric-gate-failed`, `metric-unmeasured` and registry smells), the promoted and
+  candidate readings and a per-metric summary across captures for promotion decisions.

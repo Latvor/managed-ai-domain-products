@@ -1,0 +1,49 @@
+{
+  "format": "design-metric-registry/1",
+  "promotion": {
+    "min_samples": 20,
+    "min_agreement": 0.7
+  },
+  "metrics": [
+    {
+      "metric_id": "goal-frontier",
+      "measure": "goal-frontier-radius",
+      "status": "promoted",
+      "direction": "at-least",
+      "threshold": 0.6,
+      "validation": {
+        "samples": 48,
+        "agreement": 0.83,
+        "sources": [
+          {
+            "namespace": "example-design-studies",
+            "record_id": "goal-placement-study",
+            "revision": "3",
+            "sha256": "dce3daaf998d8c3df13aa5408480d00a280632f08d4b351148059c60ec0d9b1c"
+          }
+        ]
+      }
+    },
+    {
+      "metric_id": "movement-vs-clutter",
+      "measure": "movement-clutter-ratio",
+      "status": "candidate",
+      "direction": "at-most",
+      "threshold": 0.3
+    },
+    {
+      "metric_id": "transition-continuity",
+      "measure": "transition-continuity",
+      "status": "candidate",
+      "direction": "at-least",
+      "threshold": 0.5
+    },
+    {
+      "metric_id": "smell-spotting-clarity",
+      "measure": "observed",
+      "status": "candidate",
+      "direction": "at-least",
+      "threshold": 0.7
+    }
+  ]
+}

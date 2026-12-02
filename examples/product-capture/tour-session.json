@@ -1,0 +1,155 @@
+{
+  "format": "tour-session/1",
+  "run": "tour-run-1",
+  "tour_sha256": "1f5880f4f8f12c5e24fb2acca7953fccfe04c0442e712aed6f470ce52470851b",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "overlay": {
+    "tour": [
+      24,
+      24,
+      260,
+      110
+    ],
+    "intent_bar": [
+      440,
+      720,
+      400,
+      56
+    ]
+  },
+  "landmarks": [
+    {
+      "id": "core",
+      "kind": "neighborhood",
+      "box": [
+        560,
+        340,
+        160,
+        120
+      ]
+    },
+    {
+      "id": "ingest",
+      "kind": "neighborhood",
+      "box": [
+        300,
+        300,
+        160,
+        120
+      ]
+    },
+    {
+      "id": "search",
+      "kind": "neighborhood",
+      "box": [
+        820,
+        300,
+        160,
+        120
+      ]
+    },
+    {
+      "id": "ingest-hotspot",
+      "kind": "hotspot",
+      "box": [
+        330,
+        470,
+        100,
+        60
+      ]
+    },
+    {
+      "id": "search-win",
+      "kind": "win",
+      "box": [
+        850,
+        470,
+        100,
+        60
+      ]
+    },
+    {
+      "id": "apex",
+      "kind": "goal",
+      "box": [
+        1150,
+        40,
+        100,
+        60
+      ]
+    },
+    {
+      "id": "ship",
+      "kind": "goal",
+      "box": [
+        20,
+        700,
+        100,
+        60
+      ]
+    }
+  ],
+  "events": [
+    {
+      "t_ms": 0,
+      "type": "state",
+      "state": "running",
+      "node": "start",
+      "view": "information-graph"
+    },
+    {
+      "t_ms": 500,
+      "type": "choice",
+      "node": "start",
+      "choice": 0
+    },
+    {
+      "t_ms": 520,
+      "type": "transition",
+      "animation": "info-to-task",
+      "end_ms": 980
+    },
+    {
+      "t_ms": 800,
+      "type": "canvas-input",
+      "input": "pointer",
+      "target": "core"
+    },
+    {
+      "t_ms": 900,
+      "type": "state",
+      "state": "paused",
+      "node": "work",
+      "view": "task-graph"
+    },
+    {
+      "t_ms": 2400,
+      "type": "state",
+      "state": "running",
+      "node": "work",
+      "view": "task-graph"
+    },
+    {
+      "t_ms": 2600,
+      "type": "choice",
+      "node": "work",
+      "choice": 0
+    },
+    {
+      "t_ms": 2620,
+      "type": "transition",
+      "animation": "task-to-wins",
+      "end_ms": 3140
+    },
+    {
+      "t_ms": 3300,
+      "type": "state",
+      "state": "finished",
+      "node": null,
+      "view": "wins"
+    }
+  ]
+}

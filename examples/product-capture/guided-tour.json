@@ -1,0 +1,42 @@
+{
+  "format": "guided-tour/1",
+  "root": "start",
+  "start_view": "information-graph",
+  "targets": [
+    "task-graph",
+    "hotspots",
+    "wins"
+  ],
+  "nodes": {
+    "start": {
+      "prompt": "What would you like to see first?",
+      "choices": [
+        {
+          "label": "How the work runs",
+          "next": "work",
+          "view": "task-graph",
+          "transition": "info-to-task"
+        },
+        {
+          "label": "What needs attention",
+          "view": "hotspots",
+          "transition": "info-to-hotspots"
+        }
+      ]
+    },
+    "work": {
+      "prompt": "Where next?",
+      "choices": [
+        {
+          "label": "What shipped",
+          "view": "wins",
+          "transition": "task-to-wins"
+        },
+        {
+          "label": "Stay with the work",
+          "view": "task-graph"
+        }
+      ]
+    }
+  }
+}

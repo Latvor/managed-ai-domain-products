@@ -1,0 +1,23 @@
+[
+  {
+    "id": "product-example-product",
+    "kind": "products-living-product",
+    "active": true,
+    "relations": [],
+    "content": {
+      "format": "products-living-product/1",
+      "product_id": "example-product",
+      "display_name": "Example Product",
+      "aliases": [],
+      "status": "living",
+      "enabled_providers": [],
+      "evidence": [
+        {
+          "scope": "example-served-observations",
+          "occurrence": "served-capture-1",
+          "sha256": "60c6325de0598dbaee69e67e574f294feb17ce20d3dc21114ff05ca46bd45233"
+        }
+      ]
+    }
+  }
+]

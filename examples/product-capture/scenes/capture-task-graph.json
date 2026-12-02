@@ -1,0 +1,83 @@
+{
+  "format": "product-scene/1",
+  "view": "task-graph",
+  "frame": {
+    "width": 1280,
+    "height": 800
+  },
+  "nodes": [
+    {
+      "id": "run",
+      "kind": "task",
+      "box": [
+        520,
+        360,
+        120,
+        80
+      ],
+      "maturity": "integrated"
+    },
+    {
+      "id": "depend",
+      "kind": "task",
+      "box": [
+        700,
+        360,
+        120,
+        80
+      ],
+      "maturity": "predicted"
+    },
+    {
+      "id": "core",
+      "kind": "neighborhood",
+      "box": [
+        200,
+        300,
+        160,
+        120
+      ],
+      "maturity": "established"
+    },
+    {
+      "id": "run-win",
+      "kind": "win",
+      "box": [
+        540,
+        520,
+        100,
+        60
+      ],
+      "maturity": "established"
+    },
+    {
+      "id": "apex",
+      "kind": "goal",
+      "box": [
+        1150,
+        40,
+        100,
+        60
+      ],
+      "apex": true
+    }
+  ],
+  "edges": [
+    [
+      "run",
+      "depend"
+    ],
+    [
+      "core",
+      "run"
+    ],
+    [
+      "run",
+      "run-win"
+    ],
+    [
+      "depend",
+      "apex"
+    ]
+  ]
+}

@@ -27,7 +27,17 @@
     "claim",
     "exercise",
     "affordance",
-    "handoff"
+    "handoff",
+    "scene",
+    "provenance",
+    "fidelity",
+    "frontier",
+    "tour",
+    "overlay",
+    "transition",
+    "landmark",
+    "metric",
+    "promotion"
   ],
   "test_globs": [
     "tests/**"
@@ -89,7 +99,10 @@
         "products_signed_out_gate.py",
         "products_claim_gate.py",
         "products_first_result.py",
-        "products_goal_affordance.py"
+        "products_goal_affordance.py",
+        "products_capture_fidelity.py",
+        "products_guided_tour.py",
+        "products_design_metrics.py"
       ]
     }
   ],

@@ -1,0 +1,122 @@
+{
+  "format": "product-scene/1",
+  "view": "information-graph",
+  "frame": {
+    "width": 1280,
+    "height": 800
+  },
+  "nodes": [
+    {
+      "id": "core",
+      "kind": "neighborhood",
+      "box": [
+        560,
+        340,
+        160,
+        120
+      ],
+      "maturity": "established"
+    },
+    {
+      "id": "ingest",
+      "kind": "neighborhood",
+      "box": [
+        300,
+        300,
+        160,
+        120
+      ],
+      "maturity": "integrated"
+    },
+    {
+      "id": "search",
+      "kind": "neighborhood",
+      "box": [
+        820,
+        300,
+        160,
+        120
+      ],
+      "maturity": "predicted"
+    },
+    {
+      "id": "ingest-hotspot",
+      "kind": "hotspot",
+      "box": [
+        330,
+        470,
+        100,
+        60
+      ],
+      "maturity": "revised"
+    },
+    {
+      "id": "search-win",
+      "kind": "win",
+      "box": [
+        850,
+        470,
+        100,
+        60
+      ],
+      "maturity": "established"
+    },
+    {
+      "id": "health",
+      "kind": "heatmap",
+      "box": [
+        460,
+        250,
+        360,
+        300
+      ]
+    },
+    {
+      "id": "apex",
+      "kind": "goal",
+      "box": [
+        1150,
+        40,
+        100,
+        60
+      ],
+      "apex": true
+    },
+    {
+      "id": "ship",
+      "kind": "goal",
+      "box": [
+        20,
+        700,
+        100,
+        60
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "core",
+      "ingest"
+    ],
+    [
+      "core",
+      "search"
+    ],
+    [
+      "ingest",
+      "ingest-hotspot"
+    ],
+    [
+      "search",
+      "search-win"
+    ],
+    [
+      "core",
+      "apex"
+    ],
+    [
+      "search",
+      "ship"
+    ]
+  ]
+}

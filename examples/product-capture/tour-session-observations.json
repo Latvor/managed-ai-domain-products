@@ -1,0 +1,10 @@
+[
+  {
+    "format": "tour-session-observation/1",
+    "capture_sha256": "1fd2718cc7cb6a1932fb55d9f48429d56b3b508bfc411ab8ff8b58ef5569538c",
+    "method": "browser",
+    "run": "tour-run-1",
+    "yielded": true,
+    "resumed": true
+  }
+]

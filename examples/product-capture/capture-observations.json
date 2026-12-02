@@ -1,0 +1,25 @@
+[
+  {
+    "format": "product-capture-observation/1",
+    "capture_sha256": "5414f29b3bb548681633996f50022aaea5fe43066d25f40710b36ce84bc12bf2",
+    "method": "product-run",
+    "commit": "5f0c2e9a7d41b8c63e2f90a1d7b4c58e6a3f0d12",
+    "view": "information-graph",
+    "structure_sha256": "26ebf06c22f37d26ebe56aa84a1538e7920630b0f144b4afeaaa51de51d8b810",
+    "animation_frames": [
+      "9f3ae43a558dd3745c0bcab708cf764a329fa428c05438d898cf89cdb7f06d59",
+      "deafb9ba1a40ef3c55c432d1e8cec07cf269e4aa08f50281eda54e8236f00a99"
+    ]
+  },
+  {
+    "format": "product-capture-observation/1",
+    "capture_sha256": "c51eb7ff4528ab86a110f95ccd1f622244a7a8330ad1102098cc3d0e23db7a2c",
+    "method": "product-run",
+    "commit": "5f0c2e9a7d41b8c63e2f90a1d7b4c58e6a3f0d12",
+    "view": "task-graph",
+    "structure_sha256": "4e851abe31b8e01041cd1bf8084c22ca926516318eddec648977248159d5b98d",
+    "animation_frames": [
+      "04123de1c05fe92114cc7f2599366fcb551029f0a9899b3f454d58a4f73aed9f"
+    ]
+  }
+]
