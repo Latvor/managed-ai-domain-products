@@ -31,6 +31,8 @@ from dataclasses import dataclass, field
 
 from managed_ai_information.core import context_errors
 from managed_ai_information.core.wire_values import mapping_text
+from managed_ai_information.store.domain_api import decode_domain_record
+from managed_ai_domain_runtime.wire_values import mapping_text_list
 
 LIVING_PRODUCT = "products-living-product"
 BRAND_MARK = "products-brand-mark"
@@ -190,10 +192,7 @@ def _text(content: Mapping, key: str, subject: str, *, optional: bool = False) -
 
 
 def _texts(content: Mapping, key: str, subject: str) -> tuple[str, ...]:
-    value = content.get(key, [])
-    if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
-        raise _fail(subject, f"{key} must be a list of non-empty text")
-    return tuple(v.strip() for v in value)
+    return mapping_text_list(content, key, invalid=lambda problem: _fail(subject, problem))
 
 
 def _phrases(content: Mapping, subject: str) -> tuple[Phrase, ...]:
@@ -314,16 +313,7 @@ def _canvas(content: Mapping, subject: str) -> CanvasMarkup:
 
 def domain_record(record: Mapping) -> Mapping | None:
     """The typed tenant record a record carries, directly or inside a `cw-decision`; else None."""
-    kind = record.get("kind")
-    if kind in KINDS:
-        return record
-    if kind != "cw-decision":
-        return None
-    provenance = record.get("content", {}).get("provenance")
-    inner = provenance.get("domain_record") if isinstance(provenance, Mapping) else None
-    if not isinstance(inner, Mapping) or inner.get("kind") not in KINDS:
-        return None
-    return {**record, "kind": inner["kind"], "content": inner.get("content")}
+    return decode_domain_record(record, KINDS)
 
 
 class _Facts:
