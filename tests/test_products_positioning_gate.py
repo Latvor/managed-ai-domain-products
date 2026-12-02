@@ -1,11 +1,12 @@
 import unittest
+from dataclasses import replace
 
-from products_positioning_gate import (
-    PILLARS,
-    micromanagement_hits,
-    missing_pillars,
-    positioning_smells,
-)
+from oulipoly_tenant import OULIPOLY
+
+from products_positioning_gate import framing_hits, missing_pillars, positioning_smells
+from products_tenant_context import discover_tenant_context
+
+PILLARS = OULIPOLY.pillars
 
 # Assembled from words so no source line carries the refused sentence verbatim.
 COACHING_WORDS = ("Tell", "a", "stuck", "agent", "what", "to", "try", "next")
@@ -23,7 +24,12 @@ def html(body, *, title="Latvor by Oulipoly", description=""):
 
 
 def found(pages, **options):
+    options.setdefault("context", OULIPOLY)
     return [(s.code, s.route) for s in positioning_smells(pages, **options)]
+
+
+def micromanagement_hits(texts):
+    return framing_hits(texts, OULIPOLY)
 
 
 class MicromanagementTest(unittest.TestCase):
@@ -59,12 +65,12 @@ class PositioningGateTest(unittest.TestCase):
         ]
         for markup in placements:
             with self.subTest(markup=markup):
-                smells = positioning_smells({"/": markup})
-                self.assertEqual([(s.code, s.route) for s in smells], [("micromanagement-framing", "/")])
+                smells = positioning_smells({"/": markup}, context=OULIPOLY)
+                self.assertEqual([(s.code, s.route) for s in smells], [("refused-framing", "/")])
                 self.assertIn("what to try next", smells[0].detail)
 
     def test_micromanagement_is_refused_on_unpositioned_routes_too(self):
-        self.assertEqual(found({"/demos/": html("<h2>Steer the agent</h2>")}), [("micromanagement-framing", "/demos/")])
+        self.assertEqual(found({"/demos/": html("<h2>Steer the agent</h2>")}), [("refused-framing", "/demos/")])
 
     def test_retired_positioning_lines_are_refused(self):
         for line in map(" ".join, RETIRED_WORDS):
@@ -72,19 +78,32 @@ class PositioningGateTest(unittest.TestCase):
                 self.assertEqual(found({"/code/": html(f"<p>{line}.</p>")}), [("retired-positioning-copy", "/code/")])
 
     def test_home_must_show_both_pillars(self):
-        smells = positioning_smells({"/": html("<h1>Explore every agent's work on one live map.</h1>")})
+        smells = positioning_smells({"/": html("<h1>Explore every agent's work on one live map.</h1>")}, context=OULIPOLY)
         self.assertEqual([(s.code, s.route) for s in smells], [("ungrounded-positioning", "/")])
         self.assertEqual(smells[0].detail, "does not show goal-driven autonomous execution; missing goal, autonomous")
-        thin = missing_pillars("Set a goal; agents finish it on their own.")
+        thin = missing_pillars("Set a goal; agents finish it on their own.", PILLARS)
         self.assertEqual(thin, {"visual exploration": ["visual", "exploration"]})
-        self.assertEqual(sorted(PILLARS), ["goal-driven autonomous execution", "visual exploration"])
+        self.assertEqual(sorted(p.name for p in PILLARS), ["goal-driven autonomous execution", "visual exploration"])
 
     def test_positioned_routes_are_configurable_and_hidden_copy_does_not_count(self):
         hidden = html(f'<h1>Plans</h1><p hidden>{HERO}</p>')
         self.assertEqual(found({"/": hidden}, positioned_routes=()), [])
-        smells = positioning_smells({"/": hidden, "/code/": hidden}, positioned_routes=("/code/",))
+        smells = positioning_smells({"/": hidden, "/code/": hidden}, context=OULIPOLY, positioned_routes=("/code/",))
         self.assertEqual({(s.code, s.route) for s in smells}, {("ungrounded-positioning", "/code/")})
         self.assertEqual(len(smells), len(PILLARS))
+
+    def test_another_tenant_is_judged_by_its_own_positioning(self):
+        ledger = discover_tenant_context([{
+            "id": "acme-positioning", "kind": "products-positioning", "content": {
+                "format": "products-positioning/1", "positioning_id": "acme",
+                "pillars": [{"pillar": "audit-ready books", "facets": {"audit": ["audit(?:ed|s)?"], "close": ["month-end\\s+close"]}}],
+            },
+        }])
+        page = html(f"<h1>{HERO}</h1><p>Steer the agent.</p>")
+        self.assertEqual(found({"/": page}, context=ledger), [("ungrounded-positioning", "/")])
+        books = html("<h1>Audited books at every month-end close.</h1>")
+        self.assertEqual(found({"/": books}, context=ledger), [])
+        self.assertEqual(found({"/": books}, context=replace(OULIPOLY, refused_framings=())), [("ungrounded-positioning", "/")] * 2)
 
 
 if __name__ == "__main__":
