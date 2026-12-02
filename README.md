@@ -137,12 +137,47 @@ managed-ai-cloud commit named in the fixtures. Against the recorded observation,
 those claims as unserved and the revised Code page copy as changed. Each case names its inputs,
 custody overrides and the expected projection or rejection reason.
 
+## Discover the tenant context
+
+The gates below are tenant-agnostic: no module keeps a tenant's product names, retired names,
+marks, vocabulary, positioning, sign-in platforms or canvas markup. Each workspace states those
+facts as typed records in its own mounted domains, and the receiver folds them into one
+`TenantContext` with `discover_tenant_context(records)` from `products_tenant_context`. Pass the
+bounded set of active records read from the tenant's mounted branding, communication, products
+and presentation domains; a typed record published inside a `cw-decision` is read from its
+`provenance.domain_record`. The Products domain registers each kind as a schema, so producers
+validate records with `system.domain_selection.validate_record` before they publish them.
+
+- `products-living-product`: `product_id`, `display_name`, `aliases`, `status` (`living`,
+  `retired` or `rejected`), the `mark_id` it draws, its `enabled_providers` and `evidence`. A
+  living product cites at least one exact source occurrence that measured it being served. The
+  names of retired and rejected products are refused in reader copy on every surface.
+- `products-brand-mark`: a living mark by the SVG `paths` it draws, or a retired mark by its
+  `element_ids`, its `names` and the SHA-256 digests (`path_sha256`) of its normalised path data.
+- `products-copy-rule`: one `use` with `phrases` (word lists matched as whole words) or
+  `patterns`. The uses are `retired-term`, `internal-vocabulary`, `retired-chrome`,
+  `retired-positioning`, `internal-id` and `refused-framing`.
+- `products-positioning`: the `pillars` a positioned page shows, each a map of facets to the
+  patterns that show them.
+- `products-auth-profile`: the `identity_platforms` the tenant runs behind, each with the
+  `chrome_patterns` its login markup leaves behind, and the `provider_slugs` its sign-in links use.
+- `products-canvas-markup`: the `classes` of the tenant's canvas (`root`, `stage`, `layer`,
+  `island`, `intent_float`, `zoom`, `connectivity`, `header`) and the `route` that serves it.
+
+Discovery refuses records that do not agree, with a `TenantContextError` whose `reason` is
+`invalid-fact`, `duplicate-fact` (a product, mark, pillar, platform or the canvas markup stated
+twice), `unproven-product` (living with no evidence) or `unknown-mark` (a living product drawing a
+mark that is not a living mark). A gate asked about a product that is not living refuses with
+`unknown-product`, and a canvas gate without canvas markup with `missing-canvas-markup`. A
+tenant's facts never judge another tenant's surfaces. The suite's Oulipoly records live only in
+the test fixtures, standing in for Oulipoly's mounted domains.
+
 ## Gate product surfaces for buyer smells
 
 Eight gates read captured markup or a published receipt and return `Smell(code, route, detail)`
 records in a stable order; an empty result passes. They only parse the text and bytes they are
-given: no fetch, script, process or store. Each needs the capture and the facts it is judged
-against.
+given: no fetch, script, process or store. Each needs the capture, the facts it is judged against
+and, where the judgement depends on the tenant, the discovered `context`.
 
 - `pricing_cadence_smells(catalog, markup, route="/pricing/")` from `products_pricing_gate`. When
   a plan has both `monthly_usd` and `annual_usd`, the page needs one Annual/Monthly control group
@@ -150,44 +185,43 @@ against.
   shows the saving that `annual_saving` computes from the catalog, as a percent, dollars or months
   free. It also carries both prices for every plan; a hidden alternative or a `data-` value
   counts. A saving the catalog does not support is `annual-discount-mismatch`.
-- `canvas_chrome_smells(online, offline, extensions, domain="products")` from
-  `products_canvas_gate` takes a connected and an offline capture of the Latvor canvas, in the
-  presentation domain's `LatvorCanvas` markup, and the registered `DomainCanvasExtension`
-  documents. The intent field floats in `.lvc-intent-float` and draws no words of its own. A
-  connected canvas says nothing about its connection. Offline, the canvas is greyscale and shows a
-  retry countdown with a retry control. A `?` control opens the guide, which is not drawn
-  until asked. Zoom is two compact glyph controls in `.lvc-zoom`. No chrome control repeats
-  another's name or offers a single choice. Retired chrome phrases and LB5 terms are refused
-  anywhere in the canvas. The named domain registers exactly one `domain-canvas-extension/1`
-  whose object kinds sit in its namespace and each name hover fields.
-- `public_surface_smells(pages, identity, origin=...)` from `products_surface_gate` takes each
-  public route's markup and the `identity` of an `identity_projection`. A demo chip must open a
-  published route, an anchor on its page or a control it names. A chip that is off needs a status
-  note beside it. The title names the product and canonical and `og:url` stay on the origin. A
-  product route is not linked on the maker's host, and a host carrying the product name is the
-  origin. Copy says the product is by its maker. Retired product names, LB5 terms, working
-  vocabulary and internal record IDs are refused in reader copy; pass `evidence_routes` for
-  receipt pages that cite records. A sample or availability note is said once where it applies:
-  a short note three times on one page, or a sentence twice, is `repeated-disclaimer`. One link
-  label that opens different places is `ambiguous-link-label`. Pass `not_found=(route, markup)`
-  for the error template: it carries `noindex`, and if it promises every page it links every
-  published route. Pass `parent_pages` captured from the maker's site: one of them links to the
-  product origin.
-- `brand_mark_smells(pages, assets, cut="latvor")` from `products_brand_gate` takes each public
-  route's markup and the exact bytes of the SVG assets those routes reference, keyed by URL path.
-  Every route draws the Counterpoise cut for the product, inline or through a referenced asset,
-  and its favicon link resolves to an SVG that draws the same cut. Marks are recognised by
-  geometry: `counterpoise_cut(svg)` compares normalised path data with the lunar path and the
-  product's plates (`latvor` has the single sloped plate, `oulipoly` the three angular weights).
-  The retired gradient ring mark is refused on pages and in assets by its gradient id, a reference
-  to that id, digests of its ring geometry or its name; retired product names are refused in copy
-  and in asset titles. The module keeps no retired geometry or name, only digests and parts.
-- `positioning_smells(pages, positioned_routes=("/",))` from `products_positioning_gate` refuses
-  copy, accessible names, titles or descriptions that cast the buyer as the supervisor of stalled
-  agents (next-step coaching, rescuing or unsticking an agent, nudging, coaching, babysitting or
-  steering one) and retired positioning lines. Each positioned route shows both pillars:
-  goal-driven autonomous execution (a goal, carried out autonomously) and visual exploration
-  (a visual map, canvas or view the buyer explores).
+- `canvas_chrome_smells(online, offline, extensions, context=..., domain="products", route=None)`
+  from `products_canvas_gate` takes a connected and an offline capture of the tenant's canvas, in
+  the markup its canvas record names, and the registered `DomainCanvasExtension` documents. Smells
+  are reported under the canvas record's route unless `route` is given. The intent field floats in
+  the intent float and draws no words of its own. A connected canvas says nothing about its
+  connection. Offline, the canvas is greyscale and shows a retry countdown with a retry control. A
+  `?` control opens the guide, which is not drawn until asked. Zoom is two compact glyph controls
+  in the zoom group. No chrome control repeats another's name or offers a single choice. The
+  tenant's retired chrome copy and retired terms are refused anywhere in the canvas. The named
+  domain registers exactly one `domain-canvas-extension/1` whose object kinds sit in its namespace
+  and each name hover fields.
+- `public_surface_smells(pages, identity, origin=..., context=...)` from `products_surface_gate`
+  takes each public route's markup and the `identity` of an `identity_projection`. The identity
+  names one of the tenant's living products, or the surfaces are `product-not-living`. A demo chip
+  must open a published route, an anchor on its page or a control it names. A chip that is off
+  needs a status note beside it. The title names the product and canonical and `og:url` stay on
+  the origin. A product route is not linked on the maker's host, and a host carrying the product
+  name is the origin. Copy says the product is by its maker. The tenant's retired product names,
+  retired terms, internal vocabulary and internal record ids are refused in reader copy; pass
+  `evidence_routes` for receipt pages that cite records. A sample or availability note is said once
+  where it applies: a short note three times on one page, or a sentence twice, is
+  `repeated-disclaimer`. One link label that opens different places is `ambiguous-link-label`.
+  Pass `not_found=(route, markup)` for the error template: it carries `noindex`, and if it
+  promises every page it links every published route. Pass `parent_pages` captured from the
+  maker's site: one of them links to the product origin.
+- `brand_mark_smells(pages, assets, context=..., product=...)` from `products_brand_gate` takes
+  each public route's markup and the exact bytes of the SVG assets those routes reference, keyed
+  by URL path. Every route draws the living mark the product's record names, inline or through a
+  referenced asset, and its favicon link resolves to an SVG that draws the same mark. Marks are
+  recognised by geometry: `marks_drawn(svg, context)` compares normalised path data with each
+  living mark's paths. The tenant's retired marks are refused on pages and in assets by their
+  element ids, a reference to those ids, digests of their geometry or their names, and retired
+  product names are refused in copy and in asset titles.
+- `positioning_smells(pages, context=..., positioned_routes=("/",))` from
+  `products_positioning_gate` refuses copy, accessible names, titles or descriptions that match one
+  of the tenant's refused framings or retired positioning lines. Each positioned route shows every
+  facet of every one of the tenant's positioning pillars.
 - `tunnel_receipt_smells(receipt, customers=(), allowed_hosts=(), route="receipt")` from
   `products_receipt_gate` checks a `narrow-tunnel-receipt/1` document: work through one shared
   delivery surface in a fixed, offset-qualified `window`. Throughput gives `commits` and
@@ -198,34 +232,36 @@ against.
   anonymous: no caller-supplied customer name or slug in any spelling, no tenant or customer
   identifier, no name under an account, customer, organization, repository, tenant or workspace
   field (counts are fine), no source code or source-file locator, no contact address and no link
-  off `allowed_hosts`. Read customer names from the tenant registry at run time; never keep them
-  in configuration.
-- `auth_surface_smells(pages, origin=..., enabled_providers=(), hops=None, provider_hosts=(),
-  developer_routes=(), inline_sign_in=True)` from `products_auth_gate` checks every user-facing
-  sign-in, sign-up and trial surface: the signed-out landing, the signed-in product and its
-  inline sign-in modal. A surface names no rejected product name and carries no identity-provider
-  platform's brand in copy, titles or asset paths, nor its leftover login chrome (provider web
-  components, form ids and login layout classes). It offers only `enabled_providers`, however a
-  provider is offered: a "Sign in with" phrase, a `data-provider`, a provider path such as
-  `/auth/<provider>` or a `provider=` query. Email, password and passkey are the product's own
-  methods. No visible field on a primary sign-in screen asks for a session token, API key, bearer
-  or access token, JWT or session id; `developer_routes` are exempt. Every form, frame, sign-in
-  control and observed hop stays on `origin`, except the authorization hosts of enabled providers
-  in `provider_hosts`, and each chain in `hops` lands back on the origin. With `inline_sign_in`, a
-  sign-in, sign-up or trial control outside the modal opens a `dialog` on the page, by
-  `aria-controls`, `aria-haspopup="dialog"` or a fragment link, instead of navigating.
-- `workshop_scale_smells(overview, guided=None, route="/atlas/", min_workspaces=2)` from
-  `products_workshop_gate` reads the Latvor canvas at rest and after one intent-bar question, in
-  the presentation domain's canvas markup. The canvas root's `data-zoom` names the semantic zoom
-  level (`L0` islands, `L1` capabilities, `L2`, `L3`), each `.lvc-island` carries `data-island` and
+  off `allowed_hosts`; these are the `receipt-*` smells. Read customer names from the tenant
+  registry at run time; never keep them in configuration.
+- `auth_surface_smells(pages, origin=..., context=..., product=..., enabled_providers=None,
+  hops=None, provider_hosts=(), developer_routes=(), inline_sign_in=True)` from
+  `products_auth_gate` checks every user-facing sign-in, sign-up and trial surface: the signed-out
+  landing, the signed-in product and its inline sign-in modal. A surface names no retired or
+  rejected product name and carries no brand of the tenant's identity platforms in copy, titles or
+  asset paths, nor their leftover login chrome. It offers only the providers the product's record
+  enables (or the measured `enabled_providers`), however a provider is offered: a "Sign in with"
+  phrase, a `data-provider`, a provider path such as `/auth/<slug>` for a slug the tenant's auth
+  profile or the enabled providers name, or a `provider=` query. Email, password and passkey are
+  the product's own methods. No visible field on a primary sign-in screen asks for a session
+  token, API key, bearer or access token, JWT or session id; `developer_routes` are exempt. Every
+  form, frame, sign-in control and observed hop stays on `origin`, except the authorization hosts
+  of enabled providers in `provider_hosts`, and each chain in `hops` lands back on the origin. With
+  `inline_sign_in`, a sign-in, sign-up or trial control outside the modal opens a `dialog` on the
+  page, by `aria-controls`, `aria-haspopup="dialog"` or a fragment link, instead of navigating.
+- `workshop_scale_smells(overview, guided=None, context=..., route=None, min_workspaces=2)` from
+  `products_workshop_gate` reads the tenant's canvas at rest and after one intent-bar question, in
+  the markup its canvas record names. The canvas root's `data-zoom` names the semantic zoom level
+  (`L0` islands, `L1` capabilities, `L2`, `L3`), each island carries `data-island` and
   `data-workspace`, an island the question points at carries `data-guided="true"`, the intent
-  field names the `.lvc-stage` it guides with `aria-controls`, and the stage may list the guided
-  keys in `data-guides`. At rest the canvas opens at L0 or L1 with islands from at least
-  `min_workspaces` workspaces and draws fewer task marks than islands, so one task graph never
-  becomes the primary overview. After the question it stays at L0 or L1, lights a strict subset
-  of islands, each of which opens in one step, agrees with the stage's `data-guides`, and adds no
-  more than 24 words of chrome: it shows the answer on the map.
-- `show_tell_smells(pages)` from the same module checks each page that presents the workshop. A
-  page shows the work at least once (an image, figure, video, canvas, table of recorded output or
-  the live canvas; icons in controls and decoration do not count), tells at most 150 words for
-  each thing it shows, and no innermost section tells more than 80 words without showing anything.
+  field names the stage it guides with `aria-controls`, and the stage may list the guided keys in
+  `data-guides`. At rest the canvas opens at L0 or L1 with islands from at least `min_workspaces`
+  workspaces and draws fewer task marks than islands, so one task graph never becomes the primary
+  overview. After the question it stays at L0 or L1, lights a strict subset of islands, each of
+  which opens in one step, agrees with the stage's `data-guides`, and adds no more than 24 words of
+  chrome: it shows the answer on the map.
+- `show_tell_smells(pages, context=None)` from the same module checks each page that presents the
+  workshop. A page shows the work at least once (an image, figure, video, canvas, table of
+  recorded output or, with a `context`, the tenant's live canvas; icons in controls and decoration
+  do not count), tells at most 150 words for each thing it shows, and no innermost section tells
+  more than 80 words without showing anything.

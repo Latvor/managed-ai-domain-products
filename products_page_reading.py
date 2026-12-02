@@ -1,7 +1,9 @@
 """Read captured page markup into the elements, copy and names the Products smell gates judge.
 
-The reader is the standard library's tolerant HTML tokenizer. It never fetches, runs scripts or
-starts a process, so the same captured markup always gives the same reading and the same smells.
+The reader knows HTML, not any tenant: retired names, vocabulary and marks come from the tenant
+context the gates are given (`products_tenant_context`). The reader is the standard library's
+tolerant HTML tokenizer. It never fetches, runs scripts or starts a process, so the same captured
+markup always gives the same reading and the same smells.
 """
 
 import re
@@ -22,17 +24,6 @@ INLINE = frozenset({
 CONTROL_ROLES = frozenset({"button", "switch", "radio", "tab", "checkbox", "menuitemradio", "option"})
 NAME_ATTRIBUTES = ("aria-label", "placeholder", "title", "alt")
 COPY_META = frozenset({"description", "og:title", "og:description", "og:site_name", "twitter:title"})
-
-# LB5: the retired room name and the per-person pricing unit never reach a reader. Each term is
-# assembled from parts so a scan of the repository for it finds live copy, never this list.
-LB5_TERMS = (("work" + "room",), ("work" + "rooms",), ("se" + "at",), ("se" + "ats",))
-# Retired and rejected product names, assembled from parts so a source scan stays at zero.
-RETIRED_NAMES = tuple(
-    ("".join(parts),) for parts in (
-        ("Os", "tina"), ("Stanza", "turn"), ("Head", "land"), ("Lem", "nis"), ("Tes", "saly"),
-        ("Vin", "cula"), ("Tan", "zura"),
-    )
-)
 
 
 class Smell(NamedTuple):
@@ -175,7 +166,7 @@ def segments_of(node: Element, skip: Sequence[Element] = ()) -> list[str]:
     """Drawn text in reading order, one segment per run that no block or control boundary breaks.
 
     An image or `role="img"` element contributes its label inside the run, so a lockup such as
-    "Latvor by" followed by a labelled maker mark reads as one phrase.
+    a product name and "by" followed by a labelled maker mark reads as one phrase.
     """
     segments: list[str] = []
     run: list[str] = []
