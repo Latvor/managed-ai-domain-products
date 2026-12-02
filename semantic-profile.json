@@ -17,7 +17,10 @@
     "origin",
     "provider",
     "workshop",
-    "island"
+    "island",
+    "tenant",
+    "context",
+    "discovery"
   ],
   "test_globs": [
     "tests/**"
@@ -60,6 +63,12 @@
       ]
     },
     {
+      "name": "tenant-context",
+      "globs": [
+        "products_tenant_context.py"
+      ]
+    },
+    {
       "name": "smell-gates",
       "globs": [
         "products_pricing_gate.py",
@@ -85,6 +94,10 @@
     {
       "from": "smell-gates",
       "to": "page-reading"
+    },
+    {
+      "from": "smell-gates",
+      "to": "tenant-context"
     }
   ],
   "budgets": {

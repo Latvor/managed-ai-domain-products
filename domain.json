@@ -1910,6 +1910,399 @@
           }
         }
       }
+    },
+    "products-living-product": {
+      "title": "Tenant Product",
+      "description": "A product of the tenant, as its mounted products domain records it. A living product cites the measured evidence that it is served; retired and rejected names are refused in reader copy.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "product_id",
+        "display_name",
+        "aliases",
+        "status",
+        "mark_id",
+        "enabled_providers",
+        "evidence"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-living-product/1"
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "living",
+            "retired",
+            "rejected"
+          ]
+        },
+        "mark_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enabled_providers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "title": "Exact Source Occurrence",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "occurrence",
+              "sha256"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "occurrence": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-brand-mark": {
+      "title": "Tenant Brand Mark",
+      "description": "A mark from the tenant's mounted branding domain: a living mark by the SVG path data it draws, a retired mark by element ids, names and SHA-256 digests of its normalised path data.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "mark_id",
+        "status",
+        "names",
+        "paths",
+        "path_sha256",
+        "element_ids"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-brand-mark/1"
+        },
+        "mark_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "living",
+            "retired"
+          ]
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "path_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "element_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S+$"
+          }
+        }
+      }
+    },
+    "products-copy-rule": {
+      "title": "Tenant Copy Rule",
+      "description": "Copy the tenant's mounted communication domain keeps out of reader copy: phrases as whole words, or patterns for internal ids and refused framings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "rule_id",
+        "use",
+        "phrases",
+        "patterns"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-copy-rule/1"
+        },
+        "rule_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "use": {
+          "type": "string",
+          "enum": [
+            "retired-term",
+            "internal-vocabulary",
+            "retired-chrome",
+            "retired-positioning",
+            "internal-id",
+            "refused-framing"
+          ]
+        },
+        "phrases": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "minItems": 1
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "products-positioning": {
+      "title": "Tenant Positioning",
+      "description": "The pillars a positioned page shows; each facet is shown when one of its patterns matches whole words.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "positioning_id",
+        "pillars"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-positioning/1"
+        },
+        "positioning_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "pillars": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "title": "Positioning Pillar",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pillar",
+              "facets"
+            ],
+            "properties": {
+              "pillar": {
+                "type": "string",
+                "minLength": 1
+              },
+              "facets": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-auth-profile": {
+      "title": "Tenant Auth Profile",
+      "description": "Identity platforms the tenant runs behind, with the login chrome they leave behind, and the provider slugs its sign-in links use.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "profile_id",
+        "identity_platforms",
+        "provider_slugs"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-auth-profile/1"
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "identity_platforms": {
+          "type": "array",
+          "items": {
+            "title": "Identity Platform",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "chrome_patterns"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "chrome_patterns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "provider_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S+$"
+          }
+        }
+      }
+    },
+    "products-canvas-markup": {
+      "title": "Tenant Canvas Markup",
+      "description": "Class names of the tenant's canvas markup, from its mounted presentation domain, and the route that serves the canvas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "markup_id",
+        "route",
+        "classes"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-canvas-markup/1"
+        },
+        "markup_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "classes": {
+          "title": "Canvas Classes",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "root",
+            "stage",
+            "layer",
+            "island",
+            "intent_float",
+            "zoom",
+            "connectivity",
+            "header"
+          ],
+          "properties": {
+            "root": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "stage": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "layer": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "island": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "intent_float": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "zoom": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "connectivity": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            },
+            "header": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^\\S+$"
+            }
+          }
+        }
+      }
     }
   }
 }
