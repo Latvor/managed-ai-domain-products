@@ -20,7 +20,10 @@
     "island",
     "tenant",
     "context",
-    "discovery"
+    "discovery",
+    "capture",
+    "oracle",
+    "viewport"
   ],
   "test_globs": [
     "tests/**"
@@ -78,7 +81,8 @@
         "products_positioning_gate.py",
         "products_receipt_gate.py",
         "products_auth_gate.py",
-        "products_workshop_gate.py"
+        "products_workshop_gate.py",
+        "products_signed_out_gate.py"
       ]
     }
   ],

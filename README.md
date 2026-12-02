@@ -174,7 +174,7 @@ the test fixtures, standing in for Oulipoly's mounted domains.
 
 ## Gate product surfaces for buyer smells
 
-Eight gates read captured markup or a published receipt and return `Smell(code, route, detail)`
+Nine gates read captured markup or a published receipt and return `Smell(code, route, detail)`
 records in a stable order; an empty result passes. They only parse the text and bytes they are
 given: no fetch, script, process or store. Each needs the capture, the facts it is judged against
 and, where the judgement depends on the tenant, the discovered `context`.
@@ -265,3 +265,22 @@ and, where the judgement depends on the tenant, the discovered `context`.
   recorded output or, with a `context`, the tenant's live canvas; icons in controls and decoration
   do not count), tells at most 150 words for each thing it shows, and no innermost section tells
   more than 80 words without showing anything.
+- `signed_out_canvas_smells(artifacts, oracle, context=..., route=None, viewports=DEFAULT_VIEWPORTS,
+  min_domains=2)` from `products_signed_out_gate` qualifies the signed-out canvas from the exact
+  bytes of `signed-out-capture/1` browser artifacts: `run`, `route`, `phase` (`before` or `after`
+  a question), `signed_in`, `viewport` (`name`, `width`, `height`), `scroll`, the DOM `markup`,
+  measured `boxes` (`stage`, `intent` and `islands` by key, as `[x, y, width, height]` in the first
+  viewport), the `active_element` id and the `queries` run (`kind` `tour` or `intent`, `start_ms`,
+  `end_ms`, and the intent `text`). Islands carry `data-island`, `data-domain` and, once lit,
+  `data-guided="true"`. `oracle` is the host's evidence-oracle port: given `capture_digest(bytes)`
+  it returns an independent `signed-out-observation/1` (`capture_sha256`, `method`, `run`,
+  `signed_in`, `viewport`, `visible_islands` and, after the question, `lit_islands`,
+  `intent_focused` and `answered`) or None. Only a `browser` observation of the same bytes counts;
+  a missing, fixture or disagreeing observation is a smell, so premarked fixtures never ship. Each
+  viewport (desktop at least 1024px wide, mobile at most 480px) needs one before and one after
+  capture of the same signed-out run, unscrolled. Both show graphical islands (an `svg`, `img`,
+  `canvas`, `picture`, `video` or `role="img"`) from `min_domains` domains, at least half in view,
+  and the intent field floating over the stage in view. Nothing is lit before the question. After
+  a tour step and an intent question issued at overlapping times, focus stays in the intent field
+  and the canvas lights a strict subset of islands, one in view, that differs from before. A page
+  that falls back to a text-only form or loses its islands fails closed.
