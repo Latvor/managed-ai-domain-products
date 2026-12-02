@@ -128,7 +128,9 @@ ids the edition does not register on that route and served text that differs fro
 editions with their publications, custody bytes and replayable fixture cases for the identity and
 commercial-copy consumers. Edition 1 reproduces the claims `https://latvor.oulipoly.ai` served on
 `/`, `/domains/`, `/code/` and `/domains/business/` in the recorded observation
-`latvor-served-20261201.json`, and the mark and favicon bytes it served. Edition 2 adds the Code
+`latvor-served-20261201.json`. Both editions bind the Counterpoise mark and favicon that the
+site serves from managed-ai-cloud `4c27676`, the Latvor cut of the moon and its sloped plate.
+Edition 2 adds the Code
 page's measured work-graph health claims. Each of those claims cites the pinned receipts bundle
 and the graph records it reads. Edition 2's registry equals the site claim registry at the
 managed-ai-cloud commit named in the fixtures. Against the recorded observation, edition 2 lists
@@ -137,9 +139,10 @@ custody overrides and the expected projection or rejection reason.
 
 ## Gate product surfaces for buyer smells
 
-Three gates read captured markup and return `Smell(code, route, detail)` records in a stable
-order; an empty result passes. They only parse the text they are given: no fetch, script, process
-or store. Each needs the captured markup and the facts it is judged against.
+Six gates read captured markup or a published receipt and return `Smell(code, route, detail)`
+records in a stable order; an empty result passes. They only parse the text and bytes they are
+given: no fetch, script, process or store. Each needs the capture and the facts it is judged
+against.
 
 - `pricing_cadence_smells(catalog, markup, route="/pricing/")` from `products_pricing_gate`. When
   a plan has both `monthly_usd` and `annual_usd`, the page needs one Annual/Monthly control group
@@ -164,4 +167,36 @@ or store. Each needs the captured markup and the facts it is judged against.
   product route is not linked on the maker's host, and a host carrying the product name is the
   origin. Copy says the product is by its maker. Retired product names, LB5 terms, working
   vocabulary and internal record IDs are refused in reader copy; pass `evidence_routes` for
-  receipt pages that cite records.
+  receipt pages that cite records. A sample or availability note is said once where it applies:
+  a short note three times on one page, or a sentence twice, is `repeated-disclaimer`. One link
+  label that opens different places is `ambiguous-link-label`. Pass `not_found=(route, markup)`
+  for the error template: it carries `noindex`, and if it promises every page it links every
+  published route. Pass `parent_pages` captured from the maker's site: one of them links to the
+  product origin.
+- `brand_mark_smells(pages, assets, cut="latvor")` from `products_brand_gate` takes each public
+  route's markup and the exact bytes of the SVG assets those routes reference, keyed by URL path.
+  Every route draws the Counterpoise cut for the product, inline or through a referenced asset,
+  and its favicon link resolves to an SVG that draws the same cut. Marks are recognised by
+  geometry: `counterpoise_cut(svg)` compares normalised path data with the lunar path and the
+  product's plates (`latvor` has the single sloped plate, `oulipoly` the three angular weights).
+  The retired gradient ring mark is refused on pages and in assets by its gradient id, a reference
+  to that id, digests of its ring geometry or its name; retired product names are refused in copy
+  and in asset titles. The module keeps no retired geometry or name, only digests and parts.
+- `positioning_smells(pages, positioned_routes=("/",))` from `products_positioning_gate` refuses
+  copy, accessible names, titles or descriptions that cast the buyer as the supervisor of stalled
+  agents (next-step coaching, rescuing or unsticking an agent, nudging, coaching, babysitting or
+  steering one) and retired positioning lines. Each positioned route shows both pillars:
+  goal-driven autonomous execution (a goal, carried out autonomously) and visual exploration
+  (a visual map, canvas or view the buyer explores).
+- `tunnel_receipt_smells(receipt, customers=(), allowed_hosts=(), route="receipt")` from
+  `products_receipt_gate` checks a `narrow-tunnel-receipt/1` document: work through one shared
+  delivery surface in a fixed, offset-qualified `window`. Throughput gives `commits` and
+  `commits_per_hour`; quality a `value` on a declared `scale` with its `meaning`; cost `metered`
+  `tokens`, `tokens_per_hour` and `usd_per_hour` at a named `tariff`; and `scope` and `method`
+  notes state what the numbers cover. Rates agree with their counts over the window within 1%,
+  and every `sources` entry is pinned by namespace, id, revision and SHA-256. The receipt stays
+  anonymous: no caller-supplied customer name or slug in any spelling, no tenant or customer
+  identifier, no name under an account, customer, organization, repository, tenant or workspace
+  field (counts are fine), no source code or source-file locator, no contact address and no link
+  off `allowed_hosts`. Read customer names from the tenant registry at run time; never keep them
+  in configuration.

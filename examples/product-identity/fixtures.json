@@ -8,16 +8,16 @@
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 816,
+              "bytes": 610,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+              "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
             },
             "mark": {
-              "bytes": 1566,
+              "bytes": 517,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+              "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
             }
           },
           "capabilities": [
@@ -349,7 +349,7 @@
           "edition": {
             "edition": 2,
             "product_id": "latvor",
-            "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
+            "sha256": "e947aaa54c8622ab382120379ea8c419ea724cd003cdd999769a1b957628c351"
           },
           "identity": {
             "display_name": "Latvor",
@@ -362,7 +362,7 @@
               "legal_name": "Oulipoly LLC"
             }
           },
-          "publication_sha256": "679b86f8113b587660eca5a63c0ecb3dfc29b8e4cb144d3dcaf9708c8c655f9f",
+          "publication_sha256": "05f018cf68a2b55631a076ddf0d9658198eeeaf771a95a46375700f59327685a",
           "routes": [
             "/",
             "/code/",
@@ -426,16 +426,16 @@
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 816,
+              "bytes": 610,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+              "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
             },
             "mark": {
-              "bytes": 1566,
+              "bytes": 517,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+              "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
             }
           },
           "capabilities": [
@@ -611,7 +611,7 @@
           "edition": {
             "edition": 1,
             "product_id": "latvor",
-            "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+            "sha256": "df6d7d565978142eb0d91e28a824ea97bb138f74aacf8b853f805fbc5fdca466"
           },
           "identity": {
             "display_name": "Latvor",
@@ -624,7 +624,7 @@
               "legal_name": "Oulipoly LLC"
             }
           },
-          "publication_sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75",
+          "publication_sha256": "59adc1323dc622e9087ae11dafadf7a660bb91334fa231017d4d5d79b999edb6",
           "routes": [
             "/",
             "/code/",
@@ -697,12 +697,12 @@
   "custody_scope": "latvor-workspace",
   "files": {
     "custody/brand/favicon.svg": {
-      "bytes": 816,
-      "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+      "bytes": 610,
+      "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
     },
     "custody/brand/mark.svg": {
-      "bytes": 1566,
-      "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+      "bytes": 517,
+      "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
     },
     "custody/copy/business.json": {
       "bytes": 1352,
@@ -725,20 +725,20 @@
       "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
     },
     "latvor-edition-1.json": {
-      "bytes": 9224,
-      "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+      "bytes": 9223,
+      "sha256": "df6d7d565978142eb0d91e28a824ea97bb138f74aacf8b853f805fbc5fdca466"
     },
     "latvor-edition-2.json": {
-      "bytes": 16183,
-      "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
+      "bytes": 16182,
+      "sha256": "e947aaa54c8622ab382120379ea8c419ea724cd003cdd999769a1b957628c351"
     },
     "latvor-publication-1.json": {
       "bytes": 550,
-      "sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75"
+      "sha256": "59adc1323dc622e9087ae11dafadf7a660bb91334fa231017d4d5d79b999edb6"
     },
     "latvor-publication-2.json": {
       "bytes": 690,
-      "sha256": "679b86f8113b587660eca5a63c0ecb3dfc29b8e4cb144d3dcaf9708c8c655f9f"
+      "sha256": "05f018cf68a2b55631a076ddf0d9658198eeeaf771a95a46375700f59327685a"
     },
     "latvor-served-20261201.json": {
       "bytes": 4175,

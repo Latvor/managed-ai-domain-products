@@ -165,5 +165,64 @@ class PublicSurfaceGateTest(unittest.TestCase):
         self.assertEqual(list(first), sorted(first))
 
 
+NOT_FOUND = (
+    '<!doctype html><html><head><title>Not found · Latvor</title><meta name="robots" content="noindex">'
+    '</head><body><main><h1>This page does not exist</h1><p>Every page on this site:</p><ul>{links}</ul></main></body></html>'
+)
+
+
+def not_found(links=("/", "/demos/", "/pricing/"), robots="noindex"):
+    markup = NOT_FOUND.format(links="".join(f'<li><a href="{r}">{r}</a></li>' for r in links))
+    return "/404/", markup.replace('content="noindex"', f'content="{robots}"')
+
+
+class BuyerJourneySmellTest(unittest.TestCase):
+    def page(self, body, route="/code/"):
+        return site(**{route: html(route, body, title="Code · Latvor")})
+
+    def test_a_short_note_said_three_times_is_one_too_many(self):
+        twice = "<figure><p>Sample only.</p></figure>" * 2
+        self.assertEqual(smells(self.page(twice)), ())
+        found = smells(self.page(twice + "<aside><p>Sample only.</p></aside>"))
+        self.assertEqual([(s.code, s.route) for s in found], [("repeated-disclaimer", "/code/")])
+        self.assertIn("3 times", found[0].detail)
+
+    def test_a_repeated_availability_sentence_is_shared_once(self):
+        card = '<article><h2>{}</h2><p class="status">Sample only. Not open to customers yet.</p></article>'
+        cards = card.format("Business") + card.format("Code")
+        self.assertEqual(codes(smells(self.page(cards, route="/domains/"))), ["repeated-disclaimer"])
+        self.assertEqual(smells(self.page(card.format("Business"), route="/domains/")), ())
+
+    def test_table_cells_and_hidden_copy_are_not_disclaimers(self):
+        rows = "".join(f"<tr><th>{plan}</th><td>Planned feature</td></tr>" for plan in ("Solo", "Team", "Org", "Pro"))
+        hidden = '<p hidden>Sample only.</p>' * 3
+        self.assertEqual(smells(self.page(f"<table>{rows}</table>{hidden}", route="/pricing/")), ())
+
+    def test_one_link_label_must_not_open_different_places(self):
+        same = '<a href="#chart">Back to the chart</a>' * 2
+        self.assertEqual(smells(self.page(same)), ())
+        split = '<a href="#chart-1">Back to the chart</a><a href="#chart-2">back to the chart</a>'
+        found = smells(self.page(split + '<p id="chart-1"></p><p id="chart-2"></p>'))
+        self.assertEqual([(s.code, s.detail) for s in found], [
+            ("ambiguous-link-label", "'back to the chart' opens 2 different places")])
+
+    def test_error_page_stays_out_of_search_and_lists_what_it_promises(self):
+        self.assertEqual(smells(not_found=not_found()), ())
+        self.assertEqual(codes(smells(not_found=not_found(robots="index,follow"))), ["not-found-indexable"])
+        short = smells(not_found=not_found(links=("/", "/demos/")), published_routes=["/", "/demos/", "/pricing/", "/terms"])
+        self.assertEqual([(s.code, s.route) for s in short], [("not-found-incomplete", "/404/")])
+        self.assertIn("/pricing/, /terms/", short[0].detail)
+        modest = not_found(links=("/",))
+        modest = (modest[0], modest[1].replace("Every page on this site:", "Popular destinations:"))
+        self.assertEqual(smells(not_found=modest), ())
+
+    def test_the_makers_site_links_the_product(self):
+        parent = '<html><head><title>Oulipoly</title></head><body><a href="https://oulipoly.ai/about/">About</a></body></html>'
+        found = smells(parent_pages={"/": parent})
+        self.assertEqual([(s.code, s.route) for s in found], [("parent-link-missing", "oulipoly.ai/")])
+        linked = parent.replace("</body>", f'<a href="{ORIGIN}/">Latvor by Oulipoly</a></body>')
+        self.assertEqual(smells(parent_pages={"/": parent, "/work/": linked}), ())
+
+
 if __name__ == "__main__":
     unittest.main()

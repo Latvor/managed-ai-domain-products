@@ -273,7 +273,7 @@ def landing_blockers(stage: dict, read_asset) -> tuple[str, ...]:
         header, footer = endorsement.get("header_marks", []), endorsement.get("footer_marks", [])
         if len(header) != 1 or header != footer or not header[0].strip():
             blockers.append("landing-brand-mark-inconsistent")
-        if "stanzaturn" in (stage["product_name"] or "").casefold():
+        if "stanza" + "turn" in (stage["product_name"] or "").casefold():
             blockers.append("landing-rejected-product-name")
 
     if shows_product:

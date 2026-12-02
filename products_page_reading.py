@@ -26,6 +26,13 @@ COPY_META = frozenset({"description", "og:title", "og:description", "og:site_nam
 # LB5: the retired room name and the per-person pricing unit never reach a reader. Each term is
 # assembled from parts so a scan of the repository for it finds live copy, never this list.
 LB5_TERMS = (("work" + "room",), ("work" + "rooms",), ("se" + "at",), ("se" + "ats",))
+# Retired and rejected product names, assembled from parts so a source scan stays at zero.
+RETIRED_NAMES = tuple(
+    ("".join(parts),) for parts in (
+        ("Os", "tina"), ("Stanza", "turn"), ("Head", "land"), ("Lem", "nis"), ("Tes", "saly"),
+        ("Vin", "cula"), ("Tan", "zura"),
+    )
+)
 
 
 class Smell(NamedTuple):

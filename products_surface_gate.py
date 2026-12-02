@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from products_page_reading import (
     LB5_TERMS,
+    RETIRED_NAMES,
     Element,
     Smell,
     accessible_name,
@@ -21,17 +22,12 @@ from products_page_reading import (
     ordered,
     phrase_hits,
     read_page,
+    segments_of,
     text_of,
     walk,
 )
 
-# Retired and rejected product names, assembled from parts so a source scan stays at zero.
-RETIRED_NAMES = tuple(
-    ("".join(parts),) for parts in (
-        ("Os", "tina"), ("Stanza", "turn"), ("Head", "land"), ("Lem", "nis"), ("Tes", "saly"),
-        ("Vin", "cula"), ("Tan", "zura"),
-    )
-)
+__all__ = ("INTERNAL_JARGON", "RETIRED_NAMES", "public_surface_smells")
 # Working vocabulary of the people and agents who build the product; readers never need it.
 # Measures the product publishes and defines for readers (graph health terms) are not listed.
 INTERNAL_JARGON = (
@@ -41,6 +37,14 @@ INTERNAL_JARGON = (
 )
 INTERNAL_IDS = re.compile(r"\b(?:ws-(?:agy|scout)-[a-z0-9-]+|FD-\d{1,3}|LB\d{1,2}|RU\d{1,3}[A-Z]?)\b")
 CONTAINERS = frozenset({"ul", "ol", "section", "nav", "div", "aside", "header", "footer"})
+# Availability and sample notes. Said once where they apply, they inform; repeated down the page
+# they bury the result they qualify (a short label three times, a sentence twice).
+DISCLAIMER = re.compile(
+    r"\b(?:samples?|illustrative|illustration|planned|fictional|invented|preview"
+    r"|not\s+(?:yet\s+)?(?:open|available|live))\b", re.IGNORECASE,
+)
+TABULAR = frozenset({"table", "thead", "tbody", "tr", "td", "th"})
+COMPLETENESS = re.compile(r"\b(?:every|all)\s+(?:of\s+)?(?:our\s+|the\s+)?pages?\b", re.IGNORECASE)
 
 
 def _host(url: str) -> str:
@@ -147,18 +151,75 @@ def _leak_smells(document: Element, route: str, jargon: Sequence[Sequence[str]],
     return smells
 
 
+def _repeat_smells(document: Element, route: str) -> list[Smell]:
+    """A disclaimer repeated down one page, and one link label sent to different places."""
+    main = next((e for e in walk(document) if e.tag == "main"), document)
+    tables = [e for e in walk(main) if e.tag in TABULAR]
+    counts: dict[str, int] = {}
+    for segment in segments_of(main, skip=tables):
+        if DISCLAIMER.search(segment) and len(segment.split()) >= 2:
+            counts[segment] = counts.get(segment, 0) + 1
+    smells = [
+        Smell("repeated-disclaimer", route, f"says {text!r} {n} times; say it once where it applies")
+        for text, n in counts.items() if n >= (2 if len(text.split()) >= 5 else 3)
+    ]
+    targets: dict[str, set[str]] = {}
+    for link in (e for e in walk(document) if e.tag == "a" and e.attrs.get("href", "").strip()):
+        name = accessible_name(link, document).lower()
+        if name:
+            targets.setdefault(name, set()).add(link.attrs["href"].strip())
+    smells += [
+        Smell("ambiguous-link-label", route, f"{name!r} opens {len(hrefs)} different places")
+        for name, hrefs in targets.items() if len(hrefs) > 1
+    ]
+    return smells
+
+
+def _not_found_smells(markup: str, route: str, published: frozenset[str], origin_host: str) -> list[Smell]:
+    """The error page keeps itself out of search and lists every route it says it lists."""
+    document = read_page(markup)
+    robots = " ".join(
+        e.attrs.get("content", "").lower() for e in walk(document)
+        if e.tag == "meta" and e.attrs.get("name", "").lower() == "robots"
+    )
+    smells = [] if "noindex" in robots else [Smell("not-found-indexable", route, "the error page has no noindex")]
+    if COMPLETENESS.search(copy_of(document)):
+        linked = {
+            _path(parts.path) for parts in (urlsplit(e.attrs["href"].strip()) for e in walk(document) if e.tag == "a" and "href" in e.attrs)
+            if (not parts.netloc or (parts.hostname or "").lower() == origin_host) and parts.path.startswith("/")
+        }
+        missing = sorted(published - linked - {_path(route)})
+        if missing:
+            smells.append(Smell("not-found-incomplete", route, f"promises every page and omits {', '.join(missing)}"))
+    return smells
+
+
+def _parent_smells(parent_pages: Mapping[str, str], identity: Mapping, origin_host: str) -> list[Smell]:
+    """A visitor on the maker's site can reach the product origin."""
+    maker_host = _host(str(identity.get("maker_site", ""))) or "maker"
+    for markup in parent_pages.values():
+        if any(_host(href) == origin_host for kind, href in _brand_links(read_page(markup)) if kind == "link"):
+            return []
+    return [Smell("parent-link-missing", f"{maker_host}{route}", f"no link to {origin_host}") for route in parent_pages]
+
+
 def public_surface_smells(
     pages: Mapping[str, str], identity: Mapping, *, origin: str,
     published_routes: Iterable[str] | None = None, evidence_routes: Iterable[str] = (),
-    extra_jargon: Sequence[Sequence[str]] = (),
+    extra_jargon: Sequence[Sequence[str]] = (), not_found: tuple[str, str] | None = None,
+    parent_pages: Mapping[str, str] | None = None,
 ) -> tuple[Smell, ...]:
     """Every completeness smell across the captured public routes of one product.
 
     `pages` maps a route path to its captured markup. `published_routes` lists every route the
     origin serves (default: the captured ones), so a chip may open a route that was not captured.
     `evidence_routes` are receipt pages whose purpose is to cite the records behind a claim; they
-    are exempt from the working-vocabulary check and still refuse retired names. Returns an empty
-    tuple when every route passes.
+    are exempt from the working-vocabulary check and still refuse retired names. Every route also
+    refuses a sample or availability note repeated down the page and one link label that opens
+    different places. `not_found` is the `(route, markup)` of the error template: it carries
+    `noindex`, and when it promises every page it links every published route. `parent_pages` are
+    captured routes of the maker's site; at least one links to the product origin. Returns an
+    empty tuple when every route passes.
     """
     origin_host = _host(origin)
     if not origin_host or not identity.get("display_name"):
@@ -173,6 +234,11 @@ def public_surface_smells(
         smells += _host_smells(document, route, identity, origin_host, published)
         smells += _name_smells(document, route, identity)
         smells += _leak_smells(document, route, () if _path(route) in evidence else jargon, _path(route) in evidence)
+        smells += _repeat_smells(document, route)
+    if not_found is not None:
+        smells += _not_found_smells(not_found[1], not_found[0], published, origin_host)
+    if parent_pages:
+        smells += _parent_smells(parent_pages, identity, origin_host)
     if "/" in pages:
         first = str(identity.get("first_mention") or "")
         if first and first.lower() not in copy_of(read_page(pages["/"])).lower():

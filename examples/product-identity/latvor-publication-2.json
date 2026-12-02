@@ -5,7 +5,7 @@
   },
   "edition": {
     "edition": 2,
-    "sha256": "9df21fe8c2cf5b1bb6331f94ebc52321e17a78130b673f5d995eee6831abdf94"
+    "sha256": "e947aaa54c8622ab382120379ea8c419ea724cd003cdd999769a1b957628c351"
   },
   "format": "products-identity-publication/1",
   "product_id": "latvor",
@@ -18,6 +18,6 @@
   "state": "published",
   "supersedes": {
     "sequence": 1,
-    "sha256": "e55ef6815f15ec25478532a45f95d709518e0f7f7dfcceca068e1db848130e75"
+    "sha256": "59adc1323dc622e9087ae11dafadf7a660bb91334fa231017d4d5d79b999edb6"
   }
 }

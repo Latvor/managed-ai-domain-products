@@ -9,7 +9,10 @@
     "proof",
     "identity",
     "smell",
-    "gate"
+    "gate",
+    "mark",
+    "positioning",
+    "receipt"
   ],
   "test_globs": [
     "tests/**"
@@ -56,7 +59,10 @@
       "globs": [
         "products_pricing_gate.py",
         "products_canvas_gate.py",
-        "products_surface_gate.py"
+        "products_surface_gate.py",
+        "products_brand_gate.py",
+        "products_positioning_gate.py",
+        "products_receipt_gate.py"
       ]
     }
   ],

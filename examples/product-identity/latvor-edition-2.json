@@ -2,19 +2,19 @@
   "assets": [
     {
       "asset_id": "mark",
-      "bytes": 1566,
+      "bytes": 517,
       "locator": "brand/mark.svg",
       "media_type": "image/svg+xml",
       "role": "mark",
-      "sha256": "cb252176a0644a704c023846b59820fe5e279fa67893cf2a101443bbc0a5c343"
+      "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
     },
     {
       "asset_id": "favicon",
-      "bytes": 816,
+      "bytes": 610,
       "locator": "brand/favicon.svg",
       "media_type": "image/svg+xml",
       "role": "favicon",
-      "sha256": "84449bc7ac02620d5b9e883554ccbbe6623d16285fcb6d7fc2be57265a0e9373"
+      "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
     }
   ],
   "capabilities": [
@@ -492,7 +492,7 @@
   },
   "predecessor": {
     "edition": 1,
-    "sha256": "7129f0cff0dd52aa6defd10ccf6efe8b25196bb642f0a4bf45951a00b910a789"
+    "sha256": "df6d7d565978142eb0d91e28a824ea97bb138f74aacf8b853f805fbc5fdca466"
   },
   "product_id": "latvor",
   "routes": [

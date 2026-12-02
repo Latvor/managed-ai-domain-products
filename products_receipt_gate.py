@@ -1,0 +1,196 @@
+"""Narrow-tunnel evidence receipt gate: four measured axes, a stated scope, and nothing identifying.
+
+A `narrow-tunnel-receipt/1` document reports how much work crossed one shared delivery surface
+in a fixed window, on four axes a buyer can weigh together:
+
+- throughput: `commits` landed in the window and `commits_per_hour`;
+- quality: a `value` on a declared `scale` (`min`, `max` and what the scale `meaning` is);
+- cost: `metered` token use (`tokens`, `tokens_per_hour`) and `usd_per_hour` at a named `tariff`;
+- scope: the `scope` the numbers cover and the `method` notes that produced them.
+
+Rates must agree with their counts over the window, and every number cites a pinned `sources`
+record. The receipt is published, so it must stay anonymous: no supplied customer name or slug,
+no tenant or customer identifier, no repository or account name field, no source code or source
+locator, no contact address and no link off the allowed hosts. Customer names are supplied by the
+caller from the tenant registry at run time; none are kept here.
+"""
+
+import math
+import re
+from collections.abc import Iterable, Iterator, Mapping
+from datetime import datetime
+
+from products_page_reading import Smell, ordered
+
+SCHEMA = "narrow-tunnel-receipt/1"
+AXES = ("throughput", "quality", "cost", "scope")
+RATE_TOLERANCE = 0.01
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+# Field names whose string values name who or what was measured rather than how much.
+IDENTIFYING_FIELDS = frozenset({
+    "account", "accounts", "client", "clients", "customer", "customers", "org", "orgs",
+    "organization", "organizations", "repo", "repos", "repository", "repositories", "tenant",
+    "tenants", "workspace", "workspaces",
+})
+# A tenant or customer named in a key=value, key: value or path form (`tenant: x`, `customers/x`).
+_SLUG = re.compile(
+    r"\b(?:tenants?|customers?)(?:[_-](?:id|slug|name))?\s*[:=/]\s*[\"']?[a-z0-9][\w.-]*", re.IGNORECASE
+)
+_EXT = r"(?:py|pyi|ts|tsx|js|jsx|mjs|rs|go|java|kt|rb|cs|cpp|cc|c|h|hpp|sql|sh|ps1|swift)"
+_CODE = (
+    re.compile(r"```"),
+    re.compile(r"\b(?:def|class|function|fn|import|const|let|var)\s+[A-Za-z_]\w*\s*[(=:{<]"),
+    re.compile(r"=>|[{};]\s*$|\breturn\s+\w"),
+    # A source file inside a path, or any source file cited at a line (`Home.tsx:157`).
+    re.compile(rf"(?:[\w.-]+/)+[\w.-]+\.{_EXT}\b|[\w.-]+\.{_EXT}:\d+"),
+)
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_URL = re.compile(r"\b[a-z][a-z0-9+.-]*://([^/\s?#:]+)", re.IGNORECASE)
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _agrees(rate: float, count: int, hours: float) -> bool:
+    expected = count / hours
+    return math.isclose(rate, expected, rel_tol=RATE_TOLERANCE, abs_tol=0.01)
+
+
+def _window_hours(window: object) -> float | None:
+    if not isinstance(window, Mapping):
+        return None
+    try:
+        start, end = (datetime.fromisoformat(str(window[k])) for k in ("start", "end"))
+    except (KeyError, ValueError):
+        return None
+    if start.tzinfo is None or end.tzinfo is None or end <= start:
+        return None
+    return (end - start).total_seconds() / 3600
+
+
+def _throughput(axis: Mapping, hours: float | None) -> list[str]:
+    commits, rate = axis.get("commits"), axis.get("commits_per_hour")
+    if not _count(commits) or not _number(rate) or rate < 0:
+        return ["commits and commits_per_hour must be non-negative numbers"]
+    if hours is not None and not _agrees(rate, commits, hours):
+        return [f"commits_per_hour {rate} disagrees with {commits} commits in {hours:g} h"]
+    return []
+
+
+def _quality(axis: Mapping, _hours: float | None) -> list[str]:
+    scale, value = axis.get("scale"), axis.get("value")
+    if not isinstance(scale, Mapping) or not _number(scale.get("min")) or not _number(scale.get("max")):
+        return ["scale needs numeric min and max"]
+    if scale["min"] >= scale["max"] or not str(scale.get("meaning", "")).strip():
+        return ["scale needs min below max and a stated meaning"]
+    if not _number(value) or not scale["min"] <= value <= scale["max"]:
+        return [f"value {value!r} is not on the scale {scale['min']}..{scale['max']}"]
+    return []
+
+
+def _cost(axis: Mapping, hours: float | None) -> list[str]:
+    if axis.get("metered") is not True:
+        return ["tokens are not metered; an estimate is not a receipt"]
+    tokens, rate, usd = axis.get("tokens"), axis.get("tokens_per_hour"), axis.get("usd_per_hour")
+    if not _count(tokens) or not _number(rate) or rate < 0 or not _number(usd) or usd < 0:
+        return ["tokens, tokens_per_hour and usd_per_hour must be non-negative numbers"]
+    if not str(axis.get("tariff", "")).strip():
+        return ["usd_per_hour names no tariff"]
+    if hours is not None and not _agrees(rate, tokens, hours):
+        return [f"tokens_per_hour {rate} disagrees with {tokens} tokens in {hours:g} h"]
+    return []
+
+
+def _axis_smells(receipt: Mapping, route: str) -> list[Smell]:
+    hours = _window_hours(receipt.get("window"))
+    smells = [] if hours is not None else [Smell("receipt-invalid", route, "window needs an offset start before its end")]
+    for name, check in (("throughput", _throughput), ("quality", _quality), ("cost", _cost)):
+        axis = receipt.get(name)
+        if not isinstance(axis, Mapping) or not axis:
+            smells.append(Smell("receipt-axis-missing", route, f"no {name} axis"))
+            continue
+        smells += [Smell("receipt-axis-invalid", route, f"{name}: {problem}") for problem in check(axis, hours)]
+    method = receipt.get("method")
+    if not str(receipt.get("scope", "")).strip():
+        smells.append(Smell("receipt-axis-missing", route, "no scope note"))
+    if not isinstance(method, list) or not method or not all(isinstance(m, str) and m.strip() for m in method):
+        smells.append(Smell("receipt-axis-missing", route, "no methodology notes"))
+    return smells
+
+
+def _source_smells(receipt: Mapping, route: str) -> list[Smell]:
+    sources = receipt.get("sources")
+    if not isinstance(sources, list) or not sources:
+        return [Smell("receipt-source-unpinned", route, "cites no source record")]
+    smells = []
+    for index, source in enumerate(sources):
+        pinned = isinstance(source, Mapping) and all(str(source.get(k, "")).strip() for k in ("namespace", "id"))
+        pinned = pinned and _count(source.get("revision")) and source["revision"] >= 1
+        if not pinned or not _SHA256.match(str(source.get("sha256", ""))):
+            smells.append(Smell("receipt-source-unpinned", route, f"sources[{index}] lacks namespace, id, revision or SHA-256"))
+    return smells
+
+
+def _strings(value: object, path: str = "", field: str = "") -> Iterator[tuple[str, str, str]]:
+    """Every (path, enclosing field name, text) in a JSON value; a key belongs to its enclosing field."""
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            here = f"{path}.{key}" if path else str(key)
+            yield here, field, str(key)
+            yield from _strings(item, here, str(key))
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _strings(item, f"{path}[{index}]", field)
+    elif isinstance(value, str):
+        yield path, field, value
+
+
+def _name_pattern(name: str) -> re.Pattern[str]:
+    words = [w for w in re.split(r"[\s_-]+", name.strip()) if w]
+    return re.compile(r"(?<![A-Za-z0-9])" + r"[\s_-]*".join(map(re.escape, words)) + r"(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def _anonymity_smells(receipt: Mapping, route: str, customers: Iterable[str], hosts: frozenset[str]) -> list[Smell]:
+    names = [(name, _name_pattern(name)) for name in customers if str(name).strip()]
+    smells = []
+    for path, field, text in _strings(receipt):
+        if field.lower() in IDENTIFYING_FIELDS:
+            smells.append(Smell("ru45-identifier-field", route, f"{path} names a {field.lower()}"))
+        smells += [Smell("ru45-customer-leak", route, f"{path} names customer {n!r}") for n, p in names if p.search(text)]
+        if slug := _SLUG.search(text):
+            smells.append(Smell("ru45-customer-leak", route, f"{path} carries the identifier {slug.group(0)!r}"))
+        if any(p.search(line) for p in _CODE for line in text.splitlines()):
+            smells.append(Smell("ru45-code-leak", route, f"{path} carries source code or a source locator"))
+        if _EMAIL.search(text):
+            smells.append(Smell("ru45-contact-leak", route, f"{path} carries a contact address"))
+        smells += [
+            Smell("ru45-host-leak", route, f"{path} links {host}")
+            for host in (h.lower() for h in _URL.findall(text)) if host not in hosts
+        ]
+    return smells
+
+
+def tunnel_receipt_smells(
+    receipt: Mapping, *, customers: Iterable[str] = (), allowed_hosts: Iterable[str] = (),
+    route: str = "receipt",
+) -> tuple[Smell, ...]:
+    """Every smell in one narrow-tunnel receipt, reported under `route` (its served path or locator).
+
+    `customers` are the tenant and customer names and slugs to keep out of the receipt, read from
+    the tenant registry by the caller. `allowed_hosts` are the hosts a receipt may link (the
+    product origin). Returns an empty tuple when the receipt passes.
+    """
+    if not isinstance(receipt, Mapping):
+        raise TypeError("a receipt is a JSON object")
+    if receipt.get("schema") != SCHEMA:
+        return (Smell("receipt-invalid", route, f"schema is {receipt.get('schema')!r}, not {SCHEMA}"),)
+    hosts = frozenset(h.lower() for h in allowed_hosts)
+    return ordered([
+        *_axis_smells(receipt, route), *_source_smells(receipt, route),
+        *_anonymity_smells(receipt, route, customers, hosts),
+    ])

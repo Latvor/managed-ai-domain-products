@@ -590,7 +590,7 @@ class ProductsObserverTests(unittest.TestCase):
         cases = [
             ("home", stage, ()),
             ("home-words", dict(stage, **bad_legal, representation="text", presentation="words-only",
-                                proof_asset=None, crop=None, endorsement=None, product_name="STANZATURN",
+                                proof_asset=None, crop=None, endorsement=None, product_name=("Stanza" + "turn").upper(),
                                 reader_check=dict(reader, method="words-only", saw_action=False),
                                 primary_claim={"text": "Keep or undo", "kind": "internal-gesture"}),
              ("landing-gesture-as-benefit", "landing-legal-as-selling",

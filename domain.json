@@ -1,16 +1,16 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity and buyer-smell gates.",
+  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, and buyer-smell, brand-mark, positioning and evidence-receipt gates.",
   "description": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys and portable product identity.",
   "source_root": ".",
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "daa0aead64d43f58953bcf758010ed6eaeb8b62436d450bb5e1de31e41b25ac0"
+    "sha256": "053b6c20a5dd36e935f6637344c5146eb1faca3649c5cffb1da16d720806d82f"
   },
   "entry_sources": [
     "products/README.md",
