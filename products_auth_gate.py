@@ -1,11 +1,14 @@
 """Honesty gate for a product's user-facing sign-in, sign-up and trial surfaces.
 
 Reads the captured markup of each auth surface (the signed-out landing, the signed-in product with
-its inline sign-in modal, any trial or account page), the providers the product has enabled and
-the navigation hops observed from each surface. A surface passes when it names only the product
-(no rejected product name and no identity-provider platform's brand or chrome), offers only
-enabled sign-in providers, asks an end user for no developer credential, and keeps every hop,
-form and sign-in control on the one product origin, with sign-in opening inline.
+its inline sign-in modal, any trial or account page) and the navigation hops observed from each
+surface, judged against the tenant context (`products_tenant_context`): the product's discovered
+record names the sign-in providers it supports, and the tenant's `products-auth-profile` names the
+identity platforms it runs behind, with the login chrome they leave, and the provider slugs its
+sign-in links use. A surface passes when it names only the product (no retired or rejected product
+name and no identity platform's brand or chrome), offers only supported sign-in providers, asks an
+end user for no developer credential, and keeps every hop, form and sign-in control on the one
+product origin, with sign-in opening inline.
 """
 
 import re
@@ -13,7 +16,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from urllib.parse import parse_qsl, urlsplit
 
 from products_page_reading import (
-    RETIRED_NAMES,
     Element,
     Smell,
     accessible_name,
@@ -27,21 +29,9 @@ from products_page_reading import (
     visible_elements,
     walk,
 )
+from products_tenant_context import TenantContext
 
-__all__ = ("IDP_BRANDS", "KNOWN_PROVIDERS", "auth_surface_smells")
-# Identity-provider platforms whose branding must never reach a consumer sign-in or trial page.
-# Assembled from parts, like the retired names, so a scan for a brand finds live copy only.
-IDP_BRANDS = tuple(
-    tuple("".join(parts).split()) for parts in (
-        ("Authen", "tik"), ("Key", "cloak"), ("Auth", "0"), ("Zit", "adel"), ("Fusion", "Auth"),
-        ("Log", "to"), ("Cas", "door"), ("Super", "Tokens"), ("Ory ", "Kratos"), ("Ory ", "Hydra"),
-        ("Cog", "nito"),
-    )
-)
-# Markup an identity-provider platform's own login page leaves behind after a reskin: its web
-# components (`<ak-flow-executor>`), its form ids (`kc-form-login`) and its login layout classes.
-IDP_TAG = re.compile(r"^ak-[a-z]")
-IDP_MARKER = re.compile(r"^(?:kc-|pf-c-login|pf-v\d-c-login|auth0-lock|zitadel-)")
+__all__ = ("auth_surface_smells",)
 # A sign-in offer: the phrase and the capitalised provider name that follows it.
 PROVIDER_OFFER = re.compile(
     r"\b(?i:(?:sign|log)[\s-]?(?:in|on|up)|continue|register|join|connect)[^\S\n]+(?i:with|using|via)"
@@ -49,12 +39,8 @@ PROVIDER_OFFER = re.compile(
 )
 # Ways in that are the product's own, not a third-party provider.
 OWN_METHODS = frozenset({"email", "e-mail", "password", "passkey", "magic", "code", "phone", "sms"})
-# Provider slugs recognised in a sign-in link's path, such as `/auth/github`.
-KNOWN_PROVIDERS = frozenset({
-    "google", "github", "gitlab", "bitbucket", "microsoft", "azure", "azuread", "apple", "chatgpt",
-    "openai", "discord", "slack", "facebook", "twitter", "linkedin", "okta", "twitch", "figma",
-    "notion", "atlassian", "huggingface", "sso", "saml", "oidc",
-})
+# A provider slug in a sign-in link's path, such as `/auth/<slug>`. Only slugs the tenant's auth
+# profile or the product's supported providers name count, so `/auth/callback` is no provider.
 PROVIDER_PATH = re.compile(r"/(?:oauth2?|auth|login|signin|sign-in|sso|connect|social)/([a-z][\w.-]*)", re.IGNORECASE)
 PROVIDER_QUERY = frozenset({"provider", "connection", "idp", "idp_hint", "kc_idp_hint", "strategy"})
 # Developer credentials an end user never pastes into the primary sign-in screen.
@@ -79,26 +65,28 @@ def _key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.casefold())
 
 
-def _brand_smells(document: Element, route: str) -> list[Smell]:
+def _brand_smells(document: Element, route: str, context: TenantContext) -> list[Smell]:
     copy = copy_of(document)
-    smells = [Smell("auth-rejected-name", route, f"says {p!r}") for p in phrase_hits(copy, RETIRED_NAMES)]
-    smells += [Smell("auth-idp-branding", route, f"says {p!r}") for p in phrase_hits(copy, IDP_BRANDS)]
+    brands = [tuple(p.name.split()) for p in context.identity_platforms]
+    chrome = [pattern for p in context.identity_platforms for pattern in p.chrome]
+    smells = [Smell("auth-rejected-name", route, f"says {p!r}") for p in phrase_hits(copy, context.retired_names)]
+    smells += [Smell("auth-idp-branding", route, f"says {p!r}") for p in phrase_hits(copy, brands)]
     sources = " \n ".join(
         e.attrs.get(a, "") for e in walk(document) for a in ("src", "srcset", "href", "action", "poster")
     )
     smells += [
         Smell("auth-idp-branding", route, f"loads {p!r} assets")
-        for p in phrase_hits(re.sub(r"[/_.=?&-]", " ", sources), IDP_BRANDS)
+        for p in phrase_hits(re.sub(r"[/_.=?&-]", " ", sources), brands)
     ]
     for element in walk(document):
-        marks = [element.tag] if IDP_TAG.match(element.tag) else []
-        marks += [m for m in (*sorted(element.classes), element.attrs.get("id", "")) if m and IDP_MARKER.match(m)]
+        names = (element.tag, *sorted(element.classes), element.attrs.get("id", ""))
+        marks = [m for m in names if m and any(c.match(m) for c in chrome)]
         if marks:
             smells.append(Smell("auth-idp-branding", route, f"draws identity-provider chrome {marks[0]!r}"))
     return smells
 
 
-def _offered_providers(document: Element) -> list[str]:
+def _offered_providers(document: Element, slugs: frozenset[str]) -> list[str]:
     """Every provider the surface offers: named in copy, on a control or in a provider link."""
     names = PROVIDER_OFFER.findall(copy_of(document))
     for element in walk(document):
@@ -106,14 +94,14 @@ def _offered_providers(document: Element) -> list[str]:
             continue
         names.append(element.attrs.get("data-provider", ""))
         target = urlsplit(element.attrs.get("href", "") or element.attrs.get("formaction", ""))
-        names += [s for s in PROVIDER_PATH.findall(target.path) if s.lower() in KNOWN_PROVIDERS]
+        names += [s for s in PROVIDER_PATH.findall(target.path) if s.lower() in slugs]
         names += [v for k, v in parse_qsl(target.query) if k.lower() in PROVIDER_QUERY]
     return [n for n in names if n and n.casefold() not in OWN_METHODS]
 
 
-def _provider_smells(document: Element, route: str, enabled: frozenset[str]) -> list[Smell]:
+def _provider_smells(document: Element, route: str, enabled: frozenset[str], slugs: frozenset[str]) -> list[Smell]:
     shown: dict[str, str] = {}
-    for name in _offered_providers(document):
+    for name in _offered_providers(document, slugs):
         shown.setdefault(_key(name), name)
     return [
         Smell("auth-unsupported-provider", route, f"offers sign-in with {name}, which is not enabled")
@@ -198,15 +186,17 @@ def _hop_smells(hops: Mapping[str, Sequence[str]], origin_host: str, allowed: fr
 
 
 def auth_surface_smells(
-    pages: Mapping[str, str], *, origin: str, enabled_providers: Iterable[str] = (),
-    hops: Mapping[str, Sequence[str]] | None = None, provider_hosts: Iterable[str] = (),
-    developer_routes: Iterable[str] = (), inline_sign_in: bool = True,
+    pages: Mapping[str, str], *, origin: str, context: TenantContext, product: str,
+    enabled_providers: Iterable[str] | None = None, hops: Mapping[str, Sequence[str]] | None = None,
+    provider_hosts: Iterable[str] = (), developer_routes: Iterable[str] = (), inline_sign_in: bool = True,
 ) -> tuple[Smell, ...]:
     """Every honesty smell across the captured auth surfaces of one product.
 
-    `pages` maps a route (a path, or an absolute URL as captured) to its markup. `enabled_providers`
-    names the third-party sign-in providers the product actually supports; any other offered
-    provider is refused. `hops` maps a route to the URLs observed after choosing sign-in, in
+    `pages` maps a route (a path, or an absolute URL as captured) to its markup. `context` is the
+    tenant's discovered context and `product` the id of the living product these surfaces serve.
+    The third-party sign-in providers the product supports are those its discovered record
+    enables, unless `enabled_providers` passes the measured live configuration instead; any other
+    offered provider is refused. `hops` maps a route to the URLs observed after choosing sign-in, in
     order, ending where the reader lands. `provider_hosts` are the authorization hosts of enabled
     providers, the only hosts a hop or form may visit off the origin. `developer_routes` are
     developer settings pages, exempt from the credential-field check. With `inline_sign_in`, a
@@ -216,7 +206,9 @@ def auth_surface_smells(
     origin_host = _host(origin)
     if not origin_host:
         raise ValueError("auth gate needs the product origin")
-    enabled = frozenset(_key(p) for p in enabled_providers)
+    supported = context.product(product).enabled_providers if enabled_providers is None else enabled_providers
+    enabled = frozenset(_key(p) for p in supported)
+    slugs = context.provider_slugs | enabled
     allowed = frozenset(h.lower() for h in provider_hosts)
     developer = frozenset(developer_routes)
     smells: list[Smell] = []
@@ -224,8 +216,8 @@ def auth_surface_smells(
         if _host(route) not in {"", origin_host}:
             smells.append(Smell("auth-off-origin", route, f"the surface is served from {_host(route)}"))
         document = read_page(markup)
-        smells += _brand_smells(document, route)
-        smells += _provider_smells(document, route, enabled)
+        smells += _brand_smells(document, route, context)
+        smells += _provider_smells(document, route, enabled, slugs)
         if route not in developer:
             smells += _credential_smells(document, route)
         smells += _origin_smells(document, route, origin_host, allowed, inline_sign_in)

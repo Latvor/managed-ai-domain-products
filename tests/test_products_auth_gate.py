@@ -1,10 +1,13 @@
 import unittest
+from dataclasses import replace
 
-from products_auth_gate import IDP_BRANDS, auth_surface_smells
-from products_page_reading import RETIRED_NAMES
+from oulipoly_tenant import IDENTITY_PLATFORMS, OULIPOLY, RETIRED_NAMES
+
+from products_auth_gate import auth_surface_smells
 
 ORIGIN = "https://latvor.oulipoly.ai"
-IDP = " ".join(IDP_BRANDS[0])
+IDP = next(iter(IDENTITY_PLATFORMS))
+TENANT = {"context": OULIPOLY, "product": "latvor"}
 MODAL = (
     '<dialog id="sign-in" aria-label="Sign in to Latvor"><form method="post" action="/session">'
     '<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username">'
@@ -26,8 +29,7 @@ def landing(main="<h1>One live map of every workspace</h1>", *, trigger=None, mo
 
 
 def found(pages, **options):
-    options.setdefault("enabled_providers", ("GitHub",))
-    return [(s.code, s.route) for s in auth_surface_smells(pages, origin=ORIGIN, **options)]
+    return [(s.code, s.route) for s in auth_surface_smells(pages, origin=ORIGIN, **{**TENANT, **options})]
 
 
 class HonestSurfaceTest(unittest.TestCase):
@@ -43,7 +45,7 @@ class HonestSurfaceTest(unittest.TestCase):
 
     def test_the_origin_is_required(self):
         with self.assertRaises(ValueError):
-            auth_surface_smells({}, origin="latvor")
+            auth_surface_smells({}, origin="latvor", **TENANT)
 
 
 class BrandingTest(unittest.TestCase):
@@ -69,6 +71,10 @@ class BrandingTest(unittest.TestCase):
             with self.subTest(chrome=chrome):
                 self.assertEqual(found({"/": landing(chrome)}), [("auth-idp-branding", "/")])
 
+    def test_identity_platforms_are_the_tenants_own(self):
+        bare = replace(OULIPOLY, identity_platforms=())
+        self.assertEqual(found({"/": landing(f"<p>Powered by {IDP}</p><ak-flow-executor></ak-flow-executor>")}, context=bare), [])
+
     def test_a_word_that_contains_a_brand_is_not_the_brand(self):
         self.assertEqual(found({"/": landing("<p>Logtos and keycloaks are not words we use.</p>")}), [])
 
@@ -90,8 +96,21 @@ class ProviderTest(unittest.TestCase):
         page = landing('<button>Sign in with Google</button><a href="/auth/github">GitHub</a>')
         self.assertEqual(found({"/": page}, enabled_providers=("google", "Git Hub")), [])
         self.assertEqual(found({"/": page}, enabled_providers=()), [("auth-unsupported-provider", "/")] * 2)
-        smells = auth_surface_smells({"/": page}, origin=ORIGIN, enabled_providers=("github",))
+        smells = auth_surface_smells({"/": page}, origin=ORIGIN, enabled_providers=("github",), **TENANT)
         self.assertEqual([s.detail for s in smells], ["offers sign-in with Google, which is not enabled"])
+
+    def test_supported_providers_are_the_ones_the_products_domain_records(self):
+        page = landing('<button>Sign in with Google</button>')
+        self.assertEqual(found({"/": page}), [("auth-unsupported-provider", "/")])
+        latvor = replace(OULIPOLY.product("latvor"), enabled_providers=("GitHub", "Google"))
+        widened = replace(OULIPOLY, products=tuple(latvor if p.product_id == "latvor" else p for p in OULIPOLY.products))
+        self.assertEqual(found({"/": page}, context=widened), [])
+
+    def test_a_provider_slug_counts_only_when_the_tenant_knows_it(self):
+        page = landing('<a href="/auth/acmeid">Continue</a>')
+        self.assertEqual(found({"/": page}), [])
+        known = replace(OULIPOLY, provider_slugs=OULIPOLY.provider_slugs | {"acmeid"})
+        self.assertEqual(found({"/": page}, context=known), [("auth-unsupported-provider", "/")])
 
     def test_own_methods_and_plain_phrases_are_not_providers(self):
         methods = '<button>Continue with email</button><button>Sign in with a passkey</button></form>'
@@ -142,7 +161,7 @@ class OriginTest(unittest.TestCase):
         bounce = {"/": ["/", "https://auth.oulipoly.ai/flow", f"{ORIGIN}/atlas/"]}
         self.assertEqual(found({}, hops=bounce), [("auth-off-origin", "/")])
         away = {"/": ["/", "https://github.com/login/oauth/authorize", "https://app.example.com/"]}
-        smells = auth_surface_smells({}, origin=ORIGIN, hops=away, provider_hosts=("github.com",))
+        smells = auth_surface_smells({}, origin=ORIGIN, hops=away, provider_hosts=("github.com",), **TENANT)
         self.assertEqual([s.detail for s in smells], [
             "bounces through app.example.com", "lands on app.example.com, not latvor.oulipoly.ai"
         ])
