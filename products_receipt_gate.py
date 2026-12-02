@@ -160,16 +160,16 @@ def _anonymity_smells(receipt: Mapping, route: str, customers: Iterable[str], ho
     smells = []
     for path, field, text in _strings(receipt):
         if field.lower() in IDENTIFYING_FIELDS:
-            smells.append(Smell("ru45-identifier-field", route, f"{path} names a {field.lower()}"))
-        smells += [Smell("ru45-customer-leak", route, f"{path} names customer {n!r}") for n, p in names if p.search(text)]
+            smells.append(Smell("receipt-identifier-field", route, f"{path} names a {field.lower()}"))
+        smells += [Smell("receipt-customer-leak", route, f"{path} names customer {n!r}") for n, p in names if p.search(text)]
         if slug := _SLUG.search(text):
-            smells.append(Smell("ru45-customer-leak", route, f"{path} carries the identifier {slug.group(0)!r}"))
+            smells.append(Smell("receipt-customer-leak", route, f"{path} carries the identifier {slug.group(0)!r}"))
         if any(p.search(line) for p in _CODE for line in text.splitlines()):
-            smells.append(Smell("ru45-code-leak", route, f"{path} carries source code or a source locator"))
+            smells.append(Smell("receipt-code-leak", route, f"{path} carries source code or a source locator"))
         if _EMAIL.search(text):
-            smells.append(Smell("ru45-contact-leak", route, f"{path} carries a contact address"))
+            smells.append(Smell("receipt-contact-leak", route, f"{path} carries a contact address"))
         smells += [
-            Smell("ru45-host-leak", route, f"{path} links {host}")
+            Smell("receipt-host-leak", route, f"{path} links {host}")
             for host in (h.lower() for h in _URL.findall(text)) if host not in hosts
         ]
     return smells

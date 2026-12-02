@@ -105,22 +105,22 @@ class ReceiptAnonymityTest(unittest.TestCase):
         for text in ("Measured for Northwind Freight.", "Ran on northwind-freight.", "Ran on NORTHWIND_FREIGHT."):
             with self.subTest(text=text):
                 smells = found(edited(scope=text), customers=["Northwind Freight"])
-                self.assertEqual(smells, [("ru45-customer-leak", "scope names customer 'Northwind Freight'")])
+                self.assertEqual(smells, [("receipt-customer-leak", "scope names customer 'Northwind Freight'")])
         self.assertEqual(found(edited(scope="Northwindy freight lanes."), customers=["Northwind"]), [])
 
     def test_tenant_identifiers_are_refused_without_a_supplied_list(self):
         for text in ("Window for tenant: acme.", "customer_id=8812", "Read from tenants/acme-co."):
             with self.subTest(text=text):
-                self.assertEqual(codes(edited(scope=text)), ["ru45-customer-leak"])
+                self.assertEqual(codes(edited(scope=text)), ["receipt-customer-leak"])
         self.assertEqual(found(edited(scope="Client-side builds and customer-facing pages, our own work.")), [])
 
     def test_identifying_fields_may_count_but_never_name(self):
         self.assertEqual(found(edited(repositories=31)), [])
         for value in (["payments-api"], "payments-api", {"payments-api": 12}):
             with self.subTest(value=value):
-                self.assertEqual(codes(edited(repositories=value)), ["ru45-identifier-field"])
+                self.assertEqual(codes(edited(repositories=value)), ["receipt-identifier-field"])
         nested = edited(throughput__tenant="acme")
-        self.assertIn("ru45-identifier-field", codes(nested))
+        self.assertIn("receipt-identifier-field", codes(nested))
 
     def test_source_code_and_source_locators_are_refused(self):
         for text in (
@@ -128,14 +128,14 @@ class ReceiptAnonymityTest(unittest.TestCase):
             "Counted by src/metrics/flow.py.", "See Home.tsx:157.",
         ):
             with self.subTest(text=text):
-                self.assertEqual(codes(edited(method=[text])), ["ru45-code-leak"])
+                self.assertEqual(codes(edited(method=[text])), ["receipt-code-leak"])
         prose = "Builds ran on Node.js and Python 3.15; rates are per fixed hour."
         self.assertEqual(found(edited(method=[prose])), [])
 
     def test_contacts_and_off_origin_links_are_refused(self):
-        self.assertEqual(codes(edited(method=["Ask ops@example.com."])), ["ru45-contact-leak"])
+        self.assertEqual(codes(edited(method=["Ask ops@example.com."])), ["receipt-contact-leak"])
         linked = edited(method=[f"Method at https://{ORIGIN}/code/receipts/ and https://ci.example.net/run/9."])
-        self.assertEqual(found(linked, allowed_hosts=[ORIGIN]), [("ru45-host-leak", "method[0] links ci.example.net")])
+        self.assertEqual(found(linked, allowed_hosts=[ORIGIN]), [("receipt-host-leak", "method[0] links ci.example.net")])
 
 
 if __name__ == "__main__":
