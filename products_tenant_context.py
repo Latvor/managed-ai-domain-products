@@ -22,11 +22,15 @@ A record published inside a coordination `cw-decision` is read from its
 `provenance.domain_record`, as Products evidence records are. Discovery reads only the records it
 is given and checks they agree: a living product cites evidence and names a living mark, and no
 fact is stated twice. Nothing here fetches, opens a store or starts a process.
+Use Managed AI Information 0.5.2 or newer with this module.
 """
 
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+
+from managed_ai_information.core import context_errors
+from managed_ai_information.core.wire_values import mapping_text
 
 LIVING_PRODUCT = "products-living-product"
 BRAND_MARK = "products-brand-mark"
@@ -49,15 +53,10 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 Phrase = tuple[str, ...]
 
 
-class TenantContextError(ValueError):
+class TenantContextError(context_errors.TenantContextError):
     """The discovered records cannot form one coherent context; `reason` names the typed cause."""
 
-    def __init__(self, reason: str, subject: str):
-        if reason not in REASONS:
-            raise ValueError(f"unknown tenant context reason: {reason}")
-        self.reason = reason
-        self.subject = subject
-        super().__init__(f"{reason}: {subject}")
+    _allowed_reasons = REASONS
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,12 +186,7 @@ def _fail(subject: str, problem: str) -> TenantContextError:
 
 
 def _text(content: Mapping, key: str, subject: str, *, optional: bool = False) -> str | None:
-    value = content.get(key)
-    if value is None and optional:
-        return None
-    if not isinstance(value, str) or not value.strip():
-        raise _fail(subject, f"{key} must be non-empty text")
-    return value.strip()
+    return mapping_text(content, key, optional=optional, invalid=lambda problem: _fail(subject, problem))
 
 
 def _texts(content: Mapping, key: str, subject: str) -> tuple[str, ...]:
