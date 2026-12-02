@@ -1,18 +1,19 @@
-"""Visual-first canvas chrome gate for the Latvor canvas and its Products extension.
+"""Visual-first canvas chrome gate for a tenant's canvas and its Products extension.
 
-Reads two captures of the rendered canvas, one connected and one offline, in the markup of the
-presentation domain's `LatvorCanvas` (`.lvc`, `.lvc-layer`, `.lvc-intent-float`, `.lvc-zoom`,
-`.lvc-connectivity`), plus the registered `DomainCanvasExtension` documents. The canvas passes
-when the intent bar floats with no words of its own, connectivity says nothing while it works and
-turns the stage greyscale with a retry timer when it does not, explanations wait behind a `?`
-control and object hover cards, and the chrome carries no retired or duplicated words.
+Reads two captures of the rendered canvas, one connected and one offline, plus the registered
+`DomainCanvasExtension` documents. The canvas markup is the tenant's own: its
+`products-canvas-markup` record (`products_tenant_context`) names the classes of the canvas root,
+stage, map layer, intent float, zoom group, connectivity indicator and header, and the route that
+serves the canvas. The canvas passes when the intent bar floats with no words of its own,
+connectivity says nothing while it works and turns the stage greyscale with a retry timer when it
+does not, explanations wait behind a `?` control and object hover cards, and the chrome carries no
+duplicated words and none of the tenant's retired chrome copy or retired terms.
 """
 
 import re
 from collections.abc import Mapping, Sequence
 
 from products_page_reading import (
-    LB5_TERMS,
     Element,
     Smell,
     accessible_name,
@@ -28,23 +29,13 @@ from products_page_reading import (
     with_class,
     within,
 )
+from products_tenant_context import CanvasMarkup, TenantContext
 
 DOMAIN_CANVAS_EXTENSION_PROFILE = "domain-canvas-extension/1"
-
-# Chrome copy the canvas has retired, kept as separate words like the presentation domain's list.
-RETIRED_CHROME = (
-    ("draft", "it"), ("preview", "draft"), ("say", "what", "you", "want"),
-    ("read", "as", "a", "list"), ("shared", "workspace"), ("live", "connection"),
-    ("up", "to", "date"), ("sample", "work"), ("how", "was", "this", "made"),
-    ("how", "this", "was", "made"), ("intent", "history"),
-    ("new", "work", "appears", "on", "the", "map"), ("checkpoint", "recovery"),
-)
 # Words about a connection that works; the chrome says none of them while connected. Single
 # words are read in the header only, where they can only be about the connection.
 ONLINE_NOISE = (("live", "connection"), ("up", "to", "date"), ("in", "sync"), ("all", "caught", "up"))
 HEADER_NOISE = (("connected",), ("online",), ("synced",), ("live",))
-# A band below the full stage: the composer's own containers up to these never count as docked.
-STAGE_CLASSES = frozenset({"lvc", "lvc-stage", "lvc-intent-float"})
 DOCKED_CLASS = re.compile(
     r"(?:^|[-_])(?:composer|intent|input|prompt)[-_](?:pane|half|dock|docked|panel|band|drawer|bar-bottom)"
     r"(?:$|[-_])|(?:^|[-_])(?:bottom[-_]half|split[-_]bottom|bottom[-_]pane)(?:$|[-_])"
@@ -66,15 +57,15 @@ def _first(document: Element, name: str) -> Element | None:
     return found[0] if found else None
 
 
-def _chrome_skip(document: Element) -> list[Element]:
-    """Map and list content sits in `.lvc-layer`; everything else in the capture is chrome."""
-    return with_class(document, "lvc-layer")
+def _chrome_skip(document: Element, markup: CanvasMarkup) -> list[Element]:
+    """Map and list content sits in the map layer; everything else in the capture is chrome."""
+    return with_class(document, markup.layer)
 
 
-def _composers(document: Element) -> list[Element]:
+def _composers(document: Element, markup: CanvasMarkup) -> list[Element]:
     """Drawn text-entry fields in the chrome; fields inside map content are the content's own."""
     return [
-        e for e in visible_elements(document, _chrome_skip(document)) if (
+        e for e in visible_elements(document, _chrome_skip(document, markup)) if (
             e.tag == "textarea" or e.role == "textbox"
             or ("contenteditable" in e.attrs and e.attrs["contenteditable"].lower() in {"", "true"})
         )
@@ -88,24 +79,26 @@ def _docked(element: Element) -> bool:
     return any(MAX_DOCKED_SHARE < float(s) < 100 for s in sizes)
 
 
-def _band(composer: Element) -> list[Element]:
-    """The composer and its containers below the stage, floating bar or page body."""
+def _band(composer: Element, markup: CanvasMarkup) -> list[Element]:
+    """The composer and its containers below the stage, floating bar or page body; the stage's
+    own containers never count as a docked band."""
+    stage = {markup.root, markup.stage, markup.intent_float}
     chain = [composer]
     node = composer.parent
-    while node is not None and node.tag not in {"#document", "html", "body"} and not node.classes & STAGE_CLASSES:
+    while node is not None and node.tag not in {"#document", "html", "body"} and not node.classes & stage:
         chain.append(node)
         node = node.parent
     return chain
 
 
-def _intent_smells(document: Element, route: str) -> list[Smell]:
-    floats = with_class(document, "lvc-intent-float")
-    composers = _composers(document)
+def _intent_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+    floats = with_class(document, markup.intent_float)
+    composers = _composers(document, markup)
     smells = []
     for composer in composers:
         if not any(within(composer, f) for f in floats):
             smells.append(Smell("static-composer-half", route, "the intent field sits outside the floating bar"))
-        docked = [e for e in _band(composer) if _docked(e)]
+        docked = [e for e in _band(composer, markup) if _docked(e)]
         if docked:
             smells.append(Smell("static-composer-half", route, f"the intent field is docked in a <{docked[0].tag}> band"))
     if not any(within(c, f) for c in composers for f in floats):
@@ -119,12 +112,12 @@ def _intent_smells(document: Element, route: str) -> list[Smell]:
     return smells
 
 
-def _guide_smells(document: Element, route: str) -> list[Smell]:
+def _guide_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
     triggers = [e for e in walk(document) if is_control(e) and text_of(e, drawn_only=False) == "?"]
     expanded = any(t.attrs.get("aria-expanded") == "true" for t in triggers)
     smells = [] if triggers else [Smell("guide-trigger-missing", route, "no ? control opens the guide")]
     walls = [
-        e for e in visible_elements(document, _chrome_skip(document))
+        e for e in visible_elements(document, _chrome_skip(document, markup))
         if e.tag != "legend" and not is_control(e) and any(LEGEND_CLASS.search(c) for c in e.classes)
         and re.search(r"[^\W\d_]", text_of(e)) and not any(within(t, e) for t in triggers)
     ]
@@ -133,9 +126,9 @@ def _guide_smells(document: Element, route: str) -> list[Smell]:
     return smells
 
 
-def _zoom_smells(document: Element, route: str) -> list[Smell]:
+def _zoom_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
     smells = []
-    groups = with_class(document, "lvc-zoom")
+    groups = with_class(document, markup.zoom)
     for control in (e for e in walk(document) if is_control(e)):
         glyph = text_of(control, drawn_only=False)
         if glyph not in ZOOM_GLYPHS and not ZOOM_NAME.search(accessible_name(control, document)):
@@ -148,8 +141,8 @@ def _zoom_smells(document: Element, route: str) -> list[Smell]:
     return smells
 
 
-def _chrome_label_smells(document: Element, route: str) -> list[Smell]:
-    skip = _chrome_skip(document)
+def _chrome_label_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+    skip = _chrome_skip(document, markup)
     names: dict[str, int] = {}
     for control in visible_elements(document, skip):
         if is_control(control) and control.tag not in {"textarea", "input"}:
@@ -173,31 +166,31 @@ def _choices(element: Element) -> list[Element] | None:
     return [e for e in walk(element) if e.role == item_role or (item_role == "radio" and e.attrs.get("type") == "radio")]
 
 
-def _online_smells(document: Element, route: str) -> list[Smell]:
+def _online_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
     smells = []
-    canvas = _first(document, "lvc")
+    canvas = _first(document, markup.root)
     if canvas is None:
-        return [Smell("canvas-root-missing", route, "the connected capture has no Latvor canvas")]
+        return [Smell("canvas-root-missing", route, f"the connected capture has no .{markup.root} canvas")]
     if canvas.attrs.get("data-offline") == "true":
         smells.append(Smell("online-greyscale", route, "the canvas is greyscale while connected"))
-    indicator = [e for e in with_class(document, "lvc-connectivity") if drawn(e)]
+    indicator = [e for e in with_class(document, markup.connectivity) if drawn(e)]
     if indicator:
         smells.append(Smell("online-connection-noise", route, f"connected canvas shows {text_of(indicator[0]) or 'an indicator'}"))
-    noise = phrase_hits(copy_of(document, _chrome_skip(document)), ONLINE_NOISE)
-    noise += [p for h in with_class(document, "lvc-header") for p in phrase_hits(copy_of(h), HEADER_NOISE)]
+    noise = phrase_hits(copy_of(document, _chrome_skip(document, markup)), ONLINE_NOISE)
+    noise += [p for h in with_class(document, markup.header) for p in phrase_hits(copy_of(h), HEADER_NOISE)]
     for phrase in noise:
         smells.append(Smell("online-connection-noise", route, f"connected chrome says {phrase!r}"))
     return smells
 
 
-def _offline_smells(document: Element, route: str) -> list[Smell]:
-    canvas = _first(document, "lvc")
+def _offline_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+    canvas = _first(document, markup.root)
     if canvas is None:
-        return [Smell("canvas-root-missing", route, "the offline capture has no Latvor canvas")]
+        return [Smell("canvas-root-missing", route, f"the offline capture has no .{markup.root} canvas")]
     smells = []
     if canvas.attrs.get("data-offline") != "true":
         smells.append(Smell("offline-not-greyscale", route, "the offline canvas keeps its colour"))
-    indicator = next((e for e in with_class(document, "lvc-connectivity") if drawn(e)), None)
+    indicator = next((e for e in with_class(document, markup.connectivity) if drawn(e)), None)
     if indicator is None:
         return [*smells, Smell("offline-indicator-missing", route, "nothing says the canvas is offline")]
     if not TIMER.search(text_of(indicator)):
@@ -217,7 +210,11 @@ def _strings(value: object) -> list[str]:
     return []
 
 
-def extension_smells(extensions: Sequence[Mapping], domain: str, route: str) -> list[Smell]:
+def _retired_copy(context: TenantContext) -> tuple[tuple[str, ...], ...]:
+    return context.retired_chrome + context.retired_terms
+
+
+def extension_smells(extensions: Sequence[Mapping], domain: str, route: str, context: TenantContext) -> list[Smell]:
     """Registration smells for one domain's `DomainCanvasExtension` among the registered ones."""
     mine = [e for e in extensions if isinstance(e, Mapping) and e.get("domain") == domain]
     if not mine:
@@ -236,30 +233,34 @@ def extension_smells(extensions: Sequence[Mapping], domain: str, route: str) -> 
                 smells.append(Smell("extension-kind-namespace", route, f"{name!r} is outside {domain}."))
             if not isinstance(kind, Mapping) or not kind.get("hoverFields"):
                 smells.append(Smell("extension-hover-missing", route, f"{name!r} explains nothing on hover"))
-        for phrase in phrase_hits(" \n ".join(_strings(extension)), RETIRED_CHROME + LB5_TERMS):
+        for phrase in phrase_hits(" \n ".join(_strings(extension)), _retired_copy(context)):
             smells.append(Smell("extension-retired-copy", route, f"{domain} extension says {phrase!r}"))
     return smells
 
 
 def canvas_chrome_smells(
     online: str, offline: str, extensions: Sequence[Mapping], *,
-    domain: str = "products", route: str = "/atlas/",
+    context: TenantContext, domain: str = "products", route: str | None = None,
 ) -> tuple[Smell, ...]:
     """Every chrome smell in a connected and an offline capture of the canvas.
 
     `extensions` holds the registered `DomainCanvasExtension` documents; `domain` names the one
-    this gate requires. Returns an empty tuple when the canvas passes every check.
+    this gate requires. `context` is the tenant's discovered context; its canvas markup names the
+    classes read and, unless `route` is given, the route smells are reported under. Returns an
+    empty tuple when the canvas passes every check.
     """
+    markup = context.require_canvas()
+    route = markup.route if route is None else route
     connected, disconnected = read_page(online), read_page(offline)
     smells = [
-        *_online_smells(connected, route), *_offline_smells(disconnected, route),
-        *extension_smells(extensions, domain, route),
+        *_online_smells(connected, route, markup), *_offline_smells(disconnected, route, markup),
+        *extension_smells(extensions, domain, route, context),
     ]
     for document in (connected, disconnected):
-        smells += _intent_smells(document, route)
-        smells += _guide_smells(document, route)
-        smells += _zoom_smells(document, route)
-        smells += _chrome_label_smells(document, route)
-        for phrase in phrase_hits(copy_of(document), RETIRED_CHROME + LB5_TERMS):
+        smells += _intent_smells(document, route, markup)
+        smells += _guide_smells(document, route, markup)
+        smells += _zoom_smells(document, route, markup)
+        smells += _chrome_label_smells(document, route, markup)
+        for phrase in phrase_hits(copy_of(document), _retired_copy(context)):
             smells.append(Smell("retired-chrome-copy", route, f"the canvas says {phrase!r}"))
     return ordered(smells)

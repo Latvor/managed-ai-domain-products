@@ -1,11 +1,15 @@
 import copy
 import unittest
+from dataclasses import replace
+
+from oulipoly_tenant import OULIPOLY
 
 from products_canvas_gate import (
     DOMAIN_CANVAS_EXTENSION_PROFILE,
     canvas_chrome_smells,
     extension_smells,
 )
+from products_tenant_context import CanvasMarkup, TenantContextError
 
 
 def say(*words):
@@ -72,11 +76,12 @@ EXTENSION = {
 OTHERS = [dict(EXTENSION, domain="code", objectKinds=[{"kind": "code.file", "title": "File", "glyph": "F", "hoverFields": ["owner"]}])]
 
 
-def smells(online=None, offline=None, extensions=None):
+def smells(online=None, offline=None, extensions=None, context=OULIPOLY):
     return canvas_chrome_smells(
         canvas() if online is None else online,
         canvas(offline=True) if offline is None else offline,
         [*OTHERS, EXTENSION] if extensions is None else extensions,
+        context=context,
     )
 
 
@@ -208,10 +213,34 @@ class DomainCanvasExtensionTest(unittest.TestCase):
         for code, change in cases.items():
             with self.subTest(code=code):
                 extension = {**copy.deepcopy(EXTENSION), **change}
-                self.assertEqual(codes(extension_smells([extension], "products", "/atlas/")), [code])
+                self.assertEqual(codes(extension_smells([extension], "products", "/atlas/", OULIPOLY)), [code])
 
     def test_other_domains_are_judged_by_their_own_name(self):
-        self.assertEqual(extension_smells(OTHERS, "code", "/atlas/"), [])
+        self.assertEqual(extension_smells(OTHERS, "code", "/atlas/", OULIPOLY), [])
+
+
+class TenantMarkupTest(unittest.TestCase):
+    def test_the_canvas_markup_and_route_are_the_tenants_own(self):
+        renamed = CanvasMarkup(
+            route="/board/", root="kb", stage="kb-stage", layer="kb-layer", island="kb-island",
+            intent_float="kb-ask", zoom="kb-zoom", connectivity="kb-net", header="kb-head",
+        )
+        tenant = replace(OULIPOLY, canvas=renamed, retired_chrome=(), retired_terms=())
+        classes = {"lvc-intent-float": "kb-ask", "lvc-connectivity": "kb-net", "lvc-header": "kb-head"}
+
+        def rename(markup):
+            for old, new in (*classes.items(), ("lvc-", "kb-"), ('class="lvc"', 'class="kb"')):
+                markup = markup.replace(old, new)
+            return markup
+
+        self.assertEqual(smells(rename(canvas()), rename(canvas(offline=True)), context=tenant), ())
+        found = smells(context=tenant)
+        self.assertIn(("canvas-root-missing", "/board/"), [(s.code, s.route) for s in found])
+
+    def test_a_tenant_without_canvas_markup_is_refused(self):
+        with self.assertRaises(TenantContextError) as caught:
+            smells(context=replace(OULIPOLY, canvas=None))
+        self.assertEqual(caught.exception.reason, "missing-canvas-markup")
 
 
 class DeterminismTest(unittest.TestCase):
