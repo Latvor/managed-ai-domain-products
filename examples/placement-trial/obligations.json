@@ -1,0 +1,208 @@
+{
+  "format": "products-placement-trial-obligations/1",
+  "purpose": "Typed fixture, measurement, adjudication and qualification obligations for the frozen three-arm placement trial.",
+  "units": [
+    {
+      "id": "01",
+      "kind": "design-interface",
+      "title": "Frozen fixture and placement arms",
+      "covers": ["implementation_contract/0"],
+      "content": {
+        "release": {
+          "receipt_id": "ws-agy-r32-opus55-cloud-unified-latvor-url-modal-sso-and-workshop-result",
+          "released_at": "2026-12-02T02:20:00Z",
+          "source_commit": "bf22c29cb1730d803dde26ac34579caa181b8b6e",
+          "specimen_html_sha256": "53fc60069a4fd9bf112c5d086721be7a404dc1df74859a2431bb63e6c7cb873c"
+        },
+        "build": {"environment": "local", "ref": "main", "same_base": true},
+        "arms": {
+          "A": {"placement": "workshop-stage", "action": "scroll-and-select-held", "target": "#ws-stage"},
+          "B": {
+            "placement": "study-shortcut",
+            "action": "follow-shortcut",
+            "control": "#study-shortcut",
+            "target": ".ws-answer-held",
+            "artifact_modes": ["verify-measured-variant", "reconstruct-and-label"]
+          },
+          "C": {"placement": "secondary-action-slot", "action": "replace-with-card", "answer_visible_at_rest": true}
+        },
+        "held_fixed": ["answer_bytes", "semantic_crop_ids", "fixture_digest", "fonts", "network_cache_policy"],
+        "verify": ["artifact_digest_per_arm", "placement_only_differences"],
+        "edition_mismatch": "invalidate-timing-block"
+      }
+    },
+    {
+      "id": "02",
+      "kind": "design-interface",
+      "title": "Paired timing capture and painted visibility",
+      "covers": ["implementation_contract/1"],
+      "depends_on": ["01"],
+      "content": {
+        "viewports_css_px": {"desktop": [1365, 768], "phone": [390, 844]},
+        "matching": {
+          "arm_order": "randomized-counterbalanced-within-block",
+          "min_complete_blocks_per_width": 7,
+          "min_arm_runs": 42,
+          "same_within_block": ["device", "seed", "fonts", "input_mode", "network_cache_bucket"]
+        },
+        "first_visible": {
+          "clock_start": "navigation.start",
+          "min_visible_fraction": 0.5,
+          "require_current_painted_crop": true,
+          "scroll_unit": "css-px",
+          "scroll_cutoff": "first-visible"
+        },
+        "reveal": {
+          "measure_interaction_duration": true,
+          "inp_source": "event-timing-where-supported",
+          "missing_inp": null,
+          "C_at_rest": {"presses": 0, "inp": null}
+        },
+        "fields": ["cache", "frame_id", "epoch_id", "initially_visible"],
+        "statistics": ["median", "p90", "warm-cache-phone-p75"]
+      }
+    },
+    {
+      "id": "03",
+      "kind": "design-interface",
+      "title": "Blinded reader scoring and retained evidence",
+      "covers": ["implementation_contract/2"],
+      "depends_on": ["01"],
+      "content": {
+        "assignment": {
+          "design": "between-subjects",
+          "min_fresh_readers_per_arm_width": 20,
+          "min_distinct_readers": 120,
+          "blinded": ["condition_labels", "scorers"]
+        },
+        "scoring": {
+          "key_count": 1,
+          "key_custody": "independently-sealed",
+          "facts": ["cloud-work-merged", "infra-release-dependency", "release-must-ship-for-go-live"],
+          "response_modes": ["free-text", "spoken"],
+          "outcomes": ["per-item-correct", "all-three-correct"],
+          "independent_unit": "reader"
+        },
+        "task_time": {
+          "start": "first-paint",
+          "end": "correct-answer",
+          "cap": "predeclared-deadline",
+          "timeouts_and_errors": "retain-and-censor"
+        },
+        "reach": {"events": ["account-entry", "trial-entry"], "denominator": "eligible-readers", "equal_opportunity": true},
+        "retain_with_digests": ["anonymized_reader_ids", "assignments", "acts", "raw_timing", "item_scores", "exclusions"]
+      }
+    },
+    {
+      "id": "04",
+      "kind": "design-decision-rule",
+      "title": "Width-aware selection and guardrails",
+      "covers": ["implementation_contract/3"],
+      "depends_on": ["02", "03"],
+      "content": {
+        "reference_arm": "A",
+        "comparison_scope": "per-width",
+        "reader_intervals": {"method": "Wilson", "confidence": 0.95, "measures": ["success", "reach"]},
+        "noninferiority": {
+          "candidates": ["B", "C"],
+          "method": "Newcombe-Wilson-independent-proportions",
+          "predeclare": true,
+          "difference": "candidate-accuracy-minus-reference-accuracy",
+          "min_lower_bound": -0.05
+        },
+        "global_veto": {"width": "phone", "measure": "median-task-time", "reject_when": "candidate-exceeds-reference"},
+        "reach_veto": {
+          "candidate": "C",
+          "measure": "account-entry-reach",
+          "min_reference_ratio": 0.9,
+          "reject_when": "strictly-below-minimum",
+          "zero_reference": "unresolved"
+        },
+        "winner_preconditions": ["complete-pairings", "complete-receipts", "minimum-cohorts"],
+        "rank_eligible_by": ["ascending-phone-median-task-time", "ascending-desktop-median-task-time"],
+        "equal_rank": "tie",
+        "insufficient_proof": "inconclusive",
+        "report": ["arm-by-width-evidence", "every-failed-rule-and-cut", "global-phone-veto"],
+        "outcomes": {"kind": "cw-decision", "publish_after": "trial"}
+      }
+    },
+    {
+      "id": "05",
+      "kind": "acceptance-case",
+      "title": "Timing and reader sample floors",
+      "covers": ["required_input_acceptance/0"],
+      "depends_on": ["02", "03"],
+      "content": {
+        "assertions": [
+          {"unit": "02", "field": "matching/min_complete_blocks_per_width", "operator": "observed-at-least-required"},
+          {"unit": "03", "field": "assignment/min_fresh_readers_per_arm_width", "operator": "observed-at-least-required"}
+        ]
+      }
+    },
+    {
+      "id": "06",
+      "kind": "acceptance-case",
+      "title": "Mechanical adjudication and rejection evidence",
+      "covers": ["required_input_acceptance/1"],
+      "depends_on": ["04"],
+      "content": {
+        "method": "mechanical",
+        "assertions": [
+          {"unit": "04", "field": "report", "operator": "every-rejected-arm-records-failing-measure"}
+        ]
+      }
+    },
+    {
+      "id": "07",
+      "kind": "acceptance-case",
+      "title": "Complete independent qualification cut",
+      "covers": ["qualification/0"],
+      "depends_on": ["02", "03", "05"],
+      "content": {
+        "required_arm_width_cells": 6,
+        "assertions": [
+          {"unit": "05", "field": "assertions", "operator": "all-pass"},
+          {"unit": "02", "field": "first_visible", "operator": "receipt-bound"},
+          {"unit": "03", "field": "retain_with_digests", "operator": "all-retained"}
+        ],
+        "ineligible_sample_substitutes": ["seven-prior-runs", "model-readers", "pooling-widths"]
+      }
+    },
+    {
+      "id": "08",
+      "kind": "acceptance-case",
+      "title": "Fixed adjudicator boundary cases",
+      "covers": ["qualification/1"],
+      "depends_on": ["02", "04", "06"],
+      "content": {
+        "fixtures": "fixed-numeric-inputs",
+        "cases": [
+          {"boundary": "noninferiority-lower-bound", "value": -0.05, "expect": "margin-passes"},
+          {"boundary": "positive-phone-slowdown", "expect": "reject-candidate"},
+          {"boundary": "relative-reach-loss", "value": 0.10, "expect": "reach-guardrail-passes"},
+          {"boundary": "relative-reach-loss", "value_gt": 0.10, "expect": "reject-C"},
+          {"boundary": "reference-reach", "value": 0, "expect": "unresolved"},
+          {"boundary": "C-reveal-presses", "value": 0, "expect": "null-reveal-inp"},
+          {"boundary": "missing-arm-width-cell", "expect": "no-winner"},
+          {"boundary": "equal-phone-and-desktop-ranking", "expect": "tie"}
+        ],
+        "show_all_failures_after_veto": true
+      }
+    },
+    {
+      "id": "09",
+      "kind": "acceptance-case",
+      "title": "Sealed prediction and observed decisions",
+      "covers": ["qualification/2"],
+      "depends_on": ["04", "07", "08"],
+      "content": {
+        "prediction": "P4",
+        "prediction_source": "sealed-prediction",
+        "prediction_expectations": ["C-zero-phone-scroll", "C-warm-phone-p75-at-most-1.2-s", "C-noninferior-comprehension", "B-phone-risk"],
+        "observations_separate_from_prediction": true,
+        "arm_decisions": {"kind": "cw-decision", "evidence": ["timing", "human-readers"]},
+        "selection_decision": {"kind": "cw-decision", "publish_after": "mechanical-rule-run"}
+      }
+    }
+  ]
+}
