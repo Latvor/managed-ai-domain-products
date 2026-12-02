@@ -1,0 +1,185 @@
+{
+  "format": "goal-handoff-trial/1",
+  "trial_id": "example-goal-handoff",
+  "route": "/",
+  "named_result": "Launch checklist",
+  "example": "Draft a launch checklist for a small team",
+  "routes": {
+    "type-goal": "goal",
+    "use-example": "example"
+  },
+  "sessions": [
+    {
+      "participant": "p01",
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "route": "type-goal",
+      "input": "keyboard",
+      "activations": [
+        {
+          "target": "goal",
+          "ms": 900
+        }
+      ],
+      "handoff_goal": "Plan our product launch",
+      "result": "Launch checklist",
+      "ms": 21400
+    },
+    {
+      "participant": "p02",
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "route": "type-goal",
+      "input": "keyboard",
+      "activations": [
+        {
+          "target": "goal",
+          "ms": 900
+        }
+      ],
+      "handoff_goal": "Plan our product launch",
+      "result": "Launch checklist",
+      "ms": 19800
+    },
+    {
+      "participant": "p03",
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "route": "use-example",
+      "input": "keyboard",
+      "activations": [
+        {
+          "target": "example",
+          "ms": 900
+        },
+        {
+          "target": "goal",
+          "ms": 1800
+        }
+      ],
+      "handoff_goal": "Draft a launch checklist for a small team",
+      "result": "Launch checklist",
+      "ms": 9300
+    },
+    {
+      "participant": "p04",
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "route": "use-example",
+      "input": "pointer",
+      "activations": [
+        {
+          "target": "example",
+          "ms": 900
+        },
+        {
+          "target": "goal",
+          "ms": 1800
+        }
+      ],
+      "handoff_goal": "Draft a launch checklist for a small team",
+      "result": "Launch checklist",
+      "ms": 8700
+    },
+    {
+      "participant": "p05",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "route": "type-goal",
+      "input": "pointer",
+      "activations": [
+        {
+          "target": "illustration",
+          "ms": 900
+        },
+        {
+          "target": "goal",
+          "ms": 1800
+        }
+      ],
+      "handoff_goal": "Plan our product launch",
+      "result": "Launch checklist",
+      "ms": 31200
+    },
+    {
+      "participant": "p06",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "route": "type-goal",
+      "input": "keyboard",
+      "activations": [
+        {
+          "target": "goal",
+          "ms": 900
+        }
+      ],
+      "handoff_goal": "Plan our product launch",
+      "result": "Launch checklist",
+      "ms": 27600
+    },
+    {
+      "participant": "p07",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "route": "use-example",
+      "input": "pointer",
+      "activations": [
+        {
+          "target": "example",
+          "ms": 900
+        },
+        {
+          "target": "goal",
+          "ms": 1800
+        }
+      ],
+      "handoff_goal": "Draft a launch checklist for a small team",
+      "result": "Launch checklist",
+      "ms": 11800
+    },
+    {
+      "participant": "p08",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "route": "use-example",
+      "input": "keyboard",
+      "activations": [
+        {
+          "target": "example",
+          "ms": 900
+        },
+        {
+          "target": "goal",
+          "ms": 1800
+        }
+      ],
+      "handoff_goal": "Draft a launch checklist for a small team",
+      "result": "Launch checklist",
+      "ms": 12900
+    }
+  ]
+}

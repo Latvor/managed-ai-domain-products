@@ -284,3 +284,45 @@ and, where the judgement depends on the tenant, the discovered `context`.
   a tour step and an intent question issued at overlapping times, focus stays in the intent field
   and the canvas lights a strict subset of islands, one in view, that differs from before. A page
   that falls back to a text-only form or loses its islands fails closed.
+
+## Validate landing competence
+
+Three tenant-agnostic validators check what a landing page asks a buyer to believe and do. Each
+reads the documents and markup it is given, returns `Smell(code, route, detail)` records in a
+stable order and scores trial records deterministically. Generic fixtures live in
+[`examples/landing-competence`](examples/landing-competence/).
+
+- `claim_wording_smells(register)` from `products_claim_gate` reads a `conversion-register/1`.
+  Each claim is a `peak`, a `projection` or a `check`. A peak is observed in a timed `window`,
+  cites pinned `sources` and is worded as a peak, never as what the work typically or steadily
+  does. A projection is computed from observed claims in its `basis`, carries no timing of its own
+  and is worded as an estimate, never with the verbs of an observation. A check names what was
+  `checked`, its `sample` and how many `passed`, prints its sample and is never worded as a
+  guarantee. Every claim prints its number, states its `scope` and the workloads it `covers`, and
+  does not promise the reader's own result.
+- `comprehension_report(trial, registers)` scores a `claim-comprehension-trial/1` of two register
+  versions pinned by SHA-256 that share source pins and claim substance, so only the wording
+  differs. Blinded readers see one version and answer, per claim, whether the number was observed,
+  what was timed (a projection's basis span) and whether their own `workload` is covered. The
+  report gives each question's accuracy and median time per version and the version that leads it.
+- `first_result_smells(exercise, context=None)` from `products_first_result` reads a
+  `first-result-exercise/1`: one `input` the buyer controls with its `sample` value, the
+  `starting_conditions`, the `action` steps, the `expected_output` split into fields that vary with
+  the input and invariant fields, a `changed_input_check` whose recorded output moves exactly the
+  declared varying fields, and a `sample_label`. A portable exercise points at no local machine,
+  private address or local file and, with a context, carries none of the tenant's internal ids or
+  vocabulary. `first_result_report(exercise_bytes, trial)` scores a `first-result-trial/1` of new
+  readers using inputs of their own: whether each reproduced the exercise and named exactly the
+  fields where their result differs from the sample.
+- `goal_affordance_smells(markup, route="/", context=None, live_routes=None,
+  live_capabilities=None)` from `products_goal_affordance` checks that the apex goal input is real.
+  The one goal field (`data-goal`, or the tenant canvas intent float) is named beyond its
+  placeholder, takes keyboard focus, is enabled, submits from a form and names a live handoff
+  target. A preserved example (`data-example`) is a control that shows the goal it hands off,
+  names the field it fills and needs a live `data-capability`. A picture of a goal input is
+  labelled, holds no control or focus stop and shows no caret, placeholder or typing cue. No other
+  element carries a placeholder or is styled as an input that invites typing.
+  `goal_handoff_report(trial, viewports=DEFAULT_VIEWPORTS, min_accuracy=1.0)` scores a
+  `goal-handoff-trial/1` at every required width: wrong first activations (including hits on the
+  static illustration), recovered named results, examples preserved into the handoff and a keyboard
+  session that recovers the result. It keeps the fastest route that is accurate at every width.

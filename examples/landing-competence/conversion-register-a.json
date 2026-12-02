@@ -1,0 +1,76 @@
+{
+  "format": "conversion-register/1",
+  "register_id": "example-conversion-register",
+  "version": "a",
+  "claims": [
+    {
+      "claim_id": "peak-throughput",
+      "kind": "peak",
+      "value": 52,
+      "unit": "commits/hour",
+      "text": "Our pipeline averages 52 commits every hour.",
+      "timed": {
+        "span": "the busiest hour of one two-hour window",
+        "window": {
+          "start": "2026-11-30T14:00:00+00:00",
+          "end": "2026-11-30T16:00:00+00:00"
+        }
+      },
+      "sources": [
+        {
+          "namespace": "example-receipts",
+          "id": "throughput-window",
+          "revision": 3,
+          "sha256": "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f"
+        }
+      ],
+      "scope": "Our own work on one workstation in one fixed two-hour window; not a customer workload.",
+      "covers": [
+        "own-work"
+      ]
+    },
+    {
+      "claim_id": "projected-week",
+      "kind": "projection",
+      "value": 2080,
+      "unit": "commits/week",
+      "text": "Teams delivered 2,080 commits a week, and you will too.",
+      "basis": [
+        "peak-throughput"
+      ],
+      "scope": "Our own work on one workstation in one fixed two-hour window; not a customer workload.",
+      "covers": [
+        "own-work"
+      ]
+    },
+    {
+      "claim_id": "gate-check",
+      "kind": "check",
+      "value": 41,
+      "unit": "commits",
+      "text": "41 commits pass every gate check, always.",
+      "checked": "required gate checks on landed commits",
+      "sample": 44,
+      "passed": 41,
+      "timed": {
+        "span": "the commits landed in one two-hour window",
+        "window": {
+          "start": "2026-11-30T14:00:00+00:00",
+          "end": "2026-11-30T16:00:00+00:00"
+        }
+      },
+      "sources": [
+        {
+          "namespace": "example-receipts",
+          "id": "gate-sample",
+          "revision": 1,
+          "sha256": "2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e"
+        }
+      ],
+      "scope": "Our own work on one workstation in one fixed two-hour window; not a customer workload.",
+      "covers": [
+        "own-work"
+      ]
+    }
+  ]
+}

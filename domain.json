@@ -1,16 +1,16 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates.",
+  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances.",
   "description": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys and portable product identity.",
   "source_root": ".",
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "42c1ae545296d6ef772eb01627f2dc5622dd10270a2ea110d9ae2393e46a0a51"
+    "sha256": "8850fe5035ee9ae1b2291b0ee95e0a79b8f25137aa1f958238a19f15edb3e48c"
   },
   "entry_sources": [
     "products/README.md",

@@ -1,0 +1,54 @@
+{
+  "format": "first-result-trial/1",
+  "trial_id": "example-first-result-trial",
+  "exercise_sha256": "4eecc65beb099459506981ee51535a6b8682bdcbbf95b84dd5c13c71449e9ceb",
+  "attempts": [
+    {
+      "reader": "new-01",
+      "new_reader": true,
+      "input": "Added SSO\nFixed export bug\nNew billing page\nDarker theme",
+      "output": {
+        "headline": "4 changes: SSO, export fix, billing page, darker theme",
+        "item_count": 4,
+        "format": "digest-card",
+        "max_words": 120
+      },
+      "named_differences": [
+        "headline",
+        "item_count"
+      ],
+      "ms": 184000
+    },
+    {
+      "reader": "new-02",
+      "new_reader": true,
+      "input": "Fixed crash on save\nFaster sync",
+      "output": {
+        "headline": "2 changes: crash fix, faster sync",
+        "item_count": 2,
+        "format": "digest-card",
+        "max_words": 120
+      },
+      "named_differences": [
+        "headline",
+        "item_count"
+      ],
+      "ms": 151000
+    },
+    {
+      "reader": "new-03",
+      "new_reader": true,
+      "input": "Added webhooks\nFixed timezone bug\nFaster search",
+      "output": {
+        "headline": "3 changes: webhooks, timezone fix, faster search",
+        "item_count": 3,
+        "format": "digest-card",
+        "max_words": 120
+      },
+      "named_differences": [
+        "headline"
+      ],
+      "ms": 202000
+    }
+  ]
+}

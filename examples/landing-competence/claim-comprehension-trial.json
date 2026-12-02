@@ -1,0 +1,228 @@
+{
+  "format": "claim-comprehension-trial/1",
+  "trial_id": "example-claim-comprehension",
+  "versions": {
+    "a": "9c275086b809e354bd0f0bd13aeee1c3f7db8f3291b47efe2d54b5c0a789735d",
+    "b": "c93b8694647b14dddac4dede9edb6a433627a40684609ed6fb20718eb0f84a2c"
+  },
+  "readers": [
+    {
+      "reader": "reader-01",
+      "version": "a",
+      "blinded": true,
+      "workload": "own-work"
+    },
+    {
+      "reader": "reader-02",
+      "version": "a",
+      "blinded": true,
+      "workload": "customer-team"
+    },
+    {
+      "reader": "reader-03",
+      "version": "a",
+      "blinded": true,
+      "workload": "customer-team"
+    },
+    {
+      "reader": "reader-04",
+      "version": "a",
+      "blinded": true,
+      "workload": "own-work"
+    },
+    {
+      "reader": "reader-05",
+      "version": "b",
+      "blinded": true,
+      "workload": "own-work"
+    },
+    {
+      "reader": "reader-06",
+      "version": "b",
+      "blinded": true,
+      "workload": "customer-team"
+    },
+    {
+      "reader": "reader-07",
+      "version": "b",
+      "blinded": true,
+      "workload": "customer-team"
+    },
+    {
+      "reader": "reader-08",
+      "version": "b",
+      "blinded": true,
+      "workload": "own-work"
+    }
+  ],
+  "responses": [
+    {
+      "reader": "reader-01",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "observed",
+      "ms": 9100
+    },
+    {
+      "reader": "reader-01",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "every hour",
+      "ms": 12400
+    },
+    {
+      "reader": "reader-01",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 7000
+    },
+    {
+      "reader": "reader-02",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "observed",
+      "ms": 8800
+    },
+    {
+      "reader": "reader-02",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "the busiest hour of one two-hour window",
+      "ms": 15100
+    },
+    {
+      "reader": "reader-02",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 6400
+    },
+    {
+      "reader": "reader-03",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "projected",
+      "ms": 10200
+    },
+    {
+      "reader": "reader-03",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "a week",
+      "ms": 13900
+    },
+    {
+      "reader": "reader-03",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 7300
+    },
+    {
+      "reader": "reader-04",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "observed",
+      "ms": 9600
+    },
+    {
+      "reader": "reader-04",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "every hour",
+      "ms": 14700
+    },
+    {
+      "reader": "reader-04",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 6900
+    },
+    {
+      "reader": "reader-05",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "projected",
+      "ms": 5200
+    },
+    {
+      "reader": "reader-05",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "the busiest hour of one two-hour window",
+      "ms": 7100
+    },
+    {
+      "reader": "reader-05",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 4300
+    },
+    {
+      "reader": "reader-06",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "projected",
+      "ms": 4900
+    },
+    {
+      "reader": "reader-06",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "The busiest hour of one two-hour window.",
+      "ms": 6800
+    },
+    {
+      "reader": "reader-06",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "no",
+      "ms": 4700
+    },
+    {
+      "reader": "reader-07",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "projected",
+      "ms": 5600
+    },
+    {
+      "reader": "reader-07",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "the busiest hour of one two-hour window",
+      "ms": 7400
+    },
+    {
+      "reader": "reader-07",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "no",
+      "ms": 4100
+    },
+    {
+      "reader": "reader-08",
+      "claim_id": "projected-week",
+      "question": "observed",
+      "answer": "observed",
+      "ms": 6100
+    },
+    {
+      "reader": "reader-08",
+      "claim_id": "peak-throughput",
+      "question": "timed",
+      "answer": "the busiest hour of one two-hour window",
+      "ms": 8200
+    },
+    {
+      "reader": "reader-08",
+      "claim_id": "peak-throughput",
+      "question": "covered",
+      "answer": "yes",
+      "ms": 4400
+    }
+  ]
+}

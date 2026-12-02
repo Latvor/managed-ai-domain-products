@@ -1,0 +1,50 @@
+{
+  "format": "first-result-exercise/1",
+  "exercise_id": "example-first-result",
+  "title": "Turn your own release notes into a one-screen digest",
+  "input": {
+    "name": "release_notes",
+    "meaning": "Release notes you wrote, one change per line",
+    "controlled_by": "buyer",
+    "sample": "Added CSV export\nFixed login timeout\nFaster search"
+  },
+  "starting_conditions": [
+    "A signed-in trial account with no prior digests.",
+    "Release notes of your own with between 2 and 20 lines."
+  ],
+  "action": [
+    "Open Digests and choose New digest.",
+    "Paste your release notes into the notes field.",
+    "Press Generate and wait for the digest card."
+  ],
+  "expected_output": {
+    "sample": {
+      "headline": "3 changes: CSV export, login fix, faster search",
+      "item_count": 3,
+      "format": "digest-card",
+      "max_words": 120
+    },
+    "varies_with_input": [
+      "headline",
+      "item_count"
+    ],
+    "invariant": [
+      "format",
+      "max_words"
+    ]
+  },
+  "changed_input_check": {
+    "input": "Added dark mode\nRemoved legacy API",
+    "output": {
+      "headline": "2 changes: dark mode, legacy API removed",
+      "item_count": 2,
+      "format": "digest-card",
+      "max_words": 120
+    },
+    "changes": [
+      "headline",
+      "item_count"
+    ]
+  },
+  "sample_label": "Sample digest made from the example notes above; yours will name your own changes."
+}
