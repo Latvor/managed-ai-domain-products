@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_signed_out_gate import (
     CAPTURE_FORMAT,
@@ -18,7 +18,7 @@ QUERIES = [
     {"kind": "tour", "start_ms": 0, "end_ms": 1400},
     {"kind": "intent", "text": "why is ingest held up?", "start_ms": 300, "end_ms": 900},
 ]
-CLASSES = OULIPOLY.canvas
+CLASSES = WINDROW.canvas
 OTHER_CLASSES = {
     "root": "map", "stage": "map-stage", "layer": "map-layer", "island": "map-island",
     "intent_float": "map-ask", "zoom": "map-zoom", "connectivity": "map-net", "header": "map-top",
@@ -109,14 +109,14 @@ def oracle_for(runs, **observations):
 
 
 def codes(runs, oracle=None, **options):
-    options.setdefault("context", OULIPOLY)
+    options.setdefault("context", WINDROW)
     oracle = oracle_for(runs) if oracle is None else oracle
     return sorted({s.code for s in signed_out_canvas_smells(list(runs.values()), oracle, **options)})
 
 
 class QualifiedRunTest(unittest.TestCase):
     def test_both_viewports_before_and_after_a_simultaneous_question_qualify(self):
-        self.assertEqual(signed_out_canvas_smells(list(full_run().values()), oracle_for(full_run()), context=OULIPOLY), ())
+        self.assertEqual(signed_out_canvas_smells(list(full_run().values()), oracle_for(full_run()), context=WINDROW), ())
 
     def test_the_route_can_be_the_signed_out_landing(self):
         runs = {f"{v}_{p}": capture(v, p, route="/") for v in SIZES for p in ("before", "after")}
@@ -125,8 +125,8 @@ class QualifiedRunTest(unittest.TestCase):
 
     def test_results_are_deterministic(self):
         runs = full_run(mobile_after=capture("mobile", "after", active=""))
-        first = signed_out_canvas_smells(list(runs.values()), oracle_for(runs), context=OULIPOLY)
-        again = signed_out_canvas_smells(list(reversed(list(runs.values()))), oracle_for(runs), context=OULIPOLY)
+        first = signed_out_canvas_smells(list(runs.values()), oracle_for(runs), context=WINDROW)
+        again = signed_out_canvas_smells(list(reversed(list(runs.values()))), oracle_for(runs), context=WINDROW)
         self.assertEqual(first, again)
 
 
@@ -134,7 +134,7 @@ class EvidenceOracleTest(unittest.TestCase):
     def test_premarked_fixtures_are_not_shipping_proof(self):
         runs = full_run()
         fixture = {name: observation(a, method="fixture") for name, a in runs.items()}
-        smells = signed_out_canvas_smells(list(runs.values()), oracle_for(runs, **fixture), context=OULIPOLY)
+        smells = signed_out_canvas_smells(list(runs.values()), oracle_for(runs, **fixture), context=WINDROW)
         self.assertEqual({s.code for s in smells}, {"premarked-only-proof"})
         self.assertEqual(len(smells), 4)
 

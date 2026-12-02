@@ -5,11 +5,11 @@ from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
-from oulipoly_tenant import (
+from windrow_tenant import (
     CUTS,
     MARKS,
     MOON,
-    OULIPOLY,
+    WINDROW,
     PLATES,
     RETIRED_NAMES,
     RING_ID,
@@ -39,40 +39,40 @@ def svg(*plates, extra=""):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{extra}{paths}</svg>'
 
 
-def page(body='<img class="mark-img" src="/brand/mark.svg" alt="">', *, icon="/brand/favicon.svg", title="Latvor"):
+def page(body='<img class="mark-img" src="/brand/mark.svg" alt="">', *, icon="/brand/favicon.svg", title="Rivetrun"):
     link = f'<link rel="icon" type="image/svg+xml" href="{icon}">' if icon else ""
     return (
         f"<!doctype html><html><head><title>{title}</title>{link}</head>"
-        f'<body><header><a class="lockup" href="/" aria-label="Latvor by Oulipoly, home">{body}'
-        "<span>Latvor</span></a></header><main><h1>One live map</h1></main></body></html>"
+        f'<body><header><a class="lockup" href="/" aria-label="Rivetrun by Windrow, home">{body}'
+        "<span>Rivetrun</span></a></header><main><h1>One live map</h1></main></body></html>"
     )
 
 
 def found(pages, assets=ASSETS, **options):
-    options.setdefault("context", OULIPOLY)
-    options.setdefault("product", "latvor")
+    options.setdefault("context", WINDROW)
+    options.setdefault("product", "rivetrun")
     return [(s.code, s.route) for s in brand_mark_smells(pages, assets, **options)]
 
 
 def cut(svg_source):
-    """The Counterpoise cut an SVG draws, read through the discovered marks."""
-    drawn = marks_drawn(svg_source, OULIPOLY)
+    """The Sundial cut an SVG draws, read through the discovered marks."""
+    drawn = marks_drawn(svg_source, WINDROW)
     return next((name for name, mark in MARKS.items() if mark in drawn), None)
 
 
-class CounterpoiseCutTest(unittest.TestCase):
-    def test_example_identity_binds_the_latvor_cut(self):
-        edition = json.loads((EXAMPLES / "latvor-edition-2.json").read_bytes())
+class SundialCutTest(unittest.TestCase):
+    def test_example_identity_binds_the_rivetrun_cut(self):
+        edition = json.loads((EXAMPLES / "rivetrun-edition-2.json").read_bytes())
         bound = {a["role"]: a for a in edition["assets"]}
         self.assertEqual(bound["mark"]["sha256"], sha256(MARK).hexdigest())
         self.assertEqual(bound["favicon"]["sha256"], sha256(FAVICON).hexdigest())
-        self.assertEqual((cut(MARK), cut(FAVICON)), ("latvor", "latvor"))
+        self.assertEqual((cut(MARK), cut(FAVICON)), ("rivetrun", "rivetrun"))
 
     def test_cuts_are_read_by_geometry_whatever_the_number_format(self):
         compact = normalise_path(MOON).replace(" ", ",")
         padded = re.sub(r"(\d+)", r"\1.000", PLATES["atlas"])
-        self.assertEqual(cut(svg(compact, padded)), "latvor")
-        self.assertEqual(cut(svg(MOON, *(PLATES[p] for p in CUTS["oulipoly"]))), "oulipoly")
+        self.assertEqual(cut(svg(compact, padded)), "rivetrun")
+        self.assertEqual(cut(svg(MOON, *(PLATES[p] for p in CUTS["windrow"]))), "windrow")
         self.assertEqual(normalise_path("M1,2.50L-3e1 .5Z"), "M 1 2.5 L -30 0.5 Z")
 
     def test_the_moon_alone_or_a_plate_alone_is_not_the_mark(self):
@@ -84,7 +84,7 @@ class CounterpoiseCutTest(unittest.TestCase):
 
 class BrandMarkGateTest(unittest.TestCase):
     def test_complete_routes_pass_with_an_image_or_an_inline_mark(self):
-        inline = svg(MOON, PLATES["atlas"], extra='<title>Latvor</title>')
+        inline = svg(MOON, PLATES["atlas"], extra='<title>Rivetrun</title>')
         self.assertEqual(found({"/": page(), "/code/": page(inline)}), [])
 
     def test_example_assets_carry_nothing_retired(self):
@@ -92,16 +92,16 @@ class BrandMarkGateTest(unittest.TestCase):
 
     def test_a_route_without_the_mark_is_refused_and_unread_images_are_named(self):
         smells = brand_mark_smells(
-            {"/demos/": page('<img src="/brand/other.svg" alt="">')}, ASSETS, context=OULIPOLY, product="latvor"
+            {"/demos/": page('<img src="/brand/other.svg" alt="">')}, ASSETS, context=WINDROW, product="rivetrun"
         )
         self.assertEqual([(s.code, s.route) for s in smells], [("brand-mark-missing", "/demos/")])
         self.assertIn("/brand/other.svg", smells[0].detail)
-        self.assertEqual(found({"/": page("<span>Latvor</span>")}), [("brand-mark-missing", "/")])
+        self.assertEqual(found({"/": page("<span>Rivetrun</span>")}), [("brand-mark-missing", "/")])
 
     def test_the_other_products_cut_is_not_this_products_mark(self):
-        maker = svg(MOON, *(PLATES[p] for p in CUTS["oulipoly"]))
+        maker = svg(MOON, *(PLATES[p] for p in CUTS["windrow"]))
         self.assertEqual(found({"/": page(maker)}), [("brand-mark-missing", "/")])
-        self.assertEqual(found({"/": page(maker)}, product="oulipoly"), [("brand-favicon-missing", "/")])
+        self.assertEqual(found({"/": page(maker)}, product="windrow"), [("brand-favicon-missing", "/")])
 
     def test_the_favicon_must_resolve_to_the_mark(self):
         for icon in (None, "/favicon.ico", "/brand/mark.svg?v=2"):
@@ -128,23 +128,23 @@ class BrandMarkGateTest(unittest.TestCase):
     def test_retired_ring_geometry_is_known_by_digest_in_any_number_format(self):
         ring = "M2.5,16A13.5,13.5 0 0 1 29.5,16Z"
         digest = sha256(normalise_path(ring).encode()).hexdigest()
-        ringed = replace(OULIPOLY.mark("gradient-ring"), path_sha256=frozenset({digest}))
-        context = replace(OULIPOLY, marks=(*OULIPOLY.living_marks, ringed))
+        ringed = replace(WINDROW.mark("gradient-ring"), path_sha256=frozenset({digest}))
+        context = replace(WINDROW, marks=(*WINDROW.living_marks, ringed))
         spaced = ring.replace(",", " ").replace("2.5", "2.50")
         self.assertEqual(retired_mark_hits(read_page(svg(spaced)), context), [f"1 path(s) of the retired {RING_NAME} geometry"])
         self.assertEqual(retired_mark_hits(read_page(svg(MOON, PLATES["atlas"])), context), [])
-        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", d) for d in OULIPOLY.mark("gradient-ring").path_sha256))
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", d) for d in WINDROW.mark("gradient-ring").path_sha256))
 
     def test_retired_product_names_are_refused_in_copy_and_asset_titles(self):
         name = RETIRED_NAMES[0][0]
-        self.assertEqual(found({"/": page(title=f"{name} · Latvor")}), [("retired-name-leak", "/")])
+        self.assertEqual(found({"/": page(title=f"{name} · Rivetrun")}), [("retired-name-leak", "/")])
         titled = {**ASSETS, "/brand/mark.svg": MARK.replace(b"<title>Mark</title>", f"<title>{name}</title>".encode())}
         self.assertEqual(found({"/": page()}, titled), [("retired-name-leak", "/brand/mark.svg")])
 
     def test_unknown_or_retired_products_are_refused(self):
         for product in ("eclipse", RETIRED_NAMES[0][0].lower()):
             with self.subTest(product=product), self.assertRaises(TenantContextError) as caught:
-                brand_mark_smells({}, {}, context=OULIPOLY, product=product)
+                brand_mark_smells({}, {}, context=WINDROW, product=product)
             self.assertEqual(caught.exception.reason, "unknown-product")
 
 

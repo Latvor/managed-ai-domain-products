@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "a3c594c7a2085298b410cf6e729c249386515e06b065e540a65bc95ad8d64865"
+    "sha256": "c618ebd251e1da29b15543a99cbbeaca2f488bfe72cf891e1b3103833e5a6702"
   },
   "entry_sources": [
     "products/README.md",
@@ -41,7 +41,15 @@
       "locks-region",
       "promotes-artifact",
       "supersedes",
-      "evidences"
+      "evidences",
+      "mounts-portfolio",
+      "has-product",
+      "serves",
+      "endorses",
+      "draws-mark",
+      "positions",
+      "enables-auth",
+      "presents-canvas"
     ],
     "provenance_self_loop_relations": []
   },
@@ -1998,6 +2006,25 @@
               }
             }
           }
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "complete_authorities": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "serves",
+              "endorses"
+            ]
+          }
         }
       }
     },
@@ -2299,6 +2326,673 @@
               "type": "string",
               "minLength": 1,
               "pattern": "^\\S+$"
+            }
+          }
+        }
+      }
+    },
+    "products-workspace-mounts": {
+      "title": "Selected Workspace Products Mounts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "workspace_id",
+        "products_mounts"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-workspace-mounts/1"
+        },
+        "workspace_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "products_mounts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "products"
+          ],
+          "properties": {
+            "products": {
+              "type": "string",
+              "minLength": 1
+            },
+            "branding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "communication": {
+              "type": "string",
+              "minLength": 1
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            },
+            "capture": {
+              "type": "string",
+              "minLength": 1
+            },
+            "presentation": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "products-portfolio": {
+      "title": "Scoped Products Portfolio",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "complete",
+        "product_ids",
+        "scope"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-portfolio/1"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "product_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "urls",
+            "surfaces",
+            "effective_from"
+          ],
+          "properties": {
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "surfaces": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "effective_from": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effective_to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "products-served-route": {
+      "title": "Measured Served Product Route",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "status",
+        "effective_from"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-served-route/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "const": "served"
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "products-endorsement": {
+      "title": "Permitted Product Endorsements",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "allowed",
+        "effective_from"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-endorsement/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "products-positioning-evidence": {
+      "title": "Positioning Rationale and Measured Proposition",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "surface",
+        "effective_from",
+        "rationale",
+        "facts",
+        "measurement"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-positioning-evidence/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "predicate",
+            "modality",
+            "polarity",
+            "quantity",
+            "unit",
+            "population",
+            "window"
+          ],
+          "properties": {
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "predicate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "modality": {
+              "type": "string",
+              "minLength": 1
+            },
+            "polarity": {
+              "type": "boolean"
+            },
+            "quantity": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "population": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "window": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "measurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "namespace",
+            "record_id",
+            "revision",
+            "sha256"
+          ],
+          "properties": {
+            "namespace": {
+              "type": "string",
+              "minLength": 1
+            },
+            "record_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "products-claim-measurement": {
+      "title": "Product Claim Measurement",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "surface",
+        "effective_from",
+        "facts",
+        "receipt"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-claim-measurement/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "predicate",
+            "modality",
+            "polarity",
+            "quantity",
+            "unit",
+            "population",
+            "window"
+          ],
+          "properties": {
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "predicate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "modality": {
+              "type": "string",
+              "minLength": 1
+            },
+            "polarity": {
+              "type": "boolean"
+            },
+            "quantity": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "population": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "window": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "receipt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "products-auth-authority": {
+      "title": "Served Product Auth Configuration",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "surface",
+        "effective_from",
+        "purpose",
+        "enabled_providers",
+        "provider_slugs",
+        "provider_hosts"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-auth-authority/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "user",
+            "developer"
+          ]
+        },
+        "enabled_providers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provider_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provider_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "products-route-capture": {
+      "title": "Captured Product Route",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "url",
+        "surface",
+        "observed_at",
+        "markup_sha256"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-route-capture/1"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "markup_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "namespace",
+              "record_id",
+              "revision",
+              "sha256"
+            ],
+            "properties": {
+              "namespace": {
+                "type": "string",
+                "minLength": 1
+              },
+              "record_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        "auth_hops": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "products-captured-asset": {
+      "title": "Exact Captured Product Asset",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-captured-asset/1"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "products-proposition-observation": {
+      "title": "Span-bound Observed Proposition",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "capture_sha256",
+        "span_sha256",
+        "start",
+        "end",
+        "facts"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-proposition-observation/1"
+        },
+        "capture_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "span_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "predicate",
+            "modality",
+            "polarity",
+            "quantity",
+            "unit",
+            "population",
+            "window"
+          ],
+          "properties": {
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "predicate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "modality": {
+              "type": "string",
+              "minLength": 1
+            },
+            "polarity": {
+              "type": "boolean"
+            },
+            "quantity": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "population": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "window": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         }

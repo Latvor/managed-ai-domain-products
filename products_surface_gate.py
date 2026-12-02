@@ -13,6 +13,7 @@ import re
 from collections.abc import Iterable, Mapping
 from urllib.parse import urlsplit
 
+from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import (
     Element,
     Smell,
@@ -217,16 +218,17 @@ def _living_smells(pages: Mapping[str, str], identity: Mapping, context: TenantC
 
 
 def public_surface_smells(
-    pages: Mapping[str, str], identity: Mapping, *, origin: str, context: TenantContext,
+    pages: Mapping[str, str], identity: Mapping, *, origin: str, context: TenantContext | None = None,
     published_routes: Iterable[str] | None = None, evidence_routes: Iterable[str] = (),
     not_found: tuple[str, str] | None = None, parent_pages: Mapping[str, str] | None = None,
-) -> tuple[Smell, ...]:
+    mounted: MountedDiscovery | None = None,
+) -> tuple[Smell | Finding, ...]:
     """Every completeness smell across the captured public routes of one product.
 
-    `pages` maps a route path to its captured markup. `context` is the tenant's discovered context:
-    the identity's `display_name` names one of its living products (`product-not-living`
-    otherwise), and its retired names, retired terms, internal vocabulary and internal id patterns
-    are refused in reader copy. `published_routes` lists every route the origin serves (default:
+    `pages` maps a route path to its captured markup. Mounted evaluation follows the selected
+    workspace and reports exact product offers and propositions against their graph authority.
+    Callers replaying the legacy context-only interface supply `context`.
+    `published_routes` lists every route the origin serves (default:
     the captured ones), so a chip may open a route that was not captured. `evidence_routes` are
     receipt pages whose purpose is to cite the records behind a claim; they are exempt from the
     internal vocabulary and id checks and still refuse retired names. Every route also refuses a sample or availability note repeated down the page and one link label that opens
@@ -238,18 +240,29 @@ def public_surface_smells(
     origin_host = _host(origin)
     if not origin_host or not identity.get("display_name"):
         raise ValueError("surface gate needs the product origin and the identity display_name")
+    if mounted is None and context is None:
+        raise ValueError("surface gate needs a mounted discovery reader or a legacy context")
     published = frozenset(_path(r) for r in (pages if published_routes is None else published_routes))
     evidence = frozenset(_path(r) for r in evidence_routes)
-    smells = _living_smells(pages, identity, context) + _first_mention_smells(pages, identity)
+    smells: list[Smell] = []
+    findings: list[Finding] = []
+    if mounted is None and context is not None:
+        smells += _living_smells(pages, identity, context) + _first_mention_smells(pages, identity)
     for route, markup in pages.items():
         document = read_page(markup)
         smells += _chip_smells(document, route, origin_host, published)
-        smells += _host_smells(document, route, identity, origin_host, published)
-        smells += _name_smells(document, route, identity)
-        smells += _leak_smells(document, route, context, _path(route) in evidence)
+        if mounted is not None:
+            findings.extend(mounted.assess(markup, route))
+        elif context is not None:
+            smells += _host_smells(document, route, identity, origin_host, published)
+            smells += _name_smells(document, route, identity)
+            smells += _leak_smells(document, route, context, _path(route) in evidence)
         smells += _repeat_smells(document, route)
     if not_found is not None:
         smells += _not_found_smells(not_found[1], not_found[0], published, origin_host)
-    if parent_pages:
+    if parent_pages and mounted is not None:
+        for route, markup in parent_pages.items():
+            findings.extend(mounted.assess(markup, route))
+    elif parent_pages:
         smells += _parent_smells(parent_pages, identity, origin_host)
-    return ordered(smells)
+    return (*ordered(smells), *findings)

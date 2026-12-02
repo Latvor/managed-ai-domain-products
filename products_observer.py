@@ -273,8 +273,6 @@ def landing_blockers(stage: dict, read_asset) -> tuple[str, ...]:
         header, footer = endorsement.get("header_marks", []), endorsement.get("footer_marks", [])
         if len(header) != 1 or header != footer or not header[0].strip():
             blockers.append("landing-brand-mark-inconsistent")
-        if "stanza" + "turn" in (stage["product_name"] or "").casefold():
-            blockers.append("landing-rejected-product-name")
 
     if shows_product:
         if stage["presentation"] == "words-only" or stage["representation"] == "text":
@@ -325,13 +323,19 @@ def landing_blockers(stage: dict, read_asset) -> tuple[str, ...]:
     return tuple(blockers)
 
 
-def read_landing_stages(system: System, records, route: str, surface: str, read_body, read_asset) -> list[dict]:
+def read_landing_stages(
+    system: System, records, route: str, surface: str, read_body, read_asset, *,
+    mounted=None, captured_markup: str | None = None,
+) -> list[dict]:
     """Read scoped landing stages and their original passages from a mounted Products receiver."""
     if LANDING_STAGE not in system.domain_selection.schemas:
         raise ValueError("mount the Products landing-stage schema before reading landing stages")
     family = system.show("fam-landing-story-and-user-journey")
     if not family["active"] or family["kind"] != "workflow-family":
         raise ValueError("the Products landing workflow family must be active")
+    if (mounted is None) != (captured_markup is None):
+        raise ValueError("mounted landing assessment needs both its discovery reader and captured markup")
+    findings = mounted.assess(captured_markup, route, surface=surface) if mounted is not None else ()
 
     active = {
         row["id"]: row for record in records
@@ -346,6 +350,7 @@ def read_landing_stages(system: System, records, route: str, surface: str, read_
             continue
         system.domain_selection.validate_record(row)
         blockers = list(landing_blockers(stage, read_asset))
+        blockers.extend(finding.code for finding in findings)
         sources = {}
         references = {edge["target"] for edge in row["relations"] if edge["relation"] == "evidences"}
         if not references:
@@ -366,6 +371,8 @@ def read_landing_stages(system: System, records, route: str, surface: str, read_
             "id": ident, "record": stage, "sources": sources,
             "blocking_ids": tuple(dict.fromkeys(blockers)),
         })
+        if mounted is not None:
+            results[-1]["mounted_findings"] = findings
     return results
 
 

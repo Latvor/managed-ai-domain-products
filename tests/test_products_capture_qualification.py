@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from capture_bundle_fixture import ROOT, Export, bundle_document, context, encode, load, raw, read, scene_document
-from oulipoly_tenant import REJECTED_PRODUCTS, RETIRED_PRODUCTS
+from windrow_tenant import REJECTED_PRODUCTS, RETIRED_PRODUCTS
 
 from products_capture_bundle import BUNDLE_FILE, GUIDE_FILE, WORLD_FILE
 from products_capture_qualification import REPORT_FORMAT, SECTIONS, main, qualify_export

@@ -1,6 +1,6 @@
 import unittest
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_workshop_gate import (
     MAX_GUIDE_WORDS,
@@ -24,7 +24,7 @@ def canvas(*, zoom="L0", islands=ISLANDS, guided=(), layer_extra="", chrome="", 
     listed = f' data-guides="{" ".join(guides)}"' if guides is not None else ""
     return (
         f'<div class="lvc" data-view="{view}" data-zoom="{zoom}">'
-        '<header class="lvc-header"><span class="lvc-product">Latvor</span>'
+        '<header class="lvc-header"><span class="lvc-product">Rivetrun</span>'
         '<button class="lvc-icon-button" aria-label="Guide">?</button></header>'
         f'<div class="lvc-stage" id="atlas-stage"{listed}><div class="lvc-layer">{drawn}{layer_extra}</div>{chrome}</div>'
         f'<div class="lvc-intent-float"><textarea aria-label="Ask"{controls}></textarea></div></div>'
@@ -32,7 +32,7 @@ def canvas(*, zoom="L0", islands=ISLANDS, guided=(), layer_extra="", chrome="", 
 
 
 def codes(*args, **options):
-    options.setdefault("context", OULIPOLY)
+    options.setdefault("context", WINDROW)
     return [s.code for s in workshop_scale_smells(*args, **options)]
 
 
@@ -105,11 +105,11 @@ class ShowTellTest(unittest.TestCase):
             f"<section><h2>Every workspace at once</h2><p>{LOREM * 3}</p>{canvas()}</section>"
             f'<section><h2>Receipts</h2><figure><img src="/r.svg" alt="Receipt"><figcaption>{LOREM}</figcaption></figure></section>'
         )
-        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=OULIPOLY), ())
+        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=WINDROW), ())
 
     def test_the_live_canvas_shows_only_in_markup_the_tenant_names(self):
         body = f"<section><h2>Every workspace at once</h2><p>{LOREM}</p>{canvas()}</section>"
-        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=OULIPOLY), ())
+        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=WINDROW), ())
         self.assertEqual([s.code for s in show_tell_smells({"/": self.page(body)})], ["show-missing"])
 
     def test_a_page_that_only_tells_is_refused(self):

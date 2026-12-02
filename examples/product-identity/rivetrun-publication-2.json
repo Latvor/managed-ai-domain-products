@@ -1,0 +1,23 @@
+{
+  "custody": {
+    "custodian": "product-workspace",
+    "scope": "rivetrun-workspace"
+  },
+  "edition": {
+    "edition": 2,
+    "sha256": "b5693a2307d2733fc2af1916ed41b42dfafb59a43cdf768aed9f3e718fc596e3"
+  },
+  "format": "products-identity-publication/1",
+  "product_id": "rivetrun",
+  "release_evidence": {
+    "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/domains/claims.ts",
+    "scope": "git:windrow-sample-site",
+    "sha256": "2c18a2231a7a76b04d3175217a588ecba200113858e417131cd9237612c05421"
+  },
+  "sequence": 2,
+  "state": "published",
+  "supersedes": {
+    "sequence": 1,
+    "sha256": "918f33f9d558bc7178f49706c86d1d77cd8ef682763236d22102b78fd18c706f"
+  }
+}

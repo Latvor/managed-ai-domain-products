@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 from product_capture_fixture import COMMIT, World, context, encode, load, scene_node
 
 from products_capture_fidelity import (
@@ -167,7 +167,7 @@ class ProvenanceTest(unittest.TestCase):
         world = World()
         world.manifest["product_id"] = "someone-elses-product"
         self.assertEqual(codes(world), {"product-not-living"})
-        self.assertEqual(codes(tenant=OULIPOLY), {"product-not-living"})
+        self.assertEqual(codes(tenant=WINDROW), {"product-not-living"})
 
 
 class DriftTest(unittest.TestCase):

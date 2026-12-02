@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_first_result import (
     exercise_digest,
@@ -43,7 +43,7 @@ def repinned(exercise):
 class ExerciseContractTest(unittest.TestCase):
     def test_example_exercise_passes(self):
         self.assertEqual(first_result_smells(EXERCISE), ())
-        self.assertEqual(first_result_smells(EXERCISE, context=OULIPOLY), ())
+        self.assertEqual(first_result_smells(EXERCISE, context=WINDROW), ())
 
     def test_the_input_is_the_buyers(self):
         self.assertEqual(codes(edited(input__controlled_by="seller")), ["exercise-input-not-buyer"])
@@ -81,10 +81,10 @@ class ExerciseContractTest(unittest.TestCase):
         self.assertEqual(codes(edited(action=["Open https://digest.example/new."])), [])
 
     def test_tenant_internal_copy_is_refused_with_a_context(self):
-        phrase = " ".join(OULIPOLY.internal_vocabulary[0])
+        phrase = " ".join(WINDROW.internal_vocabulary[0])
         line = f"Ask for the {phrase} before you start."
         self.assertEqual(codes(edited(starting_conditions=[line])), [])
-        self.assertEqual(codes(edited(starting_conditions=[line]), context=OULIPOLY), ["exercise-internal-copy"])
+        self.assertEqual(codes(edited(starting_conditions=[line]), context=WINDROW), ["exercise-internal-copy"])
 
     def test_shape(self):
         self.assertEqual(codes({"format": "other"}), ["exercise-invalid"])

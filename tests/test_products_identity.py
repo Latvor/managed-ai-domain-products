@@ -105,7 +105,7 @@ class ProductsIdentityTests(unittest.TestCase):
         cls.system = System(store)
         cls.addClassCleanup(cls.system.close)
 
-    def resolve(self, edition="latvor-edition-2.json", publication="latvor-publication-2.json",
+    def resolve(self, edition="rivetrun-edition-2.json", publication="rivetrun-publication-2.json",
                 *, edition_bytes=None, publication_bytes=None, overrides=None, pin=None):
         edition_bytes = example(edition) if edition_bytes is None else edition_bytes
         head = example(publication) if publication_bytes is None else publication_bytes
@@ -124,7 +124,7 @@ class ProductsIdentityTests(unittest.TestCase):
         return seal_document(self.system, kind, document)[0]
 
     def projection(self, n):
-        return identity_projection(self.resolve(f"latvor-edition-{n}.json", f"latvor-publication-{n}.json"))
+        return identity_projection(self.resolve(f"rivetrun-edition-{n}.json", f"rivetrun-publication-{n}.json"))
 
     def test_examples_are_immutable_canonical_and_schema_valid(self):
         self.assertIn(EDITION_KIND, self.system.domain_selection.schemas)
@@ -138,27 +138,27 @@ class ProductsIdentityTests(unittest.TestCase):
             with self.subTest(name=name):
                 body = example(name)
                 self.assertEqual({"bytes": len(body), "sha256": sha(body)}, pinned)
-        for name in ("latvor-edition-1.json", "latvor-edition-2.json"):
+        for name in ("rivetrun-edition-1.json", "rivetrun-edition-2.json"):
             document = json.loads(example(name))
             self.assertEqual(encode(document), example(name))
             self.assertEqual(document["format"], "products-identity-edition/2")
-            self.assertEqual(document["identity"]["display_name"], "Latvor")
+            self.assertEqual(document["identity"]["display_name"], "Rivetrun")
             self.assertEqual(self.sealed(EDITION_KIND, document), example(name))
-        first, second = (json.loads(example(f"latvor-publication-{n}.json")) for n in (1, 2))
-        self.assertEqual(self.sealed(PUBLICATION_KIND, second), example("latvor-publication-2.json"))
-        self.assertEqual(second["supersedes"], {"sequence": 1, "sha256": sha(example("latvor-publication-1.json"))})
-        self.assertEqual(json.loads(example("latvor-edition-2.json"))["predecessor"],
+        first, second = (json.loads(example(f"rivetrun-publication-{n}.json")) for n in (1, 2))
+        self.assertEqual(self.sealed(PUBLICATION_KIND, second), example("rivetrun-publication-2.json"))
+        self.assertEqual(second["supersedes"], {"sequence": 1, "sha256": sha(example("rivetrun-publication-1.json"))})
+        self.assertEqual(json.loads(example("rivetrun-edition-2.json"))["predecessor"],
                          {"edition": 1, "sha256": first["edition"]["sha256"]})
         names = {
             case["expect"]["projection"]["identity"][field]
             for case in FIXTURES["cases"] if case["expect"].get("accepted")
             for field in ("display_name", "first_mention")
         }
-        self.assertEqual(names, {"Latvor", "Latvor by Oulipoly"})
+        self.assertEqual(names, {"Rivetrun", "Rivetrun by Windrow"})
 
     def test_one_edition_feeds_two_renderers(self):
         calls = []
-        edition_bytes, head = example("latvor-edition-2.json"), example("latvor-publication-2.json")
+        edition_bytes, head = example("rivetrun-edition-2.json"), example("rivetrun-publication-2.json")
         release = resolve_identity(
             self.system, pin_for(edition_bytes), edition_bytes, head, sha(head), custody_reader(calls=calls)
         )
@@ -175,10 +175,10 @@ class ProductsIdentityTests(unittest.TestCase):
         header = console_header(console_input)
 
         edition_sha = sha(edition_bytes)
-        self.assertIn("<title>Latvor by Oulipoly</title>", page)
+        self.assertIn("<title>Rivetrun by Windrow</title>", page)
         self.assertIn(f'content="{edition_sha}"', page)
-        self.assertEqual(header["product"], "Latvor")
-        self.assertEqual(header["lockup"], "Latvor by Oulipoly")
+        self.assertEqual(header["product"], "Rivetrun")
+        self.assertEqual(header["lockup"], "Rivetrun by Windrow")
         self.assertEqual(header["edition"], edition_sha)
         self.assertEqual(header["mark_sha256"], sha(mark))
         self.assertEqual(site_input["assets"]["favicon"]["sha256"], sha(example("custody/brand/favicon.svg")))
@@ -191,7 +191,7 @@ class ProductsIdentityTests(unittest.TestCase):
         site_input["identity"]["display_name"] = "Changed by one surface"
         site_input["claim_registry"]["code-lede"]["modality"] = "demonstrated"
         again = identity_projection(release)
-        self.assertEqual(again["identity"]["display_name"], "Latvor")
+        self.assertEqual(again["identity"]["display_name"], "Rivetrun")
         self.assertEqual(again["claim_registry"]["code-lede"]["modality"], "planned")
 
     def test_contract_fixture_cases_replay(self):
@@ -238,7 +238,7 @@ class ProductsIdentityTests(unittest.TestCase):
         registry, evidence = projection["claim_registry"], projection["claim_evidence"]
         commit = FIXTURES["site_registry"]["commit"]
         bundle = {
-            "scope": "git:managed-ai-cloud",
+            "scope": "git:windrow-sample-site",
             "occurrence": f"{commit}:apps/site/src/content/code-showcase/graph-health.json",
         }
         demonstrated = [k for k in GRAPH_HEALTH if registry[k]["modality"] == "demonstrated"]
@@ -254,7 +254,7 @@ class ProductsIdentityTests(unittest.TestCase):
                 self.assertGreaterEqual(len(rows), 2)
                 for row in rows[1:]:
                     self.assertRegex(row["occurrence"], r"^records/[A-Za-z0-9_-]+@[1-9][0-9]*$")
-                    self.assertRegex(row["scope"], r"^oulipoly-[a-z-]+$")
+                    self.assertRegex(row["scope"], r"^windrow-[a-z-]+$")
         labels = evidence["code-graph-health-labels"][1:]
         self.assertEqual(len(labels), 4)
         self.assertTrue(all(row["occurrence"].startswith("records/gh13-case-") for row in labels))
@@ -263,7 +263,7 @@ class ProductsIdentityTests(unittest.TestCase):
         self.assertNotIn("code-graph-health-measured", self.projection(1)["claim_registry"])
 
     def test_live_edition_matches_the_served_routes(self):
-        self.assertEqual(SERVED["origin"], "https://latvor.oulipoly.ai")
+        self.assertEqual(SERVED["origin"], "https://rivetrun.windrow.example")
         self.assertEqual(sorted(SERVED["routes"]), LIVE_ROUTES)
         live = served_claim_drift(self.projection(1), served_claims())
         self.assertEqual(live, {
@@ -296,7 +296,7 @@ class ProductsIdentityTests(unittest.TestCase):
         self.assertFalse(drift["aligned"])
 
     def test_claim_modality_and_route_rules_are_enforced(self):
-        edition = json.loads(example("latvor-edition-2.json"))
+        edition = json.loads(example("rivetrun-edition-2.json"))
         index = {claim["claim_id"]: i for i, claim in enumerate(edition["display_claims"])}
 
         def variant(mutate):
@@ -343,9 +343,9 @@ class ProductsIdentityTests(unittest.TestCase):
                 seal_document(self.system, EDITION_KIND, variant(mutate))
 
     def test_stale_and_unpublished_editions_are_refused(self):
-        self.assertRejected("stale-edition", edition="latvor-edition-1.json")
-        self.assertRejected("unpublished-edition", publication="latvor-publication-1.json")
-        head = json.loads(example("latvor-publication-2.json"))
+        self.assertRejected("stale-edition", edition="rivetrun-edition-1.json")
+        self.assertRejected("unpublished-edition", publication="rivetrun-publication-1.json")
+        head = json.loads(example("rivetrun-publication-2.json"))
         for state, reason in (("candidate", "unpublished-edition"), ("withdrawn", "withdrawn-edition")):
             with self.subTest(state=state):
                 self.assertRejected(reason, publication_bytes=self.sealed(PUBLICATION_KIND, dict(head, state=state)))
@@ -359,8 +359,8 @@ class ProductsIdentityTests(unittest.TestCase):
         self.assertRejected("missing-content", overrides={"brand/favicon.svg": None})
         self.assertRejected("missing-content", overrides={"copy/code-2.json": None})
         with self.assertRaises(IdentityContentError) as caught:
-            resolve_identity(self.system, pin_for(example("latvor-edition-2.json")), None,
-                             example("latvor-publication-2.json"), sha(example("latvor-publication-2.json")),
+            resolve_identity(self.system, pin_for(example("rivetrun-edition-2.json")), None,
+                             example("rivetrun-publication-2.json"), sha(example("rivetrun-publication-2.json")),
                              custody_reader())
         self.assertEqual(caught.exception.reason, "missing-content")
 
@@ -379,20 +379,20 @@ class ProductsIdentityTests(unittest.TestCase):
         changed_copy = example("custody/copy/code-2.json").replace(b"One miss.", b"No misses.")
         self.assertNotEqual(changed_copy, example("custody/copy/code-2.json"))
         self.assertRejected("changed-content", overrides={"copy/code-2.json": changed_copy})
-        original = example("latvor-edition-2.json")
-        tampered = original.replace(b"Latvor by Oulipoly", b"Latvor from Oulipoly")
+        original = example("rivetrun-edition-2.json")
+        tampered = original.replace(b"Rivetrun by Windrow", b"Rivetrun from Windrow")
         self.assertRejected("changed-content", edition_bytes=tampered, pin=pin_for(original))
-        head = example("latvor-publication-2.json")
+        head = example("rivetrun-publication-2.json")
         with self.assertRaises(IdentityContentError) as caught:
             resolve_identity(self.system, pin_for(original), original, head.replace(b'"published"', b'"withdrawn"'),
                              sha(head), custody_reader())
         self.assertEqual(caught.exception.reason, "changed-content")
         compact = json.dumps(json.loads(original)).encode()
         self.assertRejected("noncanonical-content", edition_bytes=compact,
-                            pin=IdentityPin("latvor", 2, sha(compact)))
+                            pin=IdentityPin("rivetrun", 2, sha(compact)))
 
     def test_unapproved_copy_and_invalid_bindings_are_refused(self):
-        edition = json.loads(example("latvor-edition-2.json"))
+        edition = json.loads(example("rivetrun-edition-2.json"))
         pending = copy.deepcopy(edition)
         pending["commercial_copy"][0]["approval"]["state"] = "pending"
         duplicate = copy.deepcopy(edition)
@@ -413,15 +413,15 @@ class ProductsIdentityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             seal_document(self.system, EDITION_KIND, bad)
         with self.assertRaises(ValueError):
-            IdentityPin("latvor", 0, "0" * 64)
+            IdentityPin("rivetrun", 0, "0" * 64)
 
     def publication_for(self, edition_bytes):
-        head = json.loads(example("latvor-publication-2.json"))
+        head = json.loads(example("rivetrun-publication-2.json"))
         head["edition"] = {"edition": json.loads(edition_bytes)["edition"], "sha256": sha(edition_bytes)}
         return self.sealed(PUBLICATION_KIND, head)
 
     def reissue(self, copy_bytes):
-        edition = json.loads(example("latvor-edition-2.json"))
+        edition = json.loads(example("rivetrun-edition-2.json"))
         entry = next(row for row in edition["commercial_copy"] if row["copy_id"] == "code")
         entry.update(bytes=len(copy_bytes), sha256=sha(copy_bytes))
         edition_bytes = self.sealed(EDITION_KIND, edition)

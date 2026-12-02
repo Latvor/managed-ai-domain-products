@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_goal_affordance import goal_affordance_smells, goal_handoff_report
 from products_signed_out_gate import ViewportClass
@@ -90,13 +90,13 @@ class GoalAffordanceTest(unittest.TestCase):
         self.assertEqual(codes(page(FORM, '<img src="/team.jpg" alt="">')), [])
 
     def test_the_tenant_canvas_intent_float_holds_the_goal_field(self):
-        canvas = OULIPOLY.require_canvas()
+        canvas = WINDROW.require_canvas()
         floating = (
             f'<div class="{canvas.intent_float}"><form action="/goals"><label for="intent">Goal</label>'
             '<input id="intent" type="text"><button type="submit">Go</button></form></div>'
         )
         self.assertEqual(codes(page(floating)), ["goal-field-missing"])
-        self.assertEqual(codes(page(floating), context=OULIPOLY), [])
+        self.assertEqual(codes(page(floating), context=WINDROW), [])
 
 
 class GoalHandoffTrialTest(unittest.TestCase):

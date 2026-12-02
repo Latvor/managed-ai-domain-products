@@ -15,9 +15,11 @@ numbers and commands are normalised, so spacing, commas and trailing zeros do no
 
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from hashlib import sha256
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
+from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import (
     Element,
     Smell,
@@ -128,8 +130,9 @@ def _route_smells(route: str, document: Element, assets: Mapping[str, bytes], ma
 
 
 def brand_mark_smells(
-    pages: Mapping[str, str], assets: Mapping[str, bytes], *, context: TenantContext, product: str
-) -> tuple[Smell, ...]:
+    pages: Mapping[str, str], assets: Mapping[str, bytes], *, product: str,
+    context: TenantContext | None = None, mounted: MountedDiscovery | None = None,
+) -> tuple[Smell | Finding, ...]:
     """Every brand mark smell across the captured public routes of one product.
 
     `pages` maps a route path to its captured markup. `assets` maps the URL path of each SVG the
@@ -139,6 +142,13 @@ def brand_mark_smells(
     retired marks and retired product names, reported under its own path. Returns an empty tuple
     when all pass.
     """
+    if mounted is not None:
+        return tuple(
+            finding for route, markup in pages.items()
+            for finding in _mounted_mark(mounted, route, markup, assets, product)
+        )
+    if context is None:
+        raise ValueError("brand gate needs a mounted discovery reader or a legacy context")
     owner = context.product(product)
     if owner.mark_id is None:
         raise ValueError(f"{product} names no brand mark in its products-living-product record")
@@ -149,3 +159,57 @@ def brand_mark_smells(
     for path, body in assets.items():
         smells += _leak_smells(read_page(body.decode("utf-8", "replace")), path, context)
     return ordered(smells)
+
+
+def _mounted_mark(
+    mounted: MountedDiscovery, route: str, markup: str, assets: Mapping[str, bytes], product: str,
+) -> list[Finding]:
+    selected = mounted.component(markup, route, product, "draws-mark")
+    if isinstance(selected, Finding):
+        return [selected]
+    paths = selected.content.get("paths")
+    if selected.content.get("status") != "living" or not isinstance(paths, list) or not paths or not all(
+        isinstance(path, str) and normalise_path(path) for path in paths
+    ):
+        return [selected.finding("insufficient-evidence", "unresolved-mark-geometry", product)]
+    expected = frozenset(normalise_path(path) for path in paths)
+    document = read_page(markup)
+    inline = any(expected <= _paths(e) for e in walk(document) if e.tag == "svg")
+    result = []
+    asset_urls = (e.attrs.get(attr, "") for e in walk(document) for tag, attr in _REFERENCES if e.tag == tag)
+    for role, references, drawn in (
+        ("mark", asset_urls, inline),
+        ("favicon", _icon_hrefs(document), False),
+    ):
+        if drawn:
+            continue
+        resolved = set()
+        page_url = urlsplit(selected.observation.route)
+        for reference in references:
+            if not reference or reference.startswith("#"):
+                continue
+            try:
+                target = urlsplit(urljoin(selected.observation.route, reference))
+            except ValueError:
+                result.append(selected.finding("insufficient-evidence", f"unresolved-{role}-asset", reference))
+                continue
+            if (target.scheme, target.netloc) == (page_url.scheme, page_url.netloc):
+                resolved.add(urlunsplit(("", "", target.path, target.query, "")))
+            else:
+                resolved.add(target._replace(fragment="").geturl())
+        observations = [
+            (path, mounted.asset(route, path, assets[path])) for path in sorted(resolved)
+            if path in assets
+        ]
+        if any(span is not None and expected <= _paths(_svg(assets[path])) for path, span in observations):
+            continue
+        if len(observations) < len(resolved) or any(span is None for _, span in observations):
+            result.append(selected.finding("insufficient-evidence", f"unresolved-{role}-assets", product))
+        elif observations:
+            result.extend(
+                replace(selected.finding("drift", f"brand-{role}-geometry-mismatch", path), observation=span)
+                for path, span in observations if span is not None
+            )
+        else:
+            result.append(selected.finding("drift", f"brand-{role}-missing", product))
+    return result

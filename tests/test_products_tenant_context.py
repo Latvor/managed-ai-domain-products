@@ -7,7 +7,7 @@ from pathlib import Path
 
 from coord_ecosystem import materialize_domain_store
 from managed_ai_information.store.system import System
-from oulipoly_tenant import MOON, OULIPOLY, PLATES, records
+from windrow_tenant import MOON, WINDROW, PLATES, records
 
 from products_auth_gate import auth_surface_smells
 from products_brand_gate import brand_mark_smells, marks_drawn
@@ -41,7 +41,7 @@ def product(product_id, name, status="living", *, mark=None, providers=(), evide
 
 def acme_records():
     return [
-        product("tally", "Tallyhouse", mark="tally-box", providers=("Google",)),
+        product("tally", "Tallyhouse", mark="tally-box", providers=("Lark",)),
         product("ledgerly", "Ledgerly", "retired"),
         record("mark-tally", "products-brand-mark", {
             "mark_id": "tally-box", "status": "living", "names": ["Tally box"], "paths": [TALLY_MARK, TALLY_BAR],
@@ -49,7 +49,7 @@ def acme_records():
         }),
         record("auth-acme", "products-auth-profile", {
             "profile_id": "acme-auth", "identity_platforms": [{"name": "Gatekeep", "chrome_patterns": ["gk-"]}],
-            "provider_slugs": ["google", "github"],
+            "provider_slugs": ["lark", "birch"],
         }),
     ]
 
@@ -69,14 +69,14 @@ def svg(*paths):
 
 
 class DiscoveryTest(unittest.TestCase):
-    def test_oulipoly_context_is_discovered_from_its_mounted_records(self):
-        living = [p.product_id for p in OULIPOLY.products if p.living]
-        self.assertEqual(living, ["latvor", "oulipoly"])
-        self.assertEqual(len(OULIPOLY.retired_names), 7)
-        self.assertEqual(OULIPOLY.product("latvor").enabled_providers, ("GitHub",))
-        self.assertEqual(OULIPOLY.canvas.route, "/atlas/")
-        self.assertIn("decision-positioning-pillars", OULIPOLY.sources)
-        self.assertEqual(len(OULIPOLY.pillars), 2)
+    def test_windrow_context_is_discovered_from_its_mounted_records(self):
+        living = [p.product_id for p in WINDROW.products if p.living]
+        self.assertEqual(living, ["rivetrun", "windrow"])
+        self.assertEqual(len(WINDROW.retired_names), 7)
+        self.assertEqual(WINDROW.product("rivetrun").enabled_providers, ("Birch",))
+        self.assertEqual(WINDROW.canvas.route, "/atlas/")
+        self.assertIn("decision-positioning-pillars", WINDROW.sources)
+        self.assertEqual(len(WINDROW.pillars), 2)
 
     def test_inactive_and_unrelated_records_are_skipped(self):
         retired = copy.deepcopy(acme_records())
@@ -148,13 +148,13 @@ class TenantIsolationTest(unittest.TestCase):
         assets = {"/mark.svg": svg(TALLY_MARK, TALLY_BAR)}
         self.assertEqual(marks_drawn(assets["/mark.svg"], ACME), frozenset({"tally-box"}))
         self.assertEqual(brand_mark_smells({"/": page('<img src="/mark.svg" alt="">')}, assets, context=ACME, product="tally"), ())
-        counterpoise = {"/mark.svg": svg(MOON, PLATES["atlas"])}
-        found = brand_mark_smells({"/": page('<img src="/mark.svg" alt="">')}, counterpoise, context=ACME, product="tally")
+        sundial = {"/mark.svg": svg(MOON, PLATES["atlas"])}
+        found = brand_mark_smells({"/": page('<img src="/mark.svg" alt="">')}, sundial, context=ACME, product="tally")
         self.assertEqual({s.code for s in found}, {"brand-mark-missing", "brand-favicon-missing"})
 
     def test_retired_names_belong_to_their_tenant(self):
         assets = {"/mark.svg": svg(TALLY_MARK, TALLY_BAR)}
-        foreign = OULIPOLY.retired_names[0][0]
+        foreign = WINDROW.retired_names[0][0]
         clean = page(f'<img src="/mark.svg" alt=""><p>Not {foreign}.</p>')
         self.assertEqual(brand_mark_smells({"/": clean}, assets, context=ACME, product="tally"), ())
         own = page('<img src="/mark.svg" alt=""><p>Formerly Ledgerly.</p>')
@@ -165,19 +165,19 @@ class TenantIsolationTest(unittest.TestCase):
         origin = "https://tally.example"
         modal = '<dialog id="in"><form action="/session"><button type="submit">Sign in</button></form></dialog>'
         trigger = '<button aria-controls="in" aria-haspopup="dialog">Sign in</button>'
-        google = page(f'{trigger}<button>Continue with Google</button>{modal}')
-        self.assertEqual(auth_surface_smells({"/": google}, origin=origin, context=ACME, product="tally"), ())
-        chrome = page(f'{trigger}<div class="gk-login"></div><a href="/auth/github">GitHub</a>{modal}')
+        lark = page(f'{trigger}<button>Continue with Lark</button>{modal}')
+        self.assertEqual(auth_surface_smells({"/": lark}, origin=origin, context=ACME, product="tally"), ())
+        chrome = page(f'{trigger}<div class="gk-login"></div><a href="/auth/birch">Birch</a>{modal}')
         found = auth_surface_smells({"/": chrome}, origin=origin, context=ACME, product="tally")
         self.assertEqual(sorted(s.code for s in found), ["auth-idp-branding", "auth-unsupported-provider"])
-        latvor = auth_surface_smells({"/": google}, origin=origin, context=OULIPOLY, product="latvor")
-        self.assertEqual([s.code for s in latvor], ["auth-unsupported-provider"])
+        rivetrun = auth_surface_smells({"/": lark}, origin=origin, context=WINDROW, product="rivetrun")
+        self.assertEqual([s.code for s in rivetrun], ["auth-unsupported-provider"])
 
     def test_surface_gate_judges_against_the_tenants_living_products(self):
         identity = {"display_name": "Tallyhouse", "first_mention": "Tallyhouse", "maker": "Acme", "maker_site": "https://acme.example"}
         home = '<!doctype html><html><head><title>Tallyhouse</title></head><body><main><p>Tallyhouse by Acme.</p></main></body></html>'
         self.assertEqual(public_surface_smells({"/": home}, identity, origin="https://tally.example", context=ACME), ())
-        found = public_surface_smells({"/": home}, identity, origin="https://tally.example", context=OULIPOLY)
+        found = public_surface_smells({"/": home}, identity, origin="https://tally.example", context=WINDROW)
         self.assertEqual([s.code for s in found], ["product-not-living"])
 
 
@@ -185,9 +185,9 @@ class SourceHygieneTest(unittest.TestCase):
     """Production modules carry no tenant's facts: they live in fixtures and mounted domains."""
 
     def test_no_production_module_names_a_tenant_fact(self):
-        facts = {n for p in OULIPOLY.products for n in p.names}
-        facts |= {n for m in OULIPOLY.marks for n in m.names} | {p.name for p in OULIPOLY.identity_platforms}
-        facts |= {getattr(OULIPOLY.canvas, part) for part in ("root", "stage", "layer", "island", "intent_float", "zoom")}
+        facts = {n for p in WINDROW.products for n in p.names}
+        facts |= {n for m in WINDROW.marks for n in m.names} | {p.name for p in WINDROW.identity_platforms}
+        facts |= {getattr(WINDROW.canvas, part) for part in ("root", "stage", "layer", "island", "intent_float", "zoom")}
         facts |= {"chat" + "gpt", "membus", "pushscreen"}
         pattern = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(map(re.escape, facts))) + r")(?![\w-])", re.IGNORECASE)
         geometry = {MOON, *PLATES.values()}

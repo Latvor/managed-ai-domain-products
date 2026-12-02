@@ -1,42 +1,42 @@
 import unittest
 from dataclasses import replace
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_positioning_gate import framing_hits, missing_pillars, positioning_smells
 from products_tenant_context import discover_tenant_context
 
-PILLARS = OULIPOLY.pillars
+PILLARS = WINDROW.pillars
 
 # Assembled from words so no source line carries the refused sentence verbatim.
 COACHING_WORDS = ("Tell", "a", "stuck", "agent", "what", "to", "try", "next")
 RETIRED_WORDS = (("Say", "what", "you", "want"), ("Cold", "resume"))
 COACHING = " ".join(COACHING_WORDS)
 HERO = (
-    "Set a goal and Latvor's agents carry it to done on their own, in parallel. "
+    "Set a goal and Rivetrun's agents carry it to done on their own, in parallel. "
     "Explore their live work on one visual map of your code, research and business."
 )
 
 
-def html(body, *, title="Latvor by Oulipoly", description=""):
+def html(body, *, title="Rivetrun by Windrow", description=""):
     meta = f'<meta name="description" content="{description}">' if description else ""
     return f"<!doctype html><html><head><title>{title}</title>{meta}</head><body><main>{body}</main></body></html>"
 
 
 def found(pages, **options):
-    options.setdefault("context", OULIPOLY)
+    options.setdefault("context", WINDROW)
     return [(s.code, s.route) for s in positioning_smells(pages, **options)]
 
 
 def micromanagement_hits(texts):
-    return framing_hits(texts, OULIPOLY)
+    return framing_hits(texts, WINDROW)
 
 
 class MicromanagementTest(unittest.TestCase):
     def test_coaching_and_its_paraphrases_are_refused(self):
         for text in (
             COACHING, COACHING.lower() + ".", "Tell your agents what to do next.",
-            "When an agent gets stuck, Latvor shows you the fix.", "Unstick a blocked agent in one click.",
+            "When an agent gets stuck, Rivetrun shows you the fix.", "Unstick a blocked agent in one click.",
             "Babysit every agent from one screen.", "Nudge the stalled agent back on track.",
             "Coaching struggling agents is easy now.", "Steer each agent by hand.",
         ):
@@ -61,11 +61,11 @@ class PositioningGateTest(unittest.TestCase):
             html(f"<h1>{HERO}</h1><p>{COACHING}.</p>"),
             html(f"<h1>{HERO}</h1>", description=f"See AI tasks on one map. {COACHING}."),
             html(f'<h1>{HERO}</h1><a href="/demos/" aria-label="{COACHING}">Demos</a>'),
-            html(f"<h1>{HERO}</h1>", title=f"{COACHING} · Latvor"),
+            html(f"<h1>{HERO}</h1>", title=f"{COACHING} · Rivetrun"),
         ]
         for markup in placements:
             with self.subTest(markup=markup):
-                smells = positioning_smells({"/": markup}, context=OULIPOLY)
+                smells = positioning_smells({"/": markup}, context=WINDROW)
                 self.assertEqual([(s.code, s.route) for s in smells], [("refused-framing", "/")])
                 self.assertIn("what to try next", smells[0].detail)
 
@@ -78,7 +78,7 @@ class PositioningGateTest(unittest.TestCase):
                 self.assertEqual(found({"/code/": html(f"<p>{line}.</p>")}), [("retired-positioning-copy", "/code/")])
 
     def test_home_must_show_both_pillars(self):
-        smells = positioning_smells({"/": html("<h1>Explore every agent's work on one live map.</h1>")}, context=OULIPOLY)
+        smells = positioning_smells({"/": html("<h1>Explore every agent's work on one live map.</h1>")}, context=WINDROW)
         self.assertEqual([(s.code, s.route) for s in smells], [("ungrounded-positioning", "/")])
         self.assertEqual(smells[0].detail, "does not show goal-driven autonomous execution; missing goal, autonomous")
         thin = missing_pillars("Set a goal; agents finish it on their own.", PILLARS)
@@ -88,7 +88,7 @@ class PositioningGateTest(unittest.TestCase):
     def test_positioned_routes_are_configurable_and_hidden_copy_does_not_count(self):
         hidden = html(f'<h1>Plans</h1><p hidden>{HERO}</p>')
         self.assertEqual(found({"/": hidden}, positioned_routes=()), [])
-        smells = positioning_smells({"/": hidden, "/code/": hidden}, context=OULIPOLY, positioned_routes=("/code/",))
+        smells = positioning_smells({"/": hidden, "/code/": hidden}, context=WINDROW, positioned_routes=("/code/",))
         self.assertEqual({(s.code, s.route) for s in smells}, {("ungrounded-positioning", "/code/")})
         self.assertEqual(len(smells), len(PILLARS))
 
@@ -103,7 +103,7 @@ class PositioningGateTest(unittest.TestCase):
         self.assertEqual(found({"/": page}, context=ledger), [("ungrounded-positioning", "/")])
         books = html("<h1>Audited books at every month-end close.</h1>")
         self.assertEqual(found({"/": books}, context=ledger), [])
-        self.assertEqual(found({"/": books}, context=replace(OULIPOLY, refused_framings=())), [("ungrounded-positioning", "/")] * 2)
+        self.assertEqual(found({"/": books}, context=replace(WINDROW, refused_framings=())), [("ungrounded-positioning", "/")] * 2)
 
 
 if __name__ == "__main__":

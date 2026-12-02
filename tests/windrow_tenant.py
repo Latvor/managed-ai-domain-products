@@ -1,10 +1,6 @@
-"""Oulipoly's tenant records, as its mounted Membus v2 domains publish them. Test fixture only.
+"""Invented tenant records for exercising historical context-only gate consumers.
 
-The Products gates keep no tenant's names, marks, vocabulary or markup. These records stand in for
-what Oulipoly's mounted branding, communication, products and presentation domains hold, so the
-suite can judge Latvor captures the way a receiver judges any tenant: by discovering the context
-with `discover_tenant_context`. Retired and rejected names, identity-platform brands and retired
-terms are assembled from parts so a repository scan for them finds live copy only.
+The mark, products, terminology and identity-provider observations are fixtures.
 """
 
 from hashlib import sha256
@@ -13,47 +9,44 @@ from pathlib import Path
 from products_tenant_context import discover_tenant_context
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "product-identity"
-SERVED = "latvor-served-20261201.json"
-EDITION = "latvor-edition-2.json"
+SERVED = "rivetrun-served-20261201.json"
+EDITION = "rivetrun-edition-2.json"
 
-# Counterpoise on its 64-unit grid: the lunar path every cut keeps and the plates hung across it.
-MOON = "M16 5 C0 12 0 37 13 49 C26 62 48 59 55 44 L54 42 C43 51 29 49 20 40 C10 30 8 17 18 7 Z"
+# Sundial on its 64-unit grid: the lunar path every cut keeps and the plates hung across it.
+MOON = "M5 11 C8 4 22 4 25 11 L25 32 L5 32 Z"
 PLATES = {
-    "atlas": "M23 18 L55 7 L48 30 L23 35 Z",
-    "vermilion": "M25 17 L55 7 L50 24 L25 30 Z",
-    "cobalt": "M34 33 L59 26 L54 40 Z",
-    "ochre": "M17 10 L24 3 L31 10 L24 17 Z",
+    "atlas": "M28 12 L55 16 L42 47 L27 35 Z",
+    "vermilion": "M27 15 L41 11 L31 25 Z",
+    "cobalt": "M34 27 L52 29 L39 37 Z",
+    "ochre": "M17 36 L21 41 L14 45 Z",
 }
 # The product workspace draws the single sloped plate; the maker draws its three angular weights.
-CUTS = {"latvor": ("atlas",), "oulipoly": ("vermilion", "cobalt", "ochre")}
-MARKS = {product: f"counterpoise-{product}" for product in CUTS}
+CUTS = {"rivetrun": ("atlas",), "windrow": ("vermilion", "cobalt", "ochre")}
+MARKS = {product: f"sundial-{product}" for product in CUTS}
 # The retired gradient ring mark is known by its gradient id, its name and digests of its geometry.
-RING_ID = "tu" + "rn"
-RING_NAME = "Vol" + "ta"
+RING_ID = "r" + "im"
+RING_NAME = "Pe" + "wter"
 RING_DIGESTS = (
-    "2c8b8f76d4b79be61664059eb731532669da032be4baf548e4e1b2c7325b4af0",
-    "dcb642bee9113ff17a855291bb94c8cd7d6edad9de239f1b598f2a9926ec1834",
-    "9b77863c611a5e82badff13a6283322c9743cd06482c13193fe139a44a6da448",
-    "562ded613a4d163d99483df6665a426e1ad80888104e628ebdd96acdeb42754c",
-    "7b162d63a7e4be29156671a702f2656408253f4f0ba064909e80c45860f3294a",
-    "d8c2835a2f612f446e9a8ae2b45fc573c19da09b576e1875b88df42216099f90",
-    "c59b58fb029daa45a5d6fef0b66bac9bf465f8043de3df19510af2c5148ee33b",
-    "9790094d6cbc60dd6484197f43084277a6a70675b6cc06d17666f301f1746084",
+    "38e58e78aab2b983ecf6a0eb6c748a1b9f49cfd88dab78421b599f2f6022c5e2",
+    "6ded5f7ccd3e555fd58ba5313d549b5b72c085fb00aa8d7e63674e2585c2b4cc",
+    "07e1e6d68934ac1ebae7bffc8ed95623c60cc3f455f27fd6ac609636da12916d",
+    "937e6ddefe60fc4fd79dbf444bc012b6070a54abcf795df277985feffc8e6de4",
+    "0bd14d55c536bde107cf661248a2ccdd696c29cb67aa212dc43badc99fca9510",
+    "a282e1418b0675a2a94358c66d530a7376c3dcba1d38f0e011a8931381e3ac93",
+    "6d65d36475bcebb5f813b6a4b3458a98356739ce415ad20f739aef1bf44ec70c",
+    "6676cd4a914695fbb36920836eedefa3ba08e1aba0063c0aacbe18ec6de8d133",
 )
-RETIRED_PRODUCTS = tuple("".join(p) for p in (("Os", "tina"), ("Stanza", "turn"), ("Head", "land")))
-REJECTED_PRODUCTS = tuple("".join(p) for p in (("Lem", "nis"), ("Tes", "saly"), ("Vin", "cula"), ("Tan", "zura")))
+RETIRED_PRODUCTS = tuple("".join(p) for p in (("Fold", "leaf"), ("Ash", "craft"), ("Brook", "mark")))
+REJECTED_PRODUCTS = tuple("".join(p) for p in (("Clear", "purl"), ("Pale", "wake"), ("Fern", "sprocket"), ("Crag", "well")))
 IDENTITY_PLATFORMS = {
-    "Authen" + "tik": ["ak-[a-z]"],
-    "Key" + "cloak": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
-    "Auth" + "0": ["auth0-lock"],
-    "Zit" + "adel": ["zitadel-"],
-    "Fusion" + "Auth": [], "Log" + "to": [], "Cas" + "door": [], "Super" + "Tokens": [],
-    "Ory " + "Kratos": [], "Ory " + "Hydra": [], "Cog" + "nito": [],
+    "Nor" + "thkey": ["ak-[a-z]"],
+    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
+    "Glass" + "pass": ["gp-lock"],
+    "Hearth" + "sign": ["hearthsign-"],
+    "Sign" + "port": [],
 }
 PROVIDER_SLUGS = (
-    "google", "github", "gitlab", "bitbucket", "microsoft", "azure", "azuread", "apple", "chat" + "gpt",
-    "openai", "discord", "slack", "facebook", "twitter", "linkedin", "okta", "twitch", "figma",
-    "notion", "atlassian", "huggingface", "sso", "saml", "oidc",
+    "lark", "birch", "aspen", "quill" + "stack", "sso", "saml", "oidc",
 )
 _DET = r"(?:(?:a|an|the|your|each|every|any|that|this|one)\s+)?"
 _ADJ = r"(?:[a-z’'-]+\s+)?"
@@ -133,15 +126,15 @@ def _decision(ident: str, inner: dict) -> dict:
 
 
 def records() -> list[dict]:
-    """Oulipoly's tenant records across its mounted domains, as a receiver would read them."""
+    """Windrow's tenant records across its mounted domains, as a receiver would read them."""
     found = [
-        _product("latvor", "Latvor", "living", mark=MARKS["latvor"], providers=("GitHub",), evidence=_evidence(SERVED)),
-        _product("oulipoly", "Oulipoly", "living", mark=MARKS["oulipoly"], evidence=_evidence(EDITION)),
+        _product("rivetrun", "Rivetrun", "living", mark=MARKS["rivetrun"], providers=("Birch",), evidence=_evidence(SERVED)),
+        _product("windrow", "Windrow", "living", mark=MARKS["windrow"], evidence=_evidence(EDITION)),
         *(_product(n.lower(), n, "retired") for n in RETIRED_PRODUCTS),
         *(_product(n.lower(), n, "rejected") for n in REJECTED_PRODUCTS),
         *(
             _record(MARKS[cut], "products-brand-mark", {
-                "mark_id": MARKS[cut], "status": "living", "names": ["Counterpoise"],
+                "mark_id": MARKS[cut], "status": "living", "names": ["Sundial"],
                 "paths": [MOON, *(PLATES[p] for p in plates)], "path_sha256": [], "element_ids": [],
             })
             for cut, plates in CUTS.items()
@@ -159,20 +152,20 @@ def records() -> list[dict]:
             for use, rules in COPY_RULES.items()
         ),
         _decision("decision-positioning-pillars", _record("positioning", "products-positioning", {
-            "positioning_id": "latvor-positioning",
+            "positioning_id": "rivetrun-positioning",
             "pillars": [{"pillar": name, "facets": facets} for name, facets in PILLARS.items()],
         })),
         _record("auth-profile", "products-auth-profile", {
-            "profile_id": "oulipoly-auth",
+            "profile_id": "windrow-auth",
             "identity_platforms": [{"name": n, "chrome_patterns": c} for n, c in IDENTITY_PLATFORMS.items()],
             "provider_slugs": list(PROVIDER_SLUGS),
         }),
-        _record("canvas-markup", "products-canvas-markup", {"markup_id": "latvor-canvas", "route": "/atlas/", "classes": CANVAS}),
+        _record("canvas-markup", "products-canvas-markup", {"markup_id": "rivetrun-canvas", "route": "/atlas/", "classes": CANVAS}),
     ]
     return found
 
 
-OULIPOLY = discover_tenant_context(records())
-RETIRED_NAMES = OULIPOLY.retired_names
-RETIRED_TERMS = OULIPOLY.retired_terms
-IDP_BRANDS = tuple(tuple(p.name.split()) for p in OULIPOLY.identity_platforms)
+WINDROW = discover_tenant_context(records())
+RETIRED_NAMES = WINDROW.retired_names
+RETIRED_TERMS = WINDROW.retired_terms
+IDP_BRANDS = tuple(tuple(p.name.split()) for p in WINDROW.identity_platforms)

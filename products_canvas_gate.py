@@ -13,6 +13,7 @@ duplicated words and none of the tenant's retired chrome copy or retired terms.
 import re
 from collections.abc import Mapping, Sequence
 
+from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import (
     Element,
     Smell,
@@ -214,7 +215,9 @@ def _retired_copy(context: TenantContext) -> tuple[tuple[str, ...], ...]:
     return context.retired_chrome + context.retired_terms
 
 
-def extension_smells(extensions: Sequence[Mapping], domain: str, route: str, context: TenantContext) -> list[Smell]:
+def extension_smells(
+    extensions: Sequence[Mapping], domain: str, route: str, context: TenantContext | None = None,
+) -> list[Smell]:
     """Registration smells for one domain's `DomainCanvasExtension` among the registered ones."""
     mine = [e for e in extensions if isinstance(e, Mapping) and e.get("domain") == domain]
     if not mine:
@@ -233,15 +236,17 @@ def extension_smells(extensions: Sequence[Mapping], domain: str, route: str, con
                 smells.append(Smell("extension-kind-namespace", route, f"{name!r} is outside {domain}."))
             if not isinstance(kind, Mapping) or not kind.get("hoverFields"):
                 smells.append(Smell("extension-hover-missing", route, f"{name!r} explains nothing on hover"))
-        for phrase in phrase_hits(" \n ".join(_strings(extension)), _retired_copy(context)):
-            smells.append(Smell("extension-retired-copy", route, f"{domain} extension says {phrase!r}"))
+        if context is not None:
+            for phrase in phrase_hits(" \n ".join(_strings(extension)), _retired_copy(context)):
+                smells.append(Smell("extension-retired-copy", route, f"{domain} extension says {phrase!r}"))
     return smells
 
 
 def canvas_chrome_smells(
     online: str, offline: str, extensions: Sequence[Mapping], *,
-    context: TenantContext, domain: str = "products", route: str | None = None,
-) -> tuple[Smell, ...]:
+    context: TenantContext | None = None, domain: str = "products", route: str | None = None,
+    mounted: tuple[MountedDiscovery, MountedDiscovery] | None = None, product: str | None = None,
+) -> tuple[Smell | Finding, ...]:
     """Every chrome smell in a connected and an offline capture of the canvas.
 
     `extensions` holds the registered `DomainCanvasExtension` documents; `domain` names the one
@@ -249,6 +254,16 @@ def canvas_chrome_smells(
     classes read and, unless `route` is given, the route smells are reported under. Returns an
     empty tuple when the canvas passes every check.
     """
+    if mounted is not None:
+        if route is None or product is None:
+            raise ValueError("mounted canvas qualification needs its capture route and product ID")
+        return (
+            *_mounted_canvas(online, route, mounted[0], product, disconnected=False),
+            *_mounted_canvas(offline, route, mounted[1], product, disconnected=True),
+            *ordered(extension_smells(extensions, domain, route)),
+        )
+    if context is None:
+        raise ValueError("canvas gate needs mounted capture readers or a legacy context")
     markup = context.require_canvas()
     route = markup.route if route is None else route
     connected, disconnected = read_page(online), read_page(offline)
@@ -264,3 +279,29 @@ def canvas_chrome_smells(
         for phrase in phrase_hits(copy_of(document), _retired_copy(context)):
             smells.append(Smell("retired-chrome-copy", route, f"the canvas says {phrase!r}"))
     return ordered(smells)
+
+
+def _mounted_canvas(
+    body: str, route: str, mounted: MountedDiscovery, product: str, *, disconnected: bool,
+) -> tuple[Finding, ...]:
+    selected = mounted.component(body, route, product, "presents-canvas")
+    if isinstance(selected, Finding):
+        return (selected,)
+    try:
+        classes = selected.content["classes"]
+        if not all(isinstance(value, str) and value for value in classes.values()):
+            raise ValueError("canvas classes are incomplete")
+        markup = CanvasMarkup(route=route, **classes)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return (selected.finding("insufficient-evidence", "unresolved-canvas-markup", product),)
+    document = read_page(body)
+    network_smells = _offline_smells if disconnected else _online_smells
+    structural = ordered([
+        *network_smells(document, route, markup), *_intent_smells(document, route, markup),
+        *_guide_smells(document, route, markup), *_zoom_smells(document, route, markup),
+        *_chrome_label_smells(document, route, markup),
+    ])
+    return (
+        *(selected.finding("drift", smell.code, smell.detail) for smell in structural),
+        *mounted.assess(body, route),
+    )

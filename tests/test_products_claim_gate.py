@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_claim_gate import (
     KINDS,
@@ -167,8 +167,8 @@ class FixtureHygieneTest(unittest.TestCase):
     """The landing-competence fixtures are generic: no tenant product, mark or platform names."""
 
     def test_fixtures_name_no_tenant_fact(self):
-        facts = {n for p in OULIPOLY.products for n in p.names} | {n for m in OULIPOLY.marks for n in m.names}
-        facts |= {p.name for p in OULIPOLY.identity_platforms} | {"oulipoly"}
+        facts = {n for p in WINDROW.products for n in p.names} | {n for m in WINDROW.marks for n in m.names}
+        facts |= {p.name for p in WINDROW.identity_platforms} | {"windrow"}
         pattern = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(map(re.escape, facts))) + r")(?![\w-])", re.IGNORECASE)
         offenders = [
             f"{path.name}: {m.group(0)}"

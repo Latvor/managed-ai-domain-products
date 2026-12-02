@@ -35,13 +35,14 @@ class Smell(NamedTuple):
 
 
 class Element:
-    __slots__ = ("attrs", "children", "parent", "tag")
+    __slots__ = ("attrs", "children", "parent", "tag", "span")
 
     def __init__(self, tag: str, attrs: dict[str, str], parent: Self | None):
         self.tag = tag
         self.attrs = attrs
         self.children: list[Self | str] = []
         self.parent = parent
+        self.span: tuple[int, int] | None = None
 
     @property
     def classes(self) -> frozenset[str]:
@@ -53,13 +54,21 @@ class Element:
 
 
 class _Reader(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, markup: str) -> None:
         super().__init__(convert_charrefs=True)
         self.root = Element("#document", {}, None)
         self.open = self.root
+        self.markup = markup
+        self.line_starts = [0, *(m.end() for m in re.finditer("\n", markup))]
+
+    def _offset(self) -> int:
+        line, column = self.getpos()
+        return self.line_starts[line - 1] + column
 
     def _element(self, tag: str, attrs: list[tuple[str, str | None]]) -> Element:
         element = Element(tag, {k.lower(): (v or "") for k, v in attrs}, self.open)
+        start = self._offset()
+        element.span = (start, start + len(self.get_starttag_text()))
         self.open.children.append(element)
         return element
 
@@ -76,6 +85,13 @@ class _Reader(HTMLParser):
         while node is not None and node is not self.root and node.tag != tag:
             node = node.parent
         if node is not None and node is not self.root and node.parent is not None:
+            end_start = self._offset()
+            end = self.markup.index(">", end_start) + 1
+            for closed in (self.open, *ancestors(self.open)):
+                if closed.span is not None:
+                    closed.span = (closed.span[0], end if closed is node else end_start)
+                if closed is node:
+                    break
             self.open = node.parent
 
     def handle_data(self, data: str) -> None:
@@ -86,7 +102,7 @@ def read_page(markup: str) -> Element:
     """Parse captured markup into a document element."""
     if not isinstance(markup, str):
         raise TypeError("page markup must be text")
-    reader = _Reader()
+    reader = _Reader(markup)
     reader.feed(markup)
     reader.close()
     return reader.root

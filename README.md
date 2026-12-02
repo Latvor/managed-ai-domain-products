@@ -124,18 +124,31 @@ Commercial terms are referenced by owner, ID, edition and digest; the terms owne
 result lists edition routes nobody observed, registered claims a route did not serve, served claim
 ids the edition does not register on that route and served text that differs from approved copy.
 
-[`examples/product-identity`](examples/product-identity/fixtures.json) holds two Latvor by Oulipoly
-editions with their publications, custody bytes and replayable fixture cases for the identity and
-commercial-copy consumers. Edition 1 reproduces the claims `https://latvor.oulipoly.ai` served on
-`/`, `/domains/`, `/code/` and `/domains/business/` in the recorded observation
-`latvor-served-20261201.json`. Both editions bind the Counterpoise mark and favicon that the
-site serves from managed-ai-cloud `4c27676`, the Latvor cut of the moon and its sloped plate.
-Edition 2 adds the Code
-page's measured work-graph health claims. Each of those claims cites the pinned receipts bundle
-and the graph records it reads. Edition 2's registry equals the site claim registry at the
-managed-ai-cloud commit named in the fixtures. Against the recorded observation, edition 2 lists
-those claims as unserved and the revised Code page copy as changed. Each case names its inputs,
-custody overrides and the expected projection or rejection reason.
+[`examples/product-identity`](examples/product-identity/fixtures.json) holds two invented
+Rivetrun by Windrow editions, their publications, custody files and replay cases. The first
+edition agrees with the fixture route observations. The second adds measured claims and
+revises Code page copy. The replay identifies the new claims as unserved and the revised
+copy as changed. Each case specifies its inputs, custody overrides and expected result.
+
+## Resolve observed offers and propositions
+
+Construct `MountedDiscovery` with the selected workspace's `products-workspace-mounts`
+record pin, a loader for the exact pinned record bytes and the capture occurrences.
+The binding declares the role namespaces and points to one `products-portfolio` via
+`mounts-portfolio`. The complete portfolio gives its URL, surface, effective interval
+and product membership. Its `has-product` edges lead to current product editions.
+Those editions point to served routes, permitted endorsements, mark geometry,
+positioning rationale, claim measurements, auth configuration and canvas markup.
+Every edge pins the target revision and native envelope digest in the role's namespace.
+
+Pass the reader as `mounted` to the public, positioning, brand, auth or canvas gate
+or along with the captured markup to `read_landing_stages`. The capture records bind the
+markup and any associated asset or auth hops. Candidate cards, product links and
+propositions use the captured DOM and span-bound interpretations. The receiver
+supplies measured semantic facts with each interpretation. This allows equivalent
+wording to match the same measurement. The gates report `drift` for a disagreement
+with verified authority and `insufficient-evidence` for a coverage or resolution gap.
+Each finding carries the observation, scope and applicable authority pins.
 
 ## Discover the tenant context
 
@@ -169,8 +182,8 @@ Discovery refuses records that do not agree, with a `TenantContextError` whose `
 twice), `unproven-product` (living with no evidence) or `unknown-mark` (a living product drawing a
 mark that is not a living mark). A gate asked about a product that is not living refuses with
 `unknown-product`, and a canvas gate without canvas markup with `missing-canvas-markup`. A
-tenant's facts never judge another tenant's surfaces. The suite's Oulipoly records live only in
-the test fixtures, standing in for Oulipoly's mounted domains.
+tenant's facts never judge another tenant's surfaces. The compatibility tests use a
+fictional tenant's context records.
 
 ## Gate product surfaces for buyer smells
 

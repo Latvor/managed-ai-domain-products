@@ -2,7 +2,7 @@ import copy
 import unittest
 from dataclasses import replace
 
-from oulipoly_tenant import OULIPOLY
+from windrow_tenant import WINDROW
 
 from products_canvas_gate import (
     DOMAIN_CANVAS_EXTENSION_PROFILE,
@@ -31,7 +31,7 @@ ZOOM = (
 )
 INTENT = (
     '<div class="lvc-intent-float"><form class="lvc-intent" style="max-inline-size: 40rem">'
-    '<textarea class="lvc-intent-field" rows="1" aria-label="Intent" placeholder="Ask or tell Latvor…"></textarea>'
+    '<textarea class="lvc-intent-field" rows="1" aria-label="Intent" placeholder="Ask or tell Rivetrun…"></textarea>'
     '<button type="submit" class="lvc-icon-button lvc-intent-send" aria-label="Send">'
     '<svg aria-hidden="true"><title>Return</title><path d="M3 8h9"></path></svg></button></form></div>'
 )
@@ -48,10 +48,10 @@ def canvas(*, offline=False, header="", stage="", intent=INTENT, zoom=ZOOM, guid
     indicator = INDICATOR if offline else ""
     greyscale = ' data-offline="true"' if offline else ""
     return (
-        "<!doctype html><html><head><title>Latvor Atlas</title></head><body>"
+        "<!doctype html><html><head><title>Rivetrun Atlas</title></head><body>"
         f'<div class="lvc" data-view="canvas"{greyscale}><header class="lvc-header">'
         '<span class="lvc-brand"><img class="lvc-mark" src="/brand/mark.svg" alt="">'
-        '<span class="lvc-product">Latvor</span><span class="lvc-surface-name">Atlas</span></span>'
+        '<span class="lvc-product">Rivetrun</span><span class="lvc-surface-name">Atlas</span></span>'
         f'<span class="lvc-controls">{indicator}'
         '<button type="button" class="lvc-icon-button" aria-label="Show list"><svg aria-hidden="true"></svg></button>'
         f'<button type="button" class="lvc-icon-button" aria-label="Guide" aria-expanded="{expanded}">'
@@ -76,7 +76,7 @@ EXTENSION = {
 OTHERS = [dict(EXTENSION, domain="code", objectKinds=[{"kind": "code.file", "title": "File", "glyph": "F", "hoverFields": ["owner"]}])]
 
 
-def smells(online=None, offline=None, extensions=None, context=OULIPOLY):
+def smells(online=None, offline=None, extensions=None, context=WINDROW):
     return canvas_chrome_smells(
         canvas() if online is None else online,
         canvas(offline=True) if offline is None else offline,
@@ -90,7 +90,7 @@ def codes(found):
 
 
 class CanvasChromeGateTest(unittest.TestCase):
-    def test_latvor_canvas_with_products_extension_passes(self):
+    def test_rivetrun_canvas_with_products_extension_passes(self):
         self.assertEqual(smells(), ())
 
     def test_open_guide_after_question_control_is_on_demand(self):
@@ -118,7 +118,7 @@ class CanvasChromeGateTest(unittest.TestCase):
                 labelled = INTENT.replace("<textarea", f"<p>{words}</p><textarea")
                 found = smells(online=canvas(intent=labelled))
                 self.assertEqual(codes(found), ["intent-bar-label", "retired-chrome-copy"])
-        placeholder = INTENT.replace("Ask or tell Latvor…", say("Say", "what", "you", "want"))
+        placeholder = INTENT.replace("Ask or tell Rivetrun…", say("Say", "what", "you", "want"))
         self.assertEqual(codes(smells(online=canvas(intent=placeholder))), ["retired-chrome-copy"])
 
     def test_online_connection_noise_is_refused(self):
@@ -213,10 +213,10 @@ class DomainCanvasExtensionTest(unittest.TestCase):
         for code, change in cases.items():
             with self.subTest(code=code):
                 extension = {**copy.deepcopy(EXTENSION), **change}
-                self.assertEqual(codes(extension_smells([extension], "products", "/atlas/", OULIPOLY)), [code])
+                self.assertEqual(codes(extension_smells([extension], "products", "/atlas/", WINDROW)), [code])
 
     def test_other_domains_are_judged_by_their_own_name(self):
-        self.assertEqual(extension_smells(OTHERS, "code", "/atlas/", OULIPOLY), [])
+        self.assertEqual(extension_smells(OTHERS, "code", "/atlas/", WINDROW), [])
 
 
 class TenantMarkupTest(unittest.TestCase):
@@ -225,7 +225,7 @@ class TenantMarkupTest(unittest.TestCase):
             route="/board/", root="kb", stage="kb-stage", layer="kb-layer", island="kb-island",
             intent_float="kb-ask", zoom="kb-zoom", connectivity="kb-net", header="kb-head",
         )
-        tenant = replace(OULIPOLY, canvas=renamed, retired_chrome=(), retired_terms=())
+        tenant = replace(WINDROW, canvas=renamed, retired_chrome=(), retired_terms=())
         classes = {"lvc-intent-float": "kb-ask", "lvc-connectivity": "kb-net", "lvc-header": "kb-head"}
 
         def rename(markup):
@@ -239,7 +239,7 @@ class TenantMarkupTest(unittest.TestCase):
 
     def test_a_tenant_without_canvas_markup_is_refused(self):
         with self.assertRaises(TenantContextError) as caught:
-            smells(context=replace(OULIPOLY, canvas=None))
+            smells(context=replace(WINDROW, canvas=None))
         self.assertEqual(caught.exception.reason, "missing-canvas-markup")
 
 

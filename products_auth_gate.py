@@ -15,6 +15,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from urllib.parse import parse_qsl, urlsplit
 
+from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import (
     Element,
     Smell,
@@ -186,10 +187,11 @@ def _hop_smells(hops: Mapping[str, Sequence[str]], origin_host: str, allowed: fr
 
 
 def auth_surface_smells(
-    pages: Mapping[str, str], *, origin: str, context: TenantContext, product: str,
+    pages: Mapping[str, str], *, origin: str, product: str, context: TenantContext | None = None,
     enabled_providers: Iterable[str] | None = None, hops: Mapping[str, Sequence[str]] | None = None,
     provider_hosts: Iterable[str] = (), developer_routes: Iterable[str] = (), inline_sign_in: bool = True,
-) -> tuple[Smell, ...]:
+    mounted: MountedDiscovery | None = None,
+) -> tuple[Smell | Finding, ...]:
     """Every honesty smell across the captured auth surfaces of one product.
 
     `pages` maps a route (a path, or an absolute URL as captured) to its markup. `context` is the
@@ -206,6 +208,10 @@ def auth_surface_smells(
     origin_host = _host(origin)
     if not origin_host:
         raise ValueError("auth gate needs the product origin")
+    if mounted is not None:
+        return _mounted_auth(pages, origin_host, product, mounted, hops or {}, inline_sign_in)
+    if context is None:
+        raise ValueError("auth gate needs a mounted discovery reader or a legacy context")
     supported = context.product(product).enabled_providers if enabled_providers is None else enabled_providers
     enabled = frozenset(_key(p) for p in supported)
     slugs = context.provider_slugs | enabled
@@ -223,3 +229,39 @@ def auth_surface_smells(
         smells += _origin_smells(document, route, origin_host, allowed, inline_sign_in)
     smells += _hop_smells(hops or {}, origin_host, allowed)
     return ordered(smells)
+
+
+def _mounted_auth(
+    pages: Mapping[str, str], origin: str, product: str, mounted: MountedDiscovery,
+    hops: Mapping[str, Sequence[str]], inline: bool,
+) -> tuple[Finding, ...]:
+    result = []
+    for route, markup in pages.items():
+        selected = mounted.component(markup, route, product, "enables-auth")
+        if isinstance(selected, Finding):
+            result.append(selected)
+            continue
+        evidence = selected.content
+        fields = ("enabled_providers", "provider_slugs", "provider_hosts")
+        if any(not isinstance(evidence.get(key), list) or
+               not all(isinstance(value, str) and value for value in evidence[key]) for key in fields):
+            result.append(selected.finding("insufficient-evidence", "unresolved-auth-configuration", product))
+            continue
+        document = read_page(markup)
+        enabled = frozenset(_key(provider) for provider in evidence["enabled_providers"])
+        slugs = enabled | frozenset(evidence["provider_slugs"])
+        hosts = frozenset(evidence["provider_hosts"])
+        smells = _provider_smells(document, route, enabled, slugs)
+        if evidence.get("purpose") != "developer":
+            smells += _credential_smells(document, route)
+        smells += _origin_smells(document, route, origin, hosts, inline)
+        chain = mounted.auth_hops(route)
+        if route in hops and (chain is None or list(chain) != list(hops[route])):
+            result.append(selected.finding("insufficient-evidence", "unresolved-auth-hops", product))
+        elif chain is not None:
+            smells += _hop_smells({route: chain}, origin, hosts)
+        if _host(selected.observation.route) != origin:
+            smells.append(Smell("auth-off-origin", route, selected.observation.route))
+        result.extend(selected.finding("drift", smell.code, smell.detail) for smell in ordered(smells))
+        result.extend(mounted.assess(markup, route))
+    return tuple(result)

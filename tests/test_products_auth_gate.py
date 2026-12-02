@@ -1,29 +1,29 @@
 import unittest
 from dataclasses import replace
 
-from oulipoly_tenant import IDENTITY_PLATFORMS, OULIPOLY, RETIRED_NAMES
+from windrow_tenant import IDENTITY_PLATFORMS, WINDROW, RETIRED_NAMES
 
 from products_auth_gate import auth_surface_smells
 
-ORIGIN = "https://latvor.oulipoly.ai"
+ORIGIN = "https://rivetrun.windrow.example"
 IDP = next(iter(IDENTITY_PLATFORMS))
-TENANT = {"context": OULIPOLY, "product": "latvor"}
+TENANT = {"context": WINDROW, "product": "rivetrun"}
 MODAL = (
-    '<dialog id="sign-in" aria-label="Sign in to Latvor"><form method="post" action="/session">'
+    '<dialog id="sign-in" aria-label="Sign in to Rivetrun"><form method="post" action="/session">'
     '<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username">'
     '<input type="hidden" name="csrf_token" value="x">'
-    '<a class="provider" href="/auth/github" data-provider="github">Continue with GitHub</a>'
+    '<a class="provider" href="/auth/birch" data-provider="birch">Continue with Birch</a>'
     '<button type="submit">Sign in</button></form></dialog>'
 )
 
 
-def landing(main="<h1>One live map of every workspace</h1>", *, trigger=None, modal=MODAL, title="Latvor"):
+def landing(main="<h1>One live map of every workspace</h1>", *, trigger=None, modal=MODAL, title="Rivetrun"):
     trigger = trigger if trigger is not None else (
         '<button type="button" aria-haspopup="dialog" aria-controls="sign-in">Sign in</button>'
     )
     return (
         f"<!doctype html><html><head><title>{title}</title></head><body>"
-        f'<header><a href="/" aria-label="Latvor by Oulipoly, home">Latvor</a>{trigger}</header>'
+        f'<header><a href="/" aria-label="Rivetrun by Windrow, home">Rivetrun</a>{trigger}</header>'
         f"<main>{main}</main>{modal}</body></html>"
     )
 
@@ -35,9 +35,9 @@ def found(pages, **options):
 class HonestSurfaceTest(unittest.TestCase):
     def test_signed_out_landing_and_signed_in_product_pass(self):
         product = landing("<h1>Atlas</h1>", trigger="")
-        hops = {"/": ["/", "/auth/github", "https://github.com/login/oauth/authorize", "/atlas/"]}
+        hops = {"/": ["/", "/auth/birch", "https://birch.com/login/oauth/authorize", "/atlas/"]}
         self.assertEqual(
-            found({"/": landing(), "/atlas/": product}, hops=hops, provider_hosts=("github.com",)), []
+            found({"/": landing(), "/atlas/": product}, hops=hops, provider_hosts=("birch.com",)), []
         )
 
     def test_a_link_to_the_modal_fragment_is_inline(self):
@@ -45,7 +45,7 @@ class HonestSurfaceTest(unittest.TestCase):
 
     def test_the_origin_is_required(self):
         with self.assertRaises(ValueError):
-            auth_surface_smells({}, origin="latvor", **TENANT)
+            auth_surface_smells({}, origin="rivetrun", **TENANT)
 
 
 class BrandingTest(unittest.TestCase):
@@ -72,44 +72,44 @@ class BrandingTest(unittest.TestCase):
                 self.assertEqual(found({"/": landing(chrome)}), [("auth-idp-branding", "/")])
 
     def test_identity_platforms_are_the_tenants_own(self):
-        bare = replace(OULIPOLY, identity_platforms=())
+        bare = replace(WINDROW, identity_platforms=())
         self.assertEqual(found({"/": landing(f"<p>Powered by {IDP}</p><ak-flow-executor></ak-flow-executor>")}, context=bare), [])
 
     def test_a_word_that_contains_a_brand_is_not_the_brand(self):
-        self.assertEqual(found({"/": landing("<p>Logtos and keycloaks are not words we use.</p>")}), [])
+        self.assertEqual(found({"/": landing("<p>Signports and gatehouses are not words we use.</p>")}), [])
 
 
 class ProviderTest(unittest.TestCase):
     def test_a_provider_that_is_not_enabled_is_refused_however_it_is_offered(self):
         offers = [
-            "<button>Sign in with ChatGPT</button>",
-            '<a href="/oauth/chatgpt">ChatGPT</a>',
-            '<a href="/login?provider=chatgpt">Use your assistant account</a>',
-            '<button data-provider="chatgpt" aria-label="Assistant"></button>',
-            "<p>Log in with ChatGPT is coming soon.</p>",
+            "<button>Sign in with Quillstack</button>",
+            '<a href="/oauth/quillstack">Quillstack</a>',
+            '<a href="/login?provider=quillstack">Use your assistant account</a>',
+            '<button data-provider="quillstack" aria-label="Assistant"></button>',
+            "<p>Log in with Quillstack is coming soon.</p>",
         ]
         for offer in offers:
             with self.subTest(offer=offer):
                 self.assertEqual(found({"/": landing(offer)}), [("auth-unsupported-provider", "/")])
 
     def test_enabled_providers_match_whatever_the_spelling(self):
-        page = landing('<button>Sign in with Google</button><a href="/auth/github">GitHub</a>')
-        self.assertEqual(found({"/": page}, enabled_providers=("google", "Git Hub")), [])
+        page = landing('<button>Sign in with Lark</button><a href="/auth/birch">Birch</a>')
+        self.assertEqual(found({"/": page}, enabled_providers=("lark", "Bir ch")), [])
         self.assertEqual(found({"/": page}, enabled_providers=()), [("auth-unsupported-provider", "/")] * 2)
-        smells = auth_surface_smells({"/": page}, origin=ORIGIN, enabled_providers=("github",), **TENANT)
-        self.assertEqual([s.detail for s in smells], ["offers sign-in with Google, which is not enabled"])
+        smells = auth_surface_smells({"/": page}, origin=ORIGIN, enabled_providers=("birch",), **TENANT)
+        self.assertEqual([s.detail for s in smells], ["offers sign-in with Lark, which is not enabled"])
 
     def test_supported_providers_are_the_ones_the_products_domain_records(self):
-        page = landing('<button>Sign in with Google</button>')
+        page = landing('<button>Sign in with Lark</button>')
         self.assertEqual(found({"/": page}), [("auth-unsupported-provider", "/")])
-        latvor = replace(OULIPOLY.product("latvor"), enabled_providers=("GitHub", "Google"))
-        widened = replace(OULIPOLY, products=tuple(latvor if p.product_id == "latvor" else p for p in OULIPOLY.products))
+        rivetrun = replace(WINDROW.product("rivetrun"), enabled_providers=("Birch", "Lark"))
+        widened = replace(WINDROW, products=tuple(rivetrun if p.product_id == "rivetrun" else p for p in WINDROW.products))
         self.assertEqual(found({"/": page}, context=widened), [])
 
     def test_a_provider_slug_counts_only_when_the_tenant_knows_it(self):
         page = landing('<a href="/auth/acmeid">Continue</a>')
         self.assertEqual(found({"/": page}), [])
-        known = replace(OULIPOLY, provider_slugs=OULIPOLY.provider_slugs | {"acmeid"})
+        known = replace(WINDROW, provider_slugs=WINDROW.provider_slugs | {"acmeid"})
         self.assertEqual(found({"/": page}, context=known), [("auth-unsupported-provider", "/")])
 
     def test_own_methods_and_plain_phrases_are_not_providers(self):
@@ -143,7 +143,7 @@ class CredentialTest(unittest.TestCase):
 
 class OriginTest(unittest.TestCase):
     def test_sign_in_that_leaves_the_origin_is_refused(self):
-        offsite = landing(trigger='<a href="https://auth.oulipoly.ai/if/flow/login/">Sign in</a>')
+        offsite = landing(trigger='<a href="https://auth.windrow.example/if/flow/login/">Sign in</a>')
         posts = landing(modal=MODAL.replace('action="/session"', 'action="https://id.example.com/session"'))
         frame = landing('<iframe src="https://id.example.com/embed"></iframe>')
         self.assertEqual(
@@ -152,18 +152,18 @@ class OriginTest(unittest.TestCase):
         )
 
     def test_a_surface_served_from_another_host_is_refused(self):
-        self.assertEqual(found({"https://latvor-app.example.com/login": landing()}), [
-            ("auth-off-origin", "https://latvor-app.example.com/login")
+        self.assertEqual(found({"https://rivetrun-app.example.com/login": landing()}), [
+            ("auth-off-origin", "https://rivetrun-app.example.com/login")
         ])
         self.assertEqual(found({f"{ORIGIN}/": landing()}), [])
 
     def test_observed_hops_stay_on_the_origin(self):
-        bounce = {"/": ["/", "https://auth.oulipoly.ai/flow", f"{ORIGIN}/atlas/"]}
+        bounce = {"/": ["/", "https://auth.windrow.example/flow", f"{ORIGIN}/atlas/"]}
         self.assertEqual(found({}, hops=bounce), [("auth-off-origin", "/")])
-        away = {"/": ["/", "https://github.com/login/oauth/authorize", "https://app.example.com/"]}
-        smells = auth_surface_smells({}, origin=ORIGIN, hops=away, provider_hosts=("github.com",), **TENANT)
+        away = {"/": ["/", "https://birch.com/login/oauth/authorize", "https://app.example.com/"]}
+        smells = auth_surface_smells({}, origin=ORIGIN, hops=away, provider_hosts=("birch.com",), **TENANT)
         self.assertEqual([s.detail for s in smells], [
-            "bounces through app.example.com", "lands on app.example.com, not latvor.oulipoly.ai"
+            "bounces through app.example.com", "lands on app.example.com, not rivetrun.windrow.example"
         ])
 
     def test_sign_in_opens_inline_rather_than_navigating(self):

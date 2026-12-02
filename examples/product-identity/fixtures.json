@@ -2,22 +2,22 @@
   "cases": [
     {
       "custody_overrides": {},
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "accepted": true,
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 610,
+              "bytes": 562,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
+              "sha256": "4d315e54c95bee3a8d63f3c2623204411488d7711de484a52b595a0c5298d96f"
             },
             "mark": {
-              "bytes": 517,
+              "bytes": 469,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
+              "sha256": "afdeed233246769851ad0476eb308f65249a21cfb3c79a284f52e1fd7dacd680"
             }
           },
           "capabilities": [
@@ -29,153 +29,153 @@
           "claim_evidence": {
             "code-fixture": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/bundle.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/bundle.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "0aa200fb0b0940361065935d51ecf4fe35a3cafa98b33cd4d8a32450b99b0884"
               }
             ],
             "code-graph-health-labels": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "4a682a4a270866c1acc82082fb516b00c484a2974c313e966883628b912605ab"
               },
               {
                 "occurrence": "records/gh13-case-composed_hub@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "aed1e2e1bc294cb593edcce0d37661ee7ccb9137a0f1d3079db7c8ae8a6e014f"
+                "scope": "windrow-research-studies",
+                "sha256": "9d0db46d45a35c6b1f6eed525ae86f43571ae84d7d3759743859a08d519db106"
               },
               {
                 "occurrence": "records/gh13-case-god_node@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "a309ddb548947c1f02c5c4979440da3b297c71521b7a255345b1b44c61f858ac"
+                "scope": "windrow-research-studies",
+                "sha256": "58e69789906ce320d13d5a5372e7ada712a4c70e3b3fc86dbcb4afd590451af0"
               },
               {
                 "occurrence": "records/gh13-case-giant_research_report@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "8dce4f69c931bb0635f1a7d550d068744fc16dbf48769fa7518133f5d85a387f"
+                "scope": "windrow-research-studies",
+                "sha256": "5353707879227db67a301d6069595a2b6c833b1df236ea5cc06793a45ee5a37f"
               },
               {
                 "occurrence": "records/gh13-case-hollow_file_pointer@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "7d20bdfab1d4d08e94b5c6d590e3068e838f1572717eff86ad44041f14887049"
+                "scope": "windrow-research-studies",
+                "sha256": "3e033633c0003bf44157a8c7d7497941af830a7595b621ac1dabca6b4387b589"
               }
             ],
             "code-graph-health-maintenance": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "4a682a4a270866c1acc82082fb516b00c484a2974c313e966883628b912605ab"
               },
               {
                 "occurrence": "records/gh13-census@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "aa42a18091b6f64a232ec5391bd5b1588f95134850e53ca5bb595cc15d7be5a6"
+                "scope": "windrow-research-studies",
+                "sha256": "ff969b5e125208c8f281dcb9875c82f30f0da2349378603c64b2ed4689c4d62f"
               },
               {
                 "occurrence": "records/gh13-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "1fd224a2f4c537be7cf0a7933666b777dac6c946fee0c82aea2c7e3138dd3ab6"
+                "scope": "windrow-research-studies",
+                "sha256": "30b389c61fb0f21508129bb7c5ba8befaeb10dfc6b8431923e2a26b2060ad0fc"
               },
               {
                 "occurrence": "records/gh13-review-residuals@3",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "322236637cae9d3334419ff7b6e2ab4b9c47eff653476c0bc4fc0637c3678e9d"
+                "scope": "windrow-ecosystem",
+                "sha256": "f128e54e1966cddef0f90fa01bbc21b738eaa21c3950274492ce9f74e4a76a67"
               },
               {
                 "occurrence": "records/gh15-residual-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "83513db0d5941e3fbd96cb78a28239a9ba4c6b014c22d6309c406a14faed0626"
+                "scope": "windrow-research-studies",
+                "sha256": "0690fe5b8127e3c0e658ebb8d96d3759ffbcf3466fd963d05762092b61606f7d"
               },
               {
                 "occurrence": "records/gh15-residual-batch-01-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "861b8d50129734186e10fe4295a05e91f44e164b959cf26bcea08fadb189f7db"
+                "scope": "windrow-research-studies",
+                "sha256": "5577c0c4f6b9ddaae9fb6b504feff3e091e1a80e2f56b45b5833d65ab31777e7"
               },
               {
                 "occurrence": "records/gh15-residual-batch-02-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "e696a58158727564f0cdf4ad397fc2eaf7167fd4b8c556c91e5be104ae6c8b11"
+                "scope": "windrow-research-studies",
+                "sha256": "264a0f8509e84b65333032330b14a099bffde02d1f55a19843b9b90a478dfeaf"
               },
               {
                 "occurrence": "records/gh15-residual-batch-03-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "c669f84d57ee633d54753979478bfe1c6229344c938dda435be3c406bbe5bcf0"
+                "scope": "windrow-research-studies",
+                "sha256": "5691f745e1564662e6d53a7c45e78b825bf723d73915be2f3a8855ba9355cd72"
               },
               {
                 "occurrence": "records/gh15-residual-batch-04-verification@1",
-                "scope": "oulipoly-research-studies",
-                "sha256": "bd6bf83cda2a1c0a6f38e66b7fc7448e8e5421005daa94e1f3e7c15035a200c8"
+                "scope": "windrow-research-studies",
+                "sha256": "7091cef1b60a679f460f20080230f99174d8282332a0ae9d03cb057e0c07da98"
               }
             ],
             "code-graph-health-measured": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "4a682a4a270866c1acc82082fb516b00c484a2974c313e966883628b912605ab"
               },
               {
-                "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+                "occurrence": "records/fixture-gh13-classifier-publication@1",
+                "scope": "windrow-ecosystem",
+                "sha256": "7579cb86704a851a4bc03c7854e1b4091af100fe7f3d1f20f20d3103da5bd9ad"
               },
               {
-                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+                "occurrence": "records/fixture-gh13-classifier-verification@2",
+                "scope": "windrow-ecosystem",
+                "sha256": "a52894e48ab59e09329425de27149c709827c3c032b271ab94425f0d1cbb1cc2"
               },
               {
                 "occurrence": "records/gh13-bind-grammar@3",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "62beeedd3b993aa8156d25da607bf39ea255592391d81273b375b83b4c1e242d"
+                "scope": "windrow-ecosystem",
+                "sha256": "2263c656f16e11584db0d933e785aa44efe33b9b2afc02c9656c03350fb602f1"
               },
               {
-                "occurrence": "records/ws-agy-r16-opus55-mai-gh13-serve-classifier-verification@1",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "79131be6e205c377faf7982ca92706f80ba58d6cad4f2c6d2e350dbdd9dc638f"
+                "occurrence": "records/fixture-gh13-release-verification@1",
+                "scope": "windrow-ecosystem",
+                "sha256": "c2caa546cecdbe6e933efc45ba9e9eb4e9813abb71578fba38f7223a5b4a6c3a"
               }
             ],
             "code-graph-health-miss": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "4a682a4a270866c1acc82082fb516b00c484a2974c313e966883628b912605ab"
               },
               {
-                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+                "occurrence": "records/fixture-gh13-classifier-verification@2",
+                "scope": "windrow-ecosystem",
+                "sha256": "a52894e48ab59e09329425de27149c709827c3c032b271ab94425f0d1cbb1cc2"
               }
             ],
             "code-graph-health-qualified": [
               {
-                "occurrence": "538289f294b970b9813a00e437085a8ae3c9276f:apps/site/src/content/code-showcase/graph-health.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "4bf0f5216dd22ed165f1f89b092bfc91c0b3afd907554dab40bbbac760e377c5"
+                "occurrence": "fc64284bf390ee403d8640aac5d651173ee04816:apps/site/src/content/code-showcase/graph-health.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "4a682a4a270866c1acc82082fb516b00c484a2974c313e966883628b912605ab"
               },
               {
-                "occurrence": "records/ws-agy-r15-opus55-profiling-gh13-qualify-classifier-verification@2",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "f7b39a51e72c4d8e670ae203dca84ea91c74cde9bba1b1c532a2a6c50d9584e1"
+                "occurrence": "records/fixture-gh13-classifier-verification@2",
+                "scope": "windrow-ecosystem",
+                "sha256": "a52894e48ab59e09329425de27149c709827c3c032b271ab94425f0d1cbb1cc2"
               },
               {
-                "occurrence": "records/ws-agy-r14-opus55-semantic-profiler-gh13-classifier-commit@1",
-                "scope": "oulipoly-ecosystem",
-                "sha256": "28399d730d82668e5921604281c2886aff8123ccc855b1b11d28b607266561bd"
+                "occurrence": "records/fixture-gh13-classifier-publication@1",
+                "scope": "windrow-ecosystem",
+                "sha256": "7579cb86704a851a4bc03c7854e1b4091af100fe7f3d1f20f20d3103da5bd9ad"
               }
             ],
             "identity.maker-mission": [
               {
                 "occurrence": "/ served 2026-12-01T21:21:35Z",
-                "scope": "https://latvor.oulipoly.ai",
-                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+                "scope": "https://rivetrun.windrow.example",
+                "sha256": "3526bdee66d6413dd35c7ccc1a9f1f4d51147008f33e0ebd6cb3ee54bb0edae1"
               }
             ],
             "identity.tagline": [
               {
                 "occurrence": "/ served 2026-12-01T21:21:35Z",
-                "scope": "https://latvor.oulipoly.ai",
-                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+                "scope": "https://rivetrun.windrow.example",
+                "sha256": "3526bdee66d6413dd35c7ccc1a9f1f4d51147008f33e0ebd6cb3ee54bb0edae1"
               }
             ]
           },
@@ -316,17 +316,17 @@
             "code-graph-health-labels": "Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2",
             "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
             "code-graph-health-maintenance": "Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0",
-            "code-graph-health-measured": "Not illustrative: these labels and counts come from Oulipoly's own research graph, each traced to a commit and a graph record on the receipts page.",
+            "code-graph-health-measured": "Not illustrative: these labels and counts come from Windrow's own research graph, each traced to a commit and a graph record on the receipts page.",
             "code-graph-health-miss": "One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.",
             "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
             "code-health-lede": "Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.",
-            "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+            "code-lede": "Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.",
             "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
             "code-profiling-lede": "Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.",
             "code-relationships-lede": "Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.",
             "domains-lead": "Each domain page walks one sample through the same frame: a few questions, a lens for each, and how it changes over time.",
             "identity.maker-mission": "Our mission: to change how people work with AI. You shouldn’t have to know what to ask for.",
-            "identity.tagline": "Latvor by Oulipoly puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
+            "identity.tagline": "Rivetrun by Windrow puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
           },
           "commercial_copy": [
             {
@@ -335,7 +335,7 @@
             },
             {
               "copy_id": "code",
-              "sha256": "0b43897b41ff8f3c320936a123241abc5c3dbb2f9bdb828fc890c9e1ad35933e"
+              "sha256": "09066525372053cfdf8ae1293ce2acb4bc4caab212b8b3cbed63fbd025308b23"
             },
             {
               "copy_id": "domains",
@@ -343,26 +343,26 @@
             },
             {
               "copy_id": "home",
-              "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
+              "sha256": "cceef9e090c1122d78796f770ec29bfeb80020b9cb73f52365b78324f01e947d"
             }
           ],
           "edition": {
             "edition": 2,
-            "product_id": "latvor",
-            "sha256": "e947aaa54c8622ab382120379ea8c419ea724cd003cdd999769a1b957628c351"
+            "product_id": "rivetrun",
+            "sha256": "b5693a2307d2733fc2af1916ed41b42dfafb59a43cdf768aed9f3e718fc596e3"
           },
           "identity": {
-            "display_name": "Latvor",
-            "first_mention": "Latvor by Oulipoly",
-            "maker": "Oulipoly",
-            "maker_site": "https://oulipoly.ai/",
+            "display_name": "Rivetrun",
+            "first_mention": "Rivetrun by Windrow",
+            "maker": "Windrow",
+            "maker_site": "https://windrow.example/",
             "seller": {
-              "contact": "https://latvor.oulipoly.ai/enterprise/",
+              "contact": "https://rivetrun.windrow.example/enterprise/",
               "jurisdiction": "Nevada",
-              "legal_name": "Oulipoly LLC"
+              "legal_name": "Windrow LLC"
             }
           },
-          "publication_sha256": "05f018cf68a2b55631a076ddf0d9658198eeeaf771a95a46375700f59327685a",
+          "publication_sha256": "82632ad4ed0b7303c852ce2a61a35fcea33823b2cd5b4d03245097d16d0f3bd1",
           "routes": [
             "/",
             "/code/",
@@ -373,33 +373,33 @@
       },
       "finding": "C05",
       "id": "c05-current-edition",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "Site and console read one published edition and render the same identity values, claim registry and asset digests."
     },
     {
       "custody_overrides": {},
-      "edition": "latvor-edition-1.json",
+      "edition": "rivetrun-edition-1.json",
       "expect": {
         "rejected": "stale-edition",
         "subject": "edition 1"
       },
       "finding": "C05",
       "id": "c05-stale-edition",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "A surface still pinned to the superseded edition is refused, so the live site cannot keep the claims the head replaced."
     },
     {
       "custody_overrides": {
         "brand/mark.svg": null
       },
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "rejected": "missing-content",
         "subject": "brand/mark.svg"
       },
       "finding": "C05",
       "id": "c05-missing-mark",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "An asset the edition binds but custody cannot supply is refused."
     },
     {
@@ -408,34 +408,34 @@
           "utf8": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n"
         }
       },
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "rejected": "changed-content",
         "subject": "brand/mark.svg"
       },
       "finding": "C05",
       "id": "c05-changed-mark",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "Asset bytes that differ from the pinned digest are refused."
     },
     {
       "custody_overrides": {},
-      "edition": "latvor-edition-1.json",
+      "edition": "rivetrun-edition-1.json",
       "expect": {
         "accepted": true,
         "projection": {
           "assets": {
             "favicon": {
-              "bytes": 610,
+              "bytes": 562,
               "media_type": "image/svg+xml",
               "role": "favicon",
-              "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
+              "sha256": "4d315e54c95bee3a8d63f3c2623204411488d7711de484a52b595a0c5298d96f"
             },
             "mark": {
-              "bytes": 517,
+              "bytes": 469,
               "media_type": "image/svg+xml",
               "role": "mark",
-              "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
+              "sha256": "afdeed233246769851ad0476eb308f65249a21cfb3c79a284f52e1fd7dacd680"
             }
           },
           "capabilities": [
@@ -446,23 +446,23 @@
           "claim_evidence": {
             "code-fixture": [
               {
-                "occurrence": "a8192acce8487af82698056ed2079ef6239e1c89:apps/site/src/content/code-showcase/bundle.json",
-                "scope": "git:managed-ai-cloud",
-                "sha256": "6b015acc2fba1ce7ed55a8b52bfbf758bcc1b836f066a8290c42d2f6a079390c"
+                "occurrence": "fe288d0d1fa550647e830cfe0c5c8fda28c29535:apps/site/src/content/code-showcase/bundle.json",
+                "scope": "git:windrow-sample-site",
+                "sha256": "0aa200fb0b0940361065935d51ecf4fe35a3cafa98b33cd4d8a32450b99b0884"
               }
             ],
             "identity.maker-mission": [
               {
                 "occurrence": "/ served 2026-12-01T21:21:35Z",
-                "scope": "https://latvor.oulipoly.ai",
-                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+                "scope": "https://rivetrun.windrow.example",
+                "sha256": "3526bdee66d6413dd35c7ccc1a9f1f4d51147008f33e0ebd6cb3ee54bb0edae1"
               }
             ],
             "identity.tagline": [
               {
                 "occurrence": "/ served 2026-12-01T21:21:35Z",
-                "scope": "https://latvor.oulipoly.ai",
-                "sha256": "afebcf273045a728810ece6af9c0ed5515432e375c4923691993fd4a1ef5f88e"
+                "scope": "https://rivetrun.windrow.example",
+                "sha256": "3526bdee66d6413dd35c7ccc1a9f1f4d51147008f33e0ebd6cb3ee54bb0edae1"
               }
             ]
           },
@@ -582,13 +582,13 @@
             "code-fixture": "The figures below are illustrative, for an invented parcel-routing service. No profiler run produced them yet.",
             "code-graph-health-lede": "Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.",
             "code-health-lede": "Counts per revision on one axis: cycles, boundary shortcuts, very large files, and the result of each gate.",
-            "code-lede": "Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.",
+            "code-lede": "Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.",
             "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
             "code-profiling-lede": "Width shows how much code a change has to read; shade shows the hotspot score. Test-suite time and agent work time appear where they were measured.",
             "code-relationships-lede": "Modules, the imports between them, cycles, shortcuts past a boundary, and files that change together without importing each other.",
             "domains-lead": "Each domain page walks one sample through the same frame: a few questions, a lens for each, and how it changes over time.",
             "identity.maker-mission": "Our mission: to change how people work with AI. You shouldn’t have to know what to ask for.",
-            "identity.tagline": "Latvor by Oulipoly puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
+            "identity.tagline": "Rivetrun by Windrow puts every AI agent's work on one live map. You see what moved, trace why a task stalled, and redirect agents in plain English before anything ships."
           },
           "commercial_copy": [
             {
@@ -597,7 +597,7 @@
             },
             {
               "copy_id": "code",
-              "sha256": "c465fc828f428033df8ded0f7c274d959ddd8f023054c1f29d69d2a6c8387e91"
+              "sha256": "c1728ba2aa5889eea92be8221dc24117fa46497bb91e4d0e6c827f55d57208fb"
             },
             {
               "copy_id": "domains",
@@ -605,26 +605,26 @@
             },
             {
               "copy_id": "home",
-              "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
+              "sha256": "cceef9e090c1122d78796f770ec29bfeb80020b9cb73f52365b78324f01e947d"
             }
           ],
           "edition": {
             "edition": 1,
-            "product_id": "latvor",
-            "sha256": "df6d7d565978142eb0d91e28a824ea97bb138f74aacf8b853f805fbc5fdca466"
+            "product_id": "rivetrun",
+            "sha256": "cf68d07ec8908bd2fdad7b292bebde6e9ebd5f35508c913c0dc8d510188727a7"
           },
           "identity": {
-            "display_name": "Latvor",
-            "first_mention": "Latvor by Oulipoly",
-            "maker": "Oulipoly",
-            "maker_site": "https://oulipoly.ai/",
+            "display_name": "Rivetrun",
+            "first_mention": "Rivetrun by Windrow",
+            "maker": "Windrow",
+            "maker_site": "https://windrow.example/",
             "seller": {
-              "contact": "https://latvor.oulipoly.ai/enterprise/",
+              "contact": "https://rivetrun.windrow.example/enterprise/",
               "jurisdiction": "Nevada",
-              "legal_name": "Oulipoly LLC"
+              "legal_name": "Windrow LLC"
             }
           },
-          "publication_sha256": "59adc1323dc622e9087ae11dafadf7a660bb91334fa231017d4d5d79b999edb6",
+          "publication_sha256": "918f33f9d558bc7178f49706c86d1d77cd8ef682763236d22102b78fd18c706f",
           "routes": [
             "/",
             "/code/",
@@ -635,49 +635,49 @@
       },
       "finding": "C06",
       "id": "c06-current-copy",
-      "publication": "latvor-publication-1.json",
+      "publication": "rivetrun-publication-1.json",
       "purpose": "Display claims come only from approved copy bound to the published edition, each with its route and modality."
     },
     {
       "custody_overrides": {},
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "rejected": "unpublished-edition",
         "subject": "edition 2"
       },
       "finding": "C06",
       "id": "c06-unpublished-successor",
-      "publication": "latvor-publication-1.json",
+      "publication": "rivetrun-publication-1.json",
       "purpose": "Copy and Graph Health claims from an edition the publication head has not published yet are refused."
     },
     {
       "custody_overrides": {
         "copy/code-2.json": null
       },
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "rejected": "missing-content",
         "subject": "copy/code-2.json"
       },
       "finding": "C06",
       "id": "c06-missing-copy",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "Approved copy that custody cannot supply is refused."
     },
     {
       "custody_overrides": {
         "copy/code-2.json": {
-          "utf8": "{\n  \"copy_id\": \"code\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"code-bottlenecks-lede\": \"A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.\",\n    \"code-canvas-lede\": \"Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.\",\n    \"code-fixture\": \"The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.\",\n    \"code-graph-health-labels\": \"Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2\",\n    \"code-graph-health-lede\": \"Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.\",\n    \"code-graph-health-maintenance\": \"Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0\",\n    \"code-graph-health-measured\": \"Not illustrative: these labels and counts come from a research graph, each traced to a commit and a graph record on the receipts page.\",\n    \"code-graph-health-miss\": \"One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.\",\n    \"code-graph-health-qualified\": \"19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.\",\n    \"code-health-lede\": \"Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.\",\n    \"code-lede\": \"Planned: Latvor profiles each revision of a connected repository and keeps the findings over time.\",\n    \"code-numbers\": \"Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16\",\n    \"code-profiling-lede\": \"Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.\",\n    \"code-relationships-lede\": \"Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.\"\n  }\n}\n"
+          "utf8": "{\n  \"copy_id\": \"code\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"code-bottlenecks-lede\": \"A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.\",\n    \"code-canvas-lede\": \"Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.\",\n    \"code-fixture\": \"The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.\",\n    \"code-graph-health-labels\": \"Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2\",\n    \"code-graph-health-lede\": \"Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.\",\n    \"code-graph-health-maintenance\": \"Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0\",\n    \"code-graph-health-measured\": \"Not illustrative: these labels and counts come from a research graph, each traced to a commit and a graph record on the receipts page.\",\n    \"code-graph-health-miss\": \"One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.\",\n    \"code-graph-health-qualified\": \"19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.\",\n    \"code-health-lede\": \"Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.\",\n    \"code-lede\": \"Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.\",\n    \"code-numbers\": \"Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16\",\n    \"code-profiling-lede\": \"Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.\",\n    \"code-relationships-lede\": \"Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.\"\n  }\n}\n"
         }
       },
-      "edition": "latvor-edition-2.json",
+      "edition": "rivetrun-edition-2.json",
       "expect": {
         "rejected": "changed-content",
         "subject": "copy/code-2.json"
       },
       "finding": "C06",
       "id": "c06-changed-copy",
-      "publication": "latvor-publication-2.json",
+      "publication": "rivetrun-publication-2.json",
       "purpose": "Approved copy whose bytes changed after approval is refused."
     }
   ],
@@ -694,68 +694,68 @@
     "publication_kind": "products-identity-publication",
     "version": "1.7.0"
   },
-  "custody_scope": "latvor-workspace",
+  "custody_scope": "rivetrun-workspace",
   "files": {
     "custody/brand/favicon.svg": {
-      "bytes": 610,
-      "sha256": "52070984a73f65d856ff6466a1c7d6a181274d77d11a0883172f30c1654e1d7f"
+      "bytes": 562,
+      "sha256": "4d315e54c95bee3a8d63f3c2623204411488d7711de484a52b595a0c5298d96f"
     },
     "custody/brand/mark.svg": {
-      "bytes": 517,
-      "sha256": "5865b1374362827a13f9e77745dc4f39b0416b68efd1229e250bc075025268ff"
+      "bytes": 469,
+      "sha256": "afdeed233246769851ad0476eb308f65249a21cfb3c79a284f52e1fd7dacd680"
     },
     "custody/copy/business.json": {
       "bytes": 1352,
       "sha256": "d51ab9f421fc06bd69c2ecaf35dc71ca383e41fd85a61dc259cb69532c78e643"
     },
     "custody/copy/code-1.json": {
-      "bytes": 1391,
-      "sha256": "c465fc828f428033df8ded0f7c274d959ddd8f023054c1f29d69d2a6c8387e91"
+      "bytes": 1393,
+      "sha256": "c1728ba2aa5889eea92be8221dc24117fa46497bb91e4d0e6c827f55d57208fb"
     },
     "custody/copy/code-2.json": {
-      "bytes": 3054,
-      "sha256": "0b43897b41ff8f3c320936a123241abc5c3dbb2f9bdb828fc890c9e1ad35933e"
+      "bytes": 3055,
+      "sha256": "09066525372053cfdf8ae1293ce2acb4bc4caab212b8b3cbed63fbd025308b23"
     },
     "custody/copy/domains.json": {
       "bytes": 229,
       "sha256": "229bd66f1081cef9c5587534bf176c8d166389b42186fe5e2ecd4893d4c9a198"
     },
     "custody/copy/home.json": {
-      "bytes": 386,
-      "sha256": "89b0df36be9b5bd331f2fff9147bfbeed1ef03094e85005de80adb142f9b4aa4"
+      "bytes": 387,
+      "sha256": "cceef9e090c1122d78796f770ec29bfeb80020b9cb73f52365b78324f01e947d"
     },
-    "latvor-edition-1.json": {
-      "bytes": 9223,
-      "sha256": "df6d7d565978142eb0d91e28a824ea97bb138f74aacf8b853f805fbc5fdca466"
+    "rivetrun-edition-1.json": {
+      "bytes": 9285,
+      "sha256": "cf68d07ec8908bd2fdad7b292bebde6e9ebd5f35508c913c0dc8d510188727a7"
     },
-    "latvor-edition-2.json": {
-      "bytes": 16182,
-      "sha256": "e947aaa54c8622ab382120379ea8c419ea724cd003cdd999769a1b957628c351"
+    "rivetrun-edition-2.json": {
+      "bytes": 16079,
+      "sha256": "b5693a2307d2733fc2af1916ed41b42dfafb59a43cdf768aed9f3e718fc596e3"
     },
-    "latvor-publication-1.json": {
-      "bytes": 550,
-      "sha256": "59adc1323dc622e9087ae11dafadf7a660bb91334fa231017d4d5d79b999edb6"
+    "rivetrun-publication-1.json": {
+      "bytes": 562,
+      "sha256": "918f33f9d558bc7178f49706c86d1d77cd8ef682763236d22102b78fd18c706f"
     },
-    "latvor-publication-2.json": {
-      "bytes": 690,
-      "sha256": "05f018cf68a2b55631a076ddf0d9658198eeeaf771a95a46375700f59327685a"
+    "rivetrun-publication-2.json": {
+      "bytes": 697,
+      "sha256": "82632ad4ed0b7303c852ce2a61a35fcea33823b2cd5b4d03245097d16d0f3bd1"
     },
-    "latvor-served-20261201.json": {
-      "bytes": 4175,
-      "sha256": "b48062a9184f11b14daf35ee7f887caa6627bd86b1ff5c8e7083c63786becd83"
+    "rivetrun-served-20261201.json": {
+      "bytes": 4002,
+      "sha256": "1c024156d11505db0be31e85d2d167a4e0e23ac727952ffd0aa49384363b904d"
     }
   },
   "format": "products-identity-fixtures/1",
   "served": {
     "drift": {
-      "latvor-edition-1.json": {
+      "rivetrun-edition-1.json": {
         "aligned": true,
         "changed": [],
         "unobserved_routes": [],
         "unregistered": [],
         "unserved": []
       },
-      "latvor-edition-2.json": {
+      "rivetrun-edition-2.json": {
         "aligned": false,
         "changed": [
           [
@@ -805,9 +805,9 @@
         ]
       }
     },
-    "observation": "latvor-served-20261201.json",
+    "observation": "rivetrun-served-20261201.json",
     "observed_at": "2026-12-01T21:21:35Z",
-    "origin": "https://latvor.oulipoly.ai"
+    "origin": "https://rivetrun.windrow.example"
   },
   "site_registry": {
     "claims": {
@@ -920,10 +920,10 @@
         "path": "/domains/"
       }
     },
-    "commit": "538289f294b970b9813a00e437085a8ae3c9276f",
+    "commit": "fc64284bf390ee403d8640aac5d651173ee04816",
     "path": "apps/site/src/domains/claims.ts",
-    "repo": "managed-ai-cloud",
-    "sha256": "bbfcc4fc679e60d79e93a95c819e6d996bb0f08780107143f962ce9ee547ad04"
+    "repo": "windrow-sample-site",
+    "sha256": "2c18a2231a7a76b04d3175217a588ecba200113858e417131cd9237612c05421"
   },
   "source_findings": {
     "C05": {
@@ -952,7 +952,7 @@
           "claim_registry"
         ]
       },
-      "repo": "managed-ai-cloud",
+      "repo": "windrow-sample-site",
       "retained_by_consumer": [
         "image sizes",
         "accessible labels",
@@ -970,7 +970,7 @@
           "commercial_copy"
         ]
       },
-      "repo": "managed-ai-cloud",
+      "repo": "windrow-sample-site",
       "retained_by_consumer": [
         "page rendering",
         "authorized delivery",

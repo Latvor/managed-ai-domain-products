@@ -13,6 +13,7 @@ names, the title and description meta tags.
 
 from collections.abc import Iterable, Mapping, Sequence
 
+from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import Smell, copy_of, ordered, phrase_hits, read_page
 from products_tenant_context import Pillar, TenantContext
 
@@ -35,8 +36,9 @@ def missing_pillars(text: str, pillars: Sequence[Pillar]) -> dict[str, list[str]
 
 
 def positioning_smells(
-    pages: Mapping[str, str], *, context: TenantContext, positioned_routes: Iterable[str] = ("/",)
-) -> tuple[Smell, ...]:
+    pages: Mapping[str, str], *, context: TenantContext | None = None,
+    positioned_routes: Iterable[str] = ("/",), mounted: MountedDiscovery | None = None,
+) -> tuple[Smell | Finding, ...]:
     """Every positioning smell across the captured public routes of one product.
 
     `pages` maps a route path to its captured markup and `context` is the tenant's discovered
@@ -45,6 +47,13 @@ def positioning_smells(
     tuple when every route passes.
     """
     positioned = set(positioned_routes)
+    if mounted is not None:
+        return tuple(
+            result for route, markup in pages.items()
+            for result in mounted.assess(markup, route, offers=False, require_claim=route in positioned)
+        )
+    if context is None:
+        raise ValueError("positioning gate needs a mounted discovery reader or a legacy context")
     smells: list[Smell] = []
     for route, markup in pages.items():
         copy = copy_of(read_page(markup))
