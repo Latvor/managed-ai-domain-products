@@ -1,5 +1,7 @@
 import unittest
 
+from oulipoly_tenant import OULIPOLY
+
 from products_workshop_gate import (
     MAX_GUIDE_WORDS,
     show_tell_smells,
@@ -30,6 +32,7 @@ def canvas(*, zoom="L0", islands=ISLANDS, guided=(), layer_extra="", chrome="", 
 
 
 def codes(*args, **options):
+    options.setdefault("context", OULIPOLY)
     return [s.code for s in workshop_scale_smells(*args, **options)]
 
 
@@ -102,7 +105,12 @@ class ShowTellTest(unittest.TestCase):
             f"<section><h2>Every workspace at once</h2><p>{LOREM * 3}</p>{canvas()}</section>"
             f'<section><h2>Receipts</h2><figure><img src="/r.svg" alt="Receipt"><figcaption>{LOREM}</figcaption></figure></section>'
         )
-        self.assertEqual(show_tell_smells({"/": self.page(body)}), ())
+        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=OULIPOLY), ())
+
+    def test_the_live_canvas_shows_only_in_markup_the_tenant_names(self):
+        body = f"<section><h2>Every workspace at once</h2><p>{LOREM}</p>{canvas()}</section>"
+        self.assertEqual(show_tell_smells({"/": self.page(body)}, context=OULIPOLY), ())
+        self.assertEqual([s.code for s in show_tell_smells({"/": self.page(body)})], ["show-missing"])
 
     def test_a_page_that_only_tells_is_refused(self):
         smells = show_tell_smells({"/demos/": self.page(f"<section><h2>Why</h2><p>{LOREM * 8}</p></section>")})
