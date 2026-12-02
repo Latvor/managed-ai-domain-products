@@ -1,0 +1,138 @@
+{
+  "format": "tour-session/1",
+  "run": "landing-tour-run-1",
+  "tour_sha256": "b50e60fd247c5ece22eafa958cb8aff6c6d3e08c093a0c019fd9c40db9bcb11b",
+  "viewport": {
+    "width": 1200,
+    "height": 760
+  },
+  "overlay": {
+    "tour": [
+      16,
+      16,
+      300,
+      128
+    ],
+    "intent_bar": [
+      400,
+      696,
+      400,
+      48
+    ]
+  },
+  "landmarks": [
+    {
+      "id": "ledger-settlement",
+      "kind": "neighborhood",
+      "box": [
+        364,
+        212,
+        236,
+        236
+      ]
+    },
+    {
+      "id": "dispute-hold-policy",
+      "kind": "neighborhood",
+      "box": [
+        266,
+        418,
+        160,
+        160
+      ]
+    },
+    {
+      "id": "pricing-packaging-evidence",
+      "kind": "neighborhood",
+      "box": [
+        658,
+        186,
+        228,
+        228
+      ]
+    },
+    {
+      "id": "surface-design-and-receipts",
+      "kind": "neighborhood",
+      "box": [
+        608,
+        428,
+        184,
+        184
+      ]
+    },
+    {
+      "id": "traj-instant-payouts",
+      "kind": "goal",
+      "box": [
+        158.1,
+        569.7,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "traj-self-serve-enterprise",
+      "kind": "goal",
+      "box": [
+        1084.7,
+        243.1,
+        24,
+        24
+      ]
+    }
+  ],
+  "events": [
+    {
+      "t_ms": 0,
+      "type": "state",
+      "state": "running",
+      "node": "g0",
+      "view": "info"
+    },
+    {
+      "t_ms": 600,
+      "type": "choice",
+      "node": "g0",
+      "choice": 0
+    },
+    {
+      "t_ms": 1400,
+      "type": "choice",
+      "node": "g1",
+      "choice": 0
+    },
+    {
+      "t_ms": 2100,
+      "type": "canvas-input",
+      "input": "pointer"
+    },
+    {
+      "t_ms": 2160,
+      "type": "state",
+      "state": "paused",
+      "node": "g3",
+      "view": "info"
+    },
+    {
+      "t_ms": 4000,
+      "type": "state",
+      "state": "running",
+      "node": "g3",
+      "view": "info"
+    },
+    {
+      "t_ms": 4700,
+      "type": "choice",
+      "node": "g3",
+      "choice": 0
+    },
+    {
+      "t_ms": 4760,
+      "type": "state",
+      "state": "finished",
+      "node": "L_info_movement",
+      "view": "info"
+    }
+  ]
+}

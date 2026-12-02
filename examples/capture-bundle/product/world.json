@@ -1,0 +1,1002 @@
+{
+  "format": "latvor-atlas-world/1",
+  "names": {
+    "product": "Latvor",
+    "maker": "Oulipoly"
+  },
+  "title": "Authentic Information Graph Specimen: Splitting and Merging Neighborhoods, Frontier Predictions, Compass Trajectories, Heatmaps, and Zones of Influence",
+  "as_of": "2026-12-02T03:24:41Z",
+  "cut": "public",
+  "mode": "replay",
+  "source": {
+    "kind": "reviewed specimen",
+    "sha256": "9f2b5f93b8d8c3d72e95650dfa4445af4f0461a3db158a2a104f15aac3d84ac2"
+  },
+  "maturity": [
+    {
+      "key": "established",
+      "label": "Established",
+      "stage": "verified"
+    },
+    {
+      "key": "integrated",
+      "label": "Integrated",
+      "stage": "promoting"
+    },
+    {
+      "key": "predicted",
+      "label": "Predicted",
+      "stage": "composing"
+    },
+    {
+      "key": "revised",
+      "label": "Revised",
+      "stage": "revising"
+    }
+  ],
+  "lenses": [
+    {
+      "artifact_types": [
+        "invariant",
+        "api-contract",
+        "state-machine",
+        "rounding-contract",
+        "accessibility-invariant"
+      ],
+      "id": "code",
+      "label": "Code"
+    },
+    {
+      "artifact_types": [
+        "empirical-finding",
+        "threshold-study",
+        "reserve-model"
+      ],
+      "id": "research",
+      "label": "Research"
+    },
+    {
+      "artifact_types": [
+        "fee-schedule",
+        "margin-invariant",
+        "pricing-curve",
+        "billing-rule",
+        "hold-contract"
+      ],
+      "id": "business",
+      "label": "Business"
+    },
+    {
+      "artifact_types": [
+        "visual-tokens",
+        "copy-block",
+        "receipt-layout"
+      ],
+      "id": "brand",
+      "label": "Brand"
+    },
+    {
+      "artifact_types": [
+        "reconciliation-rule",
+        "backoff-bound",
+        "evidence-schema"
+      ],
+      "id": "operations",
+      "label": "Operations"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "key": "ledger-settlement",
+      "name": "Settlement and Idempotency Core",
+      "lenses": [
+        "code",
+        "operations",
+        "business"
+      ],
+      "topology": {
+        "detail": "Spinning off Dispute Reserve and Risk Boundary as chargeback hold rules decouple from core double-entry clearing.",
+        "state": "splitting"
+      },
+      "agents": {
+        "local": 2,
+        "bridge_hops": 0,
+        "scope": "Reads only Settlement and Idempotency Core interior and shoreline predictions."
+      },
+      "nodes": [
+        {
+          "id": "ledger-settlement/ledger-append-invariant",
+          "key": "ledger-append-invariant",
+          "label": "Append-only ledger invariant",
+          "type": "invariant",
+          "lens": "code",
+          "note": "Double-entry balance invariant verified across replay checks.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "ledger-settlement/idempotency-key-contract",
+          "key": "idempotency-key-contract",
+          "label": "Idempotency key API contract",
+          "type": "api-contract",
+          "lens": "code",
+          "note": "24-hour key window and payload hash contract locked.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "ledger-settlement/settlement-reconciliation-rule",
+          "key": "settlement-reconciliation-rule",
+          "label": "T+0 clearing reconciliation rule",
+          "type": "reconciliation-rule",
+          "lens": "operations",
+          "note": "Matched against clearing house settlement ledger with zero drift.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "ledger-settlement/fee-capture-schedule",
+          "key": "fee-capture-schedule",
+          "label": "Interchange fee schedule model",
+          "type": "fee-schedule",
+          "lens": "business",
+          "note": "Card-network tier table pinned to active processor rates.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "ledger-settlement/pred-partial-reversal-state",
+          "key": "pred-partial-reversal-state",
+          "label": "Partial reversal state machine",
+          "type": "state-machine",
+          "lens": "code",
+          "note": "Prediction: splits settled captures while preserving the append-only ledger invariant.",
+          "ring": "shoreline",
+          "maturity": "predicted",
+          "stage": "composing"
+        },
+        {
+          "id": "ledger-settlement/pred-retry-backoff-bound",
+          "key": "pred-retry-backoff-bound",
+          "label": "Exponential retry backoff bound",
+          "type": "backoff-bound",
+          "lens": "operations",
+          "note": "Revising: tail-latency evidence crossed the 400 ms ceiling.",
+          "ring": "shoreline",
+          "maturity": "revised",
+          "stage": "revising"
+        },
+        {
+          "id": "ledger-settlement/pred-split-dispute-cluster",
+          "key": "pred-split-dispute-cluster",
+          "label": "Dispute reserve hold contract",
+          "type": "hold-contract",
+          "lens": "business",
+          "note": "Splitting into the adjacent Dispute Reserve neighborhood as chargeback rules diverge.",
+          "ring": "shoreline",
+          "maturity": "integrated",
+          "stage": "promoting"
+        }
+      ],
+      "edges": [
+        [
+          "ledger-settlement/ledger-append-invariant",
+          "ledger-settlement/pred-partial-reversal-state"
+        ],
+        [
+          "ledger-settlement/idempotency-key-contract",
+          "ledger-settlement/pred-partial-reversal-state"
+        ],
+        [
+          "ledger-settlement/idempotency-key-contract",
+          "ledger-settlement/pred-retry-backoff-bound"
+        ],
+        [
+          "ledger-settlement/settlement-reconciliation-rule",
+          "ledger-settlement/pred-partial-reversal-state"
+        ],
+        [
+          "ledger-settlement/fee-capture-schedule",
+          "ledger-settlement/pred-split-dispute-cluster"
+        ],
+        [
+          "ledger-settlement/settlement-reconciliation-rule",
+          "ledger-settlement/pred-split-dispute-cluster"
+        ]
+      ]
+    },
+    {
+      "key": "dispute-hold-policy",
+      "name": "Dispute Reserve and Risk Boundary",
+      "lenses": [
+        "code",
+        "research",
+        "operations"
+      ],
+      "topology": {
+        "detail": "Newly split neighborhood isolating empirical hold thresholds and dispute schemas behind one clean contract bridge.",
+        "state": "emerging-split"
+      },
+      "agents": {
+        "local": 1,
+        "bridge_hops": 1,
+        "scope": "Works inside Dispute Reserve and Risk Boundary; crosses one bridge to verify signature header reuse on Idempotency key API contract."
+      },
+      "nodes": [
+        {
+          "id": "dispute-hold-policy/chargeback-evidence-schema",
+          "key": "chargeback-evidence-schema",
+          "label": "Chargeback evidence schema",
+          "type": "evidence-schema",
+          "lens": "operations",
+          "note": "Issuer dispute packet fields verified against card network schema.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "dispute-hold-policy/fraud-false-positive-study",
+          "key": "fraud-false-positive-study",
+          "label": "False-positive hold study",
+          "type": "threshold-study",
+          "lens": "research",
+          "note": "Empirical threshold curve linking hold strictness to merchant churn.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "dispute-hold-policy/pred-adaptive-reserve-floor",
+          "key": "pred-adaptive-reserve-floor",
+          "label": "Adaptive reserve floor model",
+          "type": "reserve-model",
+          "lens": "research",
+          "note": "Prediction: dynamic hold ratio lowers capital lockup while keeping loss bounded.",
+          "ring": "shoreline",
+          "maturity": "predicted",
+          "stage": "composing"
+        },
+        {
+          "id": "dispute-hold-policy/pred-risk-webhook-envelope",
+          "key": "pred-risk-webhook-envelope",
+          "label": "Signed risk webhook envelope",
+          "type": "api-contract",
+          "lens": "code",
+          "note": "Contract ready to promote once Adaptive reserve floor model clears replay.",
+          "ring": "shoreline",
+          "maturity": "integrated",
+          "stage": "promoting"
+        }
+      ],
+      "edges": [
+        [
+          "dispute-hold-policy/chargeback-evidence-schema",
+          "dispute-hold-policy/pred-risk-webhook-envelope"
+        ],
+        [
+          "dispute-hold-policy/fraud-false-positive-study",
+          "dispute-hold-policy/pred-adaptive-reserve-floor"
+        ],
+        [
+          "dispute-hold-policy/pred-adaptive-reserve-floor",
+          "dispute-hold-policy/pred-risk-webhook-envelope"
+        ]
+      ]
+    },
+    {
+      "key": "pricing-packaging-evidence",
+      "name": "Tier Economics and Buyer Conversion",
+      "lenses": [
+        "research",
+        "business",
+        "brand"
+      ],
+      "topology": {
+        "detail": "Pricing economics and buyer conversion tokens are merging into one neighborhood because elasticity findings directly govern pricing-table copy and margin checks.",
+        "state": "merging"
+      },
+      "agents": {
+        "local": 2,
+        "bridge_hops": 0,
+        "scope": "Keeps research cohort data, margin invariants, and pricing tokens in one local graph."
+      },
+      "nodes": [
+        {
+          "id": "pricing-packaging-evidence/elasticity-cohort-finding",
+          "key": "elasticity-cohort-finding",
+          "label": "Usage-tier elasticity finding",
+          "type": "empirical-finding",
+          "lens": "research",
+          "note": "Willingness-to-pay curve replicated across mid-market cohort.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "pricing-packaging-evidence/margin-floor-invariant",
+          "key": "margin-floor-invariant",
+          "label": "Gross-margin floor invariant",
+          "type": "margin-invariant",
+          "lens": "business",
+          "note": "Contribution margin floor enforced automatically across volume discounts.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "pricing-packaging-evidence/counterpoise-pricing-tokens",
+          "key": "counterpoise-pricing-tokens",
+          "label": "Pricing table visual tokens",
+          "type": "visual-tokens",
+          "lens": "brand",
+          "note": "Approved typography, contrast, and currency alignment tokens.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "pricing-packaging-evidence/annual-billing-rule",
+          "key": "annual-billing-rule",
+          "label": "Annual billing period rule",
+          "type": "billing-rule",
+          "lens": "business",
+          "note": "Twelve months billed for ten, stated cleanly as 2 months free.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "pricing-packaging-evidence/pred-volume-step-curve",
+          "key": "pred-volume-step-curve",
+          "label": "Volume step-down pricing curve",
+          "type": "pricing-curve",
+          "lens": "business",
+          "note": "Prediction: smooth volume tiers lift annual commitment above the margin floor.",
+          "ring": "shoreline",
+          "maturity": "predicted",
+          "stage": "composing"
+        },
+        {
+          "id": "pricing-packaging-evidence/pred-checkout-proof-strip",
+          "key": "pred-checkout-proof-strip",
+          "label": "Checkout value-proof copy block",
+          "type": "copy-block",
+          "lens": "brand",
+          "note": "Revising copy tokens to bind directly to the elasticity finding and billing rule.",
+          "ring": "shoreline",
+          "maturity": "revised",
+          "stage": "revising"
+        }
+      ],
+      "edges": [
+        [
+          "pricing-packaging-evidence/elasticity-cohort-finding",
+          "pricing-packaging-evidence/pred-volume-step-curve"
+        ],
+        [
+          "pricing-packaging-evidence/margin-floor-invariant",
+          "pricing-packaging-evidence/pred-volume-step-curve"
+        ],
+        [
+          "pricing-packaging-evidence/counterpoise-pricing-tokens",
+          "pricing-packaging-evidence/pred-checkout-proof-strip"
+        ],
+        [
+          "pricing-packaging-evidence/annual-billing-rule",
+          "pricing-packaging-evidence/pred-checkout-proof-strip"
+        ],
+        [
+          "pricing-packaging-evidence/pred-volume-step-curve",
+          "pricing-packaging-evidence/pred-checkout-proof-strip"
+        ]
+      ]
+    },
+    {
+      "key": "surface-design-and-receipts",
+      "name": "Merchant Surface and Audit Receipts",
+      "lenses": [
+        "brand",
+        "code",
+        "operations"
+      ],
+      "topology": {
+        "detail": "Cohesive surface neighborhood pairing printmaker visual tokens with cryptographic receipt contracts and keyboard invariants.",
+        "state": "stable-expanding"
+      },
+      "agents": {
+        "local": 1,
+        "bridge_hops": 0,
+        "scope": "Works inside Merchant Surface and Audit Receipts; watches one bridge to Partial reversal state machine for payload updates."
+      },
+      "nodes": [
+        {
+          "id": "surface-design-and-receipts/visual-token-palette",
+          "key": "visual-token-palette",
+          "label": "Printmaker ink and paper tokens",
+          "type": "visual-tokens",
+          "lens": "brand",
+          "note": "Contrast tokens locked for light paper canvas and dense inspection tables.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "surface-design-and-receipts/receipt-hash-binding",
+          "key": "receipt-hash-binding",
+          "label": "Cryptographic receipt binding spec",
+          "type": "api-contract",
+          "lens": "code",
+          "note": "Every rendered invoice and reversal receipt binds to its immutable ledger digest.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "surface-design-and-receipts/keyboard-focus-invariant",
+          "key": "keyboard-focus-invariant",
+          "label": "Keyboard navigation invariant",
+          "type": "accessibility-invariant",
+          "lens": "code",
+          "note": "Zero focus traps verified across inspector panels and disclosure views.",
+          "ring": "interior",
+          "maturity": "established",
+          "stage": "verified"
+        },
+        {
+          "id": "surface-design-and-receipts/pred-reversal-receipt-view",
+          "key": "pred-reversal-receipt-view",
+          "label": "Partial-reversal receipt layout",
+          "type": "receipt-layout",
+          "lens": "brand",
+          "note": "Prediction: renders line-item delta and linked ledger proof with zero layout shift.",
+          "ring": "shoreline",
+          "maturity": "predicted",
+          "stage": "composing"
+        },
+        {
+          "id": "surface-design-and-receipts/pred-locale-currency-format",
+          "key": "pred-locale-currency-format",
+          "label": "Multi-currency precision contract",
+          "type": "rounding-contract",
+          "lens": "code",
+          "note": "Minor-unit rounding contract passing verification across 28 currencies.",
+          "ring": "shoreline",
+          "maturity": "integrated",
+          "stage": "promoting"
+        }
+      ],
+      "edges": [
+        [
+          "surface-design-and-receipts/visual-token-palette",
+          "surface-design-and-receipts/pred-reversal-receipt-view"
+        ],
+        [
+          "surface-design-and-receipts/receipt-hash-binding",
+          "surface-design-and-receipts/pred-reversal-receipt-view"
+        ],
+        [
+          "surface-design-and-receipts/keyboard-focus-invariant",
+          "surface-design-and-receipts/pred-reversal-receipt-view"
+        ],
+        [
+          "surface-design-and-receipts/receipt-hash-binding",
+          "surface-design-and-receipts/pred-locale-currency-format"
+        ]
+      ]
+    }
+  ],
+  "bridges": [
+    {
+      "id": "bridge-1",
+      "from": "dispute-hold-policy/pred-risk-webhook-envelope",
+      "to": "ledger-settlement/idempotency-key-contract",
+      "type": "contract-dependency",
+      "hop_reason": "Verifies shared signature header schema without loading core clearing code."
+    },
+    {
+      "id": "bridge-2",
+      "from": "pricing-packaging-evidence/margin-floor-invariant",
+      "to": "ledger-settlement/fee-capture-schedule",
+      "type": "economic-invariant",
+      "hop_reason": "Reads active card-network interchange bounds for contribution margin checks."
+    },
+    {
+      "id": "bridge-3",
+      "from": "surface-design-and-receipts/pred-reversal-receipt-view",
+      "to": "ledger-settlement/pred-partial-reversal-state",
+      "type": "payload-contract",
+      "hop_reason": "Subscribes to reversal payload schema promotion before finalizing receipt layout."
+    },
+    {
+      "id": "bridge-4",
+      "from": "surface-design-and-receipts/receipt-hash-binding",
+      "to": "pricing-packaging-evidence/annual-billing-rule",
+      "type": "disclosure-binding",
+      "hop_reason": "Binds billing-period wording on merchant receipts to the active billing rule."
+    }
+  ],
+  "goals": [
+    {
+      "id": "traj-instant-payouts",
+      "title": "Instant Multi-Currency Payouts",
+      "origin": [
+        "ledger-settlement",
+        "surface-design-and-receipts"
+      ],
+      "compass": {
+        "id": "compass-fx-settlement-window",
+        "label": "FX Cutover and Reserve Adequacy Checkpoint",
+        "forecast": "Forecasts liquidity exposure and minor-unit rounding invariants required before activating instant cross-currency payouts.",
+        "depends_on": [
+          "ledger-settlement/ledger-append-invariant",
+          "ledger-settlement/pred-partial-reversal-state",
+          "surface-design-and-receipts/pred-locale-currency-format"
+        ]
+      }
+    },
+    {
+      "id": "traj-self-serve-enterprise",
+      "title": "Self-Serve Volume Expansion",
+      "origin": [
+        "pricing-packaging-evidence",
+        "dispute-hold-policy"
+      ],
+      "compass": {
+        "id": "compass-margin-risk-alignment",
+        "label": "Margin Floor vs. Dispute Exposure Checkpoint",
+        "forecast": "Verifies that high-volume pricing tiers remain above Gross-margin floor invariant under elevated chargeback scenarios prior to rollout.",
+        "depends_on": [
+          "pricing-packaging-evidence/margin-floor-invariant",
+          "pricing-packaging-evidence/pred-volume-step-curve",
+          "dispute-hold-policy/pred-adaptive-reserve-floor"
+        ]
+      }
+    }
+  ],
+  "heatmaps": [
+    {
+      "key": "activity",
+      "label": "Activity",
+      "reading": "Shows where agents and engineers are actively reshaping live frontier predictions right now.",
+      "hot": [
+        "ledger-settlement/pred-partial-reversal-state",
+        "ledger-settlement/pred-retry-backoff-bound",
+        "pricing-packaging-evidence/pred-volume-step-curve"
+      ],
+      "cool": [
+        "ledger-settlement/ledger-append-invariant",
+        "surface-design-and-receipts/visual-token-palette"
+      ],
+      "inverted": false
+    },
+    {
+      "key": "churn",
+      "label": "Prediction churn",
+      "reading": "Highlights frontier predictions revising as new latency or cohort evidence lands.",
+      "hot": [
+        "ledger-settlement/pred-retry-backoff-bound",
+        "pricing-packaging-evidence/pred-checkout-proof-strip"
+      ],
+      "cool": [
+        "ledger-settlement/idempotency-key-contract",
+        "pricing-packaging-evidence/annual-billing-rule"
+      ],
+      "inverted": false
+    },
+    {
+      "key": "debt",
+      "label": "Health and debt risk",
+      "reading": "Pinpoints structural coupling pressure along the splitting seam between core settlement and dispute reserves.",
+      "hot": [
+        "ledger-settlement/pred-split-dispute-cluster",
+        "dispute-hold-policy/pred-adaptive-reserve-floor"
+      ],
+      "cool": [
+        "surface-design-and-receipts/keyboard-focus-invariant"
+      ],
+      "inverted": false
+    },
+    {
+      "key": "coverage",
+      "label": "Verification coverage",
+      "reading": "Separates deeply verified interior invariants from thinner frontier models awaiting replay checks.",
+      "hot": [
+        "dispute-hold-policy/pred-adaptive-reserve-floor",
+        "pricing-packaging-evidence/pred-checkout-proof-strip"
+      ],
+      "cool": [
+        "ledger-settlement/ledger-append-invariant",
+        "ledger-settlement/idempotency-key-contract",
+        "surface-design-and-receipts/keyboard-focus-invariant"
+      ],
+      "inverted": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "zoi-ledger-invariant",
+      "label": "Append-only ledger influence contour",
+      "source": "ledger-settlement/ledger-append-invariant",
+      "spans": [
+        "ledger-settlement",
+        "dispute-hold-policy",
+        "surface-design-and-receipts"
+      ],
+      "role": "Replaces 27 intersecting dependency edges at macro zoom with one calm spatial contour.",
+      "downstream": 9,
+      "capability": "Instant blast-radius readout and regression gating across three neighborhoods."
+    },
+    {
+      "id": "zoi-fee-schedule",
+      "label": "Interchange cost influence contour",
+      "source": "ledger-settlement/fee-capture-schedule",
+      "spans": [
+        "ledger-settlement",
+        "pricing-packaging-evidence"
+      ],
+      "role": "Shows economic radiation from processor fees into volume pricing tiers.",
+      "downstream": 4,
+      "capability": "Flags automatic overlap when processor rates shift while pricing tiers compose."
+    },
+    {
+      "id": "zoi-partial-reversal",
+      "label": "Partial reversal frontier contour",
+      "source": "ledger-settlement/pred-partial-reversal-state",
+      "spans": [
+        "ledger-settlement",
+        "surface-design-and-receipts"
+      ],
+      "role": "Traces frontier ripple from the reversal state machine into receipt rendering.",
+      "downstream": 3,
+      "capability": "Bounds agent context pruning and signals clean split or merge pressure."
+    }
+  ],
+  "asks": [
+    {
+      "key": "revising",
+      "chip": "Which predictions are revising?",
+      "answer": "Two frontier predictions are revising on fresh evidence: Exponential retry backoff bound after tail latency crossed 400 ms, and Checkout value-proof copy block to match the updated volume step-down pricing curve.",
+      "drill": "ledger-settlement",
+      "marks": [
+        "ledger-settlement/pred-retry-backoff-bound",
+        "pricing-packaging-evidence/pred-checkout-proof-strip"
+      ],
+      "neighborhoods": [
+        "ledger-settlement",
+        "pricing-packaging-evidence"
+      ]
+    },
+    {
+      "key": "influence",
+      "chip": "Show blast radius of ledger invariant",
+      "answer": "The Append-only ledger invariant Zone of Influence reaches 3 neighborhoods and 9 downstream artifacts, with every crossing verified. Aggregate contour math keeps blast radius legible without rendering 27 overlapping lines.",
+      "drill": "ledger-settlement",
+      "marks": [
+        "ledger-settlement/ledger-append-invariant",
+        "dispute-hold-policy/pred-adaptive-reserve-floor",
+        "surface-design-and-receipts/receipt-hash-binding"
+      ],
+      "neighborhoods": [
+        "ledger-settlement",
+        "dispute-hold-policy",
+        "surface-design-and-receipts"
+      ]
+    },
+    {
+      "key": "compass",
+      "chip": "Are we aligned with instant payouts?",
+      "answer": "The Instant Multi-Currency Payouts trajectory tracks toward the FX Cutover and Reserve Adequacy Compass checkpoint. Two frontier predictions must confirm first: Partial reversal state machine and Multi-currency precision contract.",
+      "drill": "ledger-settlement",
+      "marks": [
+        "ledger-settlement/pred-partial-reversal-state",
+        "surface-design-and-receipts/pred-locale-currency-format"
+      ],
+      "neighborhoods": [
+        "ledger-settlement",
+        "surface-design-and-receipts"
+      ]
+    },
+    {
+      "key": "locality",
+      "chip": "Where are agents working now?",
+      "answer": "Six agents are operating inside their home neighborhoods with tight local context. One agent in Dispute Reserve and Risk Boundary is making a single bridge hop to verify the Idempotency key API contract header schema.",
+      "drill": "dispute-hold-policy",
+      "marks": [
+        "ledger-settlement/pred-partial-reversal-state",
+        "dispute-hold-policy/pred-risk-webhook-envelope",
+        "pricing-packaging-evidence/pred-volume-step-curve",
+        "surface-design-and-receipts/pred-reversal-receipt-view"
+      ],
+      "neighborhoods": [
+        "ledger-settlement",
+        "dispute-hold-policy",
+        "pricing-packaging-evidence",
+        "surface-design-and-receipts"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "traj-instant-payouts",
+      "title": "Instant Multi-Currency Payouts",
+      "goal": "traj-instant-payouts",
+      "tasks": [
+        {
+          "id": "traj-instant-payouts:ledger-append-invariant",
+          "title": "Hold Append-only ledger invariant",
+          "advances": "ledger-settlement/ledger-append-invariant",
+          "state": "held"
+        },
+        {
+          "id": "traj-instant-payouts:pred-partial-reversal-state",
+          "title": "Compose Partial reversal state machine",
+          "advances": "ledger-settlement/pred-partial-reversal-state",
+          "state": "running"
+        },
+        {
+          "id": "traj-instant-payouts:pred-locale-currency-format",
+          "title": "Promote Multi-currency precision contract",
+          "advances": "surface-design-and-receipts/pred-locale-currency-format",
+          "state": "running"
+        }
+      ]
+    },
+    {
+      "id": "traj-self-serve-enterprise",
+      "title": "Self-Serve Volume Expansion",
+      "goal": "traj-self-serve-enterprise",
+      "tasks": [
+        {
+          "id": "traj-self-serve-enterprise:margin-floor-invariant",
+          "title": "Hold Gross-margin floor invariant",
+          "advances": "pricing-packaging-evidence/margin-floor-invariant",
+          "state": "held"
+        },
+        {
+          "id": "traj-self-serve-enterprise:pred-volume-step-curve",
+          "title": "Compose Volume step-down pricing curve",
+          "advances": "pricing-packaging-evidence/pred-volume-step-curve",
+          "state": "running"
+        },
+        {
+          "id": "traj-self-serve-enterprise:pred-adaptive-reserve-floor",
+          "title": "Compose Adaptive reserve floor model",
+          "advances": "dispute-hold-policy/pred-adaptive-reserve-floor",
+          "state": "running"
+        }
+      ]
+    }
+  ],
+  "change": {
+    "id": "change-tier-rule",
+    "title": "Annual tier rule moves out of the checkout screen",
+    "hotspot": "hotspot-hardcoded-tier-logic",
+    "smells": [
+      "Hardcoded logic",
+      "Wrong layer"
+    ],
+    "layers": [
+      {
+        "key": "ui",
+        "label": "UI layer"
+      },
+      {
+        "key": "domain",
+        "label": "Domain contracts"
+      },
+      {
+        "key": "catalog",
+        "label": "Plan Catalog"
+      }
+    ],
+    "modules": [
+      {
+        "key": "checkout",
+        "label": "Checkout handler",
+        "layer": "ui"
+      },
+      {
+        "key": "receipt",
+        "label": "Receipt view",
+        "layer": "ui"
+      },
+      {
+        "key": "billing",
+        "label": "Billing rule",
+        "layer": "domain"
+      },
+      {
+        "key": "settlement",
+        "label": "Settlement contract",
+        "layer": "domain"
+      },
+      {
+        "key": "tiers",
+        "label": "Tier table",
+        "layer": "catalog"
+      }
+    ],
+    "before": [
+      [
+        "checkout",
+        "billing"
+      ],
+      [
+        "checkout",
+        "settlement"
+      ],
+      [
+        "checkout",
+        "tiers"
+      ],
+      [
+        "receipt",
+        "billing"
+      ],
+      [
+        "checkout",
+        "receipt"
+      ]
+    ],
+    "after": [
+      [
+        "checkout",
+        "tiers"
+      ],
+      [
+        "tiers",
+        "billing"
+      ],
+      [
+        "checkout",
+        "receipt"
+      ]
+    ],
+    "steps": [
+      {
+        "key": "before",
+        "label": "Before",
+        "caption": "The annual tier rule lives inside the checkout handler."
+      },
+      {
+        "key": "smell",
+        "label": "Smell",
+        "caption": "Hardcoded tier rule sits inside the UI layer and pulls Billing across four bridges."
+      },
+      {
+        "key": "after",
+        "label": "After",
+        "caption": "Moving it into Plan Catalog removes four cross-neighborhood bridges."
+      }
+    ],
+    "anchor": {
+      "selector": "AST node and line span",
+      "artifact": "Checkout handler, annual tier branch",
+      "lines": [
+        "if (plan.period === \"annual\") {",
+        "  total = monthly * 10;",
+        "}"
+      ],
+      "why": "Twelve months billed for ten is a Plan Catalog rule, not screen logic."
+    }
+  },
+  "hotspots": [
+    {
+      "id": "hotspot-hardcoded-tier-logic",
+      "neighborhood": "Checkout and Pricing",
+      "lens": "Code and Business",
+      "heat": "Debt heat 81 (persistent)",
+      "smell": "Wrong layer",
+      "summary": "Discount logic stayed warm across consecutive releases and kept pulling Billing bridges into routine UI edits.",
+      "finding": "AI traced the persistent heat to hardcoded annual tier math inside the UI checkout handler instead of the shared Plan Catalog contract.",
+      "badge": "AI investigated",
+      "caption": "Hardcoded tier rule sits inside the UI layer. Moving it into Plan Catalog removes four cross-neighborhood bridges.",
+      "steer": [
+        "Move to Plan Catalog",
+        "Keep monitoring"
+      ]
+    },
+    {
+      "id": "hotspot-prediction-churn-bridge",
+      "neighborhood": "Ingest and Indexing",
+      "lens": "Code and Operations",
+      "heat": "Churn heat 76 (rising)",
+      "smell": "Unguarded bridge",
+      "summary": "Two frontier predictions keep revising each other whenever schema migrations land on the same bridge.",
+      "finding": "AI isolated an unguarded overlap where the retry worker and the index compactor write the same state bridge without an ordering invariant.",
+      "badge": "AI investigated",
+      "caption": "Animated execution replay highlights both paths colliding on one state bridge and previews the ordering guard.",
+      "steer": [
+        "Add ordering invariant",
+        "Inspect bridge"
+      ]
+    },
+    {
+      "id": "hotspot-webhook-coverage-seam",
+      "neighborhood": "Partner Webhooks",
+      "lens": "Code and Operations",
+      "heat": "Coverage gap 68 (persistent)",
+      "smell": "Missing invariant",
+      "summary": "High outbound traffic crosses this seam while timeout verification remains thinner than adjacent neighborhoods.",
+      "finding": "AI prepared replay checks for timeout recovery and flagged the missing signature contract before staging promotion.",
+      "badge": "AI investigated",
+      "caption": "Zone of Influence contour marks three downstream webhook consumers inside the blast radius and previews the new check boundary.",
+      "steer": [
+        "Attach replay checks",
+        "Open coverage lens"
+      ]
+    }
+  ],
+  "pulses": [
+    {
+      "id": "win-settlement-invariant",
+      "kind": "shipped_outcome",
+      "badge": "Verified delivery",
+      "headline": "Settlement retry invariant promoted to verified ground",
+      "line": "Bound checks passed across Billing and Clearing neighborhoods with zero downstream regressions.",
+      "chip": "3 dependent contracts cleared",
+      "receipt": "Captured Latvor Atlas verification receipt recording promoted settlement retry invariant revision and three passing dependent contract checks.",
+      "modality": "observed",
+      "action": "Replay visual change"
+    },
+    {
+      "id": "win-checkout-split",
+      "kind": "shipped_outcome",
+      "badge": "Verified delivery",
+      "headline": "Checkout path cut 38 ms after neighborhood split",
+      "line": "Separating receipt rendering from tax calculation narrowed agent context and removed cross-bridge lock contention.",
+      "chip": "38 ms faster checkout path",
+      "receipt": "Captured Latvor Atlas trace receipt comparing checkout path latency before and after separating receipt rendering from tax calculation.",
+      "modality": "observed",
+      "action": "Open Change Diagram"
+    },
+    {
+      "id": "delta-auth-health",
+      "kind": "rising_health_delta",
+      "badge": "Health rising",
+      "headline": "Auth and Session health rose 14 points to 92",
+      "line": "Verification coverage closed two blind spots and prediction churn cooled once token refresh contracts locked.",
+      "chip": "+14 health (78 to 92)",
+      "receipt": "Captured Latvor Atlas health delta receipt comparing whole-integer neighborhood health scores from 78 to 92 after token contracts locked.",
+      "modality": "observed",
+      "action": "View health heatmap"
+    },
+    {
+      "id": "delta-pricing-debt",
+      "kind": "rising_health_delta",
+      "badge": "Health rising",
+      "headline": "Debt heat cooled across Pricing and Plan Catalog",
+      "line": "Hardcoded tier limits moved into the shared Plan Catalog invariant, dropping debt heat from 64 to 22.",
+      "chip": "-42 debt heat",
+      "receipt": "Captured Latvor Atlas debt heatmap receipt recording the 42-point drop from 64 to 22 after consolidating tier limits into Plan Catalog.",
+      "modality": "observed",
+      "action": "Compare before and after"
+    },
+    {
+      "id": "anticipation-schema-cutover",
+      "kind": "outer_frontier_anticipation",
+      "badge": "Approaching frontier",
+      "headline": "Zero-downtime schema cutover approaching Compass checkpoint",
+      "line": "Prediction is promoting along the Data Layer shoreline while final replay verification runs on your registered build host.",
+      "chip": "1 invariant check left",
+      "receipt": "Captured Latvor Atlas frontier trajectory receipt listing completed preconditions and the single remaining schema replay verification.",
+      "modality": "observed",
+      "action": "Focus outer frontier"
+    },
+    {
+      "id": "anticipation-billing-alignment",
+      "kind": "outer_frontier_anticipation",
+      "badge": "Approaching frontier",
+      "headline": "Annual billing model aligning with live API rate limits",
+      "line": "Business and Code lenses are converging on one shared bridge, confirming 2 months free annual terms before promotion.",
+      "chip": "Compass aligned",
+      "receipt": "Captured Latvor Atlas Compass alignment receipt linking Business plan catalog annual terms of twelve months for the price of ten with Code rate limits.",
+      "modality": "contractual",
+      "action": "Inspect bridge overlap"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "format": "tour-session-observation/1",
+    "capture_sha256": "c67b7ba218ffc98244164569bdf1f1557ed7c140789200b876b855693aced5e9",
+    "method": "browser",
+    "run": "landing-tour-run-1",
+    "yielded": true,
+    "resumed": true
+  }
+]

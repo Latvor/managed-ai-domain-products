@@ -51,6 +51,7 @@ __all__ = (
     "TourChoice",
     "TourNode",
     "read_tour",
+    "replay_session_smells",
     "tour_session_smells",
     "tour_smells",
 )
@@ -464,6 +465,11 @@ def _session_oracle_smells(session: _Session, oracle: SessionOracle, route: str)
     return smells
 
 
+def _check_limits(yield_ms: float, max_occlusion: float) -> None:
+    if yield_ms < 0 or not 0 <= max_occlusion < 1:
+        raise ValueError("yield_ms is non-negative and max_occlusion a share in [0, 1)")
+
+
 def tour_session_smells(
     sessions: Sequence[bytes], tour: bytes, manifest: ProductCaptureManifest, oracle: SessionOracle, *,
     route: str = "tour", yield_ms: float = 250.0, max_occlusion: float = 0.0,
@@ -478,24 +484,40 @@ def tour_session_smells(
     within `yield_ms` of direct canvas input, and the overlay may cover at most `max_occlusion` of
     any landmark whose kind is in `landmark_kinds`. No session is a smell, never a pass.
     """
-    if yield_ms < 0 or not 0 <= max_occlusion < 1:
-        raise ValueError("yield_ms is non-negative and max_occlusion a share in [0, 1)")
+    _check_limits(yield_ms, max_occlusion)
     try:
         parsed = read_tour(tour)
     except GuidedTourError as exc:
         return (Smell("tour-malformed", route, str(exc)),)
+    return replay_session_smells(
+        sessions, parsed, sha256(tour).hexdigest(), _animations(manifest), oracle, route=route,
+        yield_ms=yield_ms, max_occlusion=max_occlusion, landmark_kinds=landmark_kinds,
+    )
+
+
+def replay_session_smells(
+    sessions: Sequence[bytes], tour: GuidedTour, tour_sha256: str, animations: Mapping[str, AnimationDescriptor],
+    oracle: SessionOracle, *, route: str = "tour", yield_ms: float = 250.0, max_occlusion: float = 0.0,
+    landmark_kinds: frozenset[str] = PRIMARY_LANDMARKS,
+) -> tuple[Smell, ...]:
+    """`tour_session_smells` for a tour already read: sessions must name `tour_sha256`.
+
+    A tour read from another document (a capture export's guide, for one) replays here with the
+    digest that document is pinned by and the captured `animations` its choices may play.
+    """
+    _check_limits(yield_ms, max_occlusion)
     if not sessions:
         return (Smell("session-missing", route, "no tour session was recorded"),)
-    digest, animations, smells = sha256(tour).hexdigest(), _animations(manifest), []
+    smells = []
     for index, data in enumerate(sessions):
         try:
             session = _read_session(data)
         except GuidedTourError as exc:
             smells.append(Smell("session-malformed", route, f"session {index}: {exc}"))
             continue
-        if session.tour_sha256 != digest:
-            smells.append(Smell("session-other-tour", route, f"run {session.run}: played tour {session.tour_sha256[:12]}, not {digest[:12]}"))
+        if session.tour_sha256 != tour_sha256:
+            smells.append(Smell("session-other-tour", route, f"run {session.run}: played tour {session.tour_sha256[:12]}, not {tour_sha256[:12]}"))
         smells += _overlay_smells(session, route, max_occlusion, landmark_kinds)
-        smells += _Replay(parsed, animations, session, route, yield_ms).play()
+        smells += _Replay(tour, animations, session, route, yield_ms).play()
         smells += _session_oracle_smells(session, oracle, route)
     return ordered(smells)

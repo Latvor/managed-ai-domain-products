@@ -62,6 +62,7 @@ __all__ = (
     "frontier_radius",
     "read_manifest",
     "read_scene",
+    "replay_smells",
     "structure_digest",
     "verified_captures",
 )
@@ -507,6 +508,23 @@ def _layout_smells(public: Scene, captured: Scene, label: str, route: str, toler
     if not moved:
         return []
     return [Smell("layout-diverges", route, f"{label}: moves {sorted(moved)} more than {tolerance:.0%} of the frame from where the product placed them")]
+
+
+def replay_smells(
+    drawn: Scene, captured: Scene, *, label: str, route: str, elided: Iterable[str] = (), layout_tolerance: float = 0.05,
+) -> tuple[Smell, ...]:
+    """Every way a drawn scene departs from the capture it replays: its structure, then its layout.
+
+    The drawn scene shows the captured view and its nodes (kind, maturity, apex) and edges, less
+    only the `elided` nodes, each within `layout_tolerance` of the frame of where the capture
+    placed it. Smells are `scene-diverges` and `layout-diverges`.
+    """
+    if not 0 <= layout_tolerance < 1:
+        raise ValueError("layout_tolerance is a share of the frame in [0, 1)")
+    return ordered(
+        _structure_smells(drawn, captured, set(elided), label, route)
+        + _layout_smells(drawn, captured, label, route, layout_tolerance)
+    )
 
 
 def _scene_smells(scene: PublicScene, manifest: ProductCaptureManifest, captured: Mapping[str, tuple[Scene | None, bool]], read: SceneReader, limits: _Limits) -> list[Smell]:

@@ -1,0 +1,539 @@
+{
+  "format": "latvor-guide/1",
+  "names": {
+    "product": "Latvor",
+    "maker": "Oulipoly"
+  },
+  "invariants": [
+    "exactly 2 options per internal node",
+    "max depth 3",
+    "every leaf has 3 exits",
+    "single parent per node"
+  ],
+  "chrome": {
+    "kicker": "Guided Tour",
+    "subtitle": "Pick one path to steer the live canvas.",
+    "progress": "Step {step} of 3",
+    "dismiss": "Explore freely",
+    "keyboard": "Press Esc to explore freely",
+    "reopen": "Guided Tour",
+    "back": "Back one step"
+  },
+  "opener": {
+    "authenticity_badge": "Captured from live Latvor",
+    "authenticity_sublabel": "Replayable product canvas. No sign-in required.",
+    "headline": "Watch your real work move as one living graph.",
+    "primary_cta": "Request pilot access",
+    "secondary_cta": "Explore freely",
+    "subheadline": "Latvor by Oulipoly connects code, invariants, research, and pricing on Latvor Atlas so teams see frontier movement, visual changes, health hotspots, and verified wins without authoring queries."
+  },
+  "intent": {
+    "helper_line": "Ask in plain English. Latvor compiles the graph slice visually on the canvas.",
+    "placeholder": "Ask what changed, where health is rising, or which hotspot AI investigated...",
+    "quick_prompts": [
+      "Show where execution overlaps across active goals",
+      "Replay the change that touched billing invariants",
+      "Which hotspot stayed warm and what did AI find?",
+      "Show verified wins and what lands next at the frontier"
+    ],
+    "submit_label": "Show slice"
+  },
+  "presets": [
+    {
+      "id": "info-graph-movement",
+      "label": "Information movement",
+      "tooltip": "Neighborhoods, live Predictions, and outer-frontier Goals"
+    },
+    {
+      "id": "task-overlap-bridge",
+      "label": "Task overlap",
+      "tooltip": "Objective islands bridged to shared execution overlap"
+    },
+    {
+      "id": "visual-change-diagram",
+      "label": "Visual changes",
+      "tooltip": "Animated change diagrams that expose architectural smells"
+    },
+    {
+      "id": "persistent-health-hotspots",
+      "label": "Health hotspots",
+      "tooltip": "Stubborn heat already traced by AI with 1-click drill-down"
+    },
+    {
+      "id": "delivery-wins-pulse",
+      "label": "Delivery wins",
+      "tooltip": "Verified shipped outcomes, rising health deltas, and approaching milestones"
+    }
+  ],
+  "node_shortcut": {
+    "options": [
+      {
+        "id": "ctx_change",
+        "label": "Replay its latest visual change",
+        "target_view": "visual-change-diagram"
+      },
+      {
+        "id": "ctx_influence",
+        "label": "Trace its Zone of Influence",
+        "target_view": "zones-of-influence"
+      }
+    ],
+    "prompt": "Inspect this node's latest change or its blast radius?",
+    "trigger": "Shown as a 1-step binary prompt when a visitor clicks any neighborhood or artifact directly on the captured canvas."
+  },
+  "site": {
+    "root": "g0",
+    "nodes": {
+      "g0": {
+        "q": "See how the work moves, or check proof and health?",
+        "depth": 0,
+        "options": [
+          {
+            "id": "g0_a",
+            "label": "See how the live graph moves",
+            "next": "g1"
+          },
+          {
+            "id": "g0_b",
+            "label": "See proof, health, and next milestones",
+            "next": "g2"
+          }
+        ]
+      },
+      "g1": {
+        "q": "Watch the whole graph move, or zoom into one change?",
+        "depth": 1,
+        "options": [
+          {
+            "id": "g1_a",
+            "label": "Watch the whole graph move",
+            "next": "g3"
+          },
+          {
+            "id": "g1_b",
+            "label": "Zoom into one recent change",
+            "next": "g4"
+          }
+        ]
+      },
+      "g2": {
+        "q": "Check delivered momentum, or inspect hotspots and control?",
+        "depth": 1,
+        "options": [
+          {
+            "id": "g2_a",
+            "label": "Delivered wins and approaching milestones",
+            "next": "g5"
+          },
+          {
+            "id": "g2_b",
+            "label": "Health hotspots and team control",
+            "next": "g6"
+          }
+        ]
+      },
+      "g3": {
+        "q": "Follow living information structure, or live execution overlap?",
+        "depth": 2,
+        "options": [
+          {
+            "id": "g3_a",
+            "label": "Information Graph and outer frontier",
+            "next": "L_info_movement"
+          },
+          {
+            "id": "g3_b",
+            "label": "Live execution and objective overlap",
+            "next": "L_task_overlap"
+          }
+        ]
+      },
+      "g4": {
+        "q": "Replay a visual change, or trace cross-neighborhood blast radius?",
+        "depth": 2,
+        "options": [
+          {
+            "id": "g4_a",
+            "label": "Animated Visual Change Diagram",
+            "next": "L_visual_change"
+          },
+          {
+            "id": "g4_b",
+            "label": "Trace a Zone of Influence",
+            "next": "L_zones_influence"
+          }
+        ]
+      },
+      "g5": {
+        "q": "See what already shipped, or what is approaching next?",
+        "depth": 2,
+        "options": [
+          {
+            "id": "g5_a",
+            "label": "Verified Delivery Wins and deltas",
+            "next": "L_delivery_wins"
+          },
+          {
+            "id": "g5_b",
+            "label": "Outer-frontier Anticipation Pulse",
+            "next": "L_anticipation"
+          }
+        ]
+      },
+      "g6": {
+        "q": "Inspect a stubborn hotspot, or review perimeter and pilot?",
+        "depth": 2,
+        "options": [
+          {
+            "id": "g6_a",
+            "label": "Persistent Health Hotspots",
+            "next": "L_health_hotspots"
+          },
+          {
+            "id": "g6_b",
+            "label": "Your machines and pilot access",
+            "next": "L_control_pilot"
+          }
+        ]
+      }
+    },
+    "leaves": {
+      "L_anticipation": {
+        "view": "wins",
+        "overlays": [
+          "anticipation"
+        ],
+        "preset": "anticipation-pulse",
+        "headline": "Outer-frontier Anticipation Pulse",
+        "line": "Follow approaching major deliveries as shoreline predictions converge on Compass checkpoints and clear final verification on your hosts.",
+        "category": "Delivery Wins",
+        "primary": "Focus approaching milestones",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_control_pilot": {
+        "view": "pilot",
+        "overlays": [],
+        "preset": "control-and-pilot",
+        "headline": "Runs on your machines with unlimited collaborators",
+        "line": "Keep private repositories and evidence inside your perimeter, bill by tenant package with unlimited invited collaborators, and request Hosted Free pilot access.",
+        "category": "Control and Pilot",
+        "primary": "Request pilot access",
+        "secondary": "Compare tenant packages",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_delivery_wins": {
+        "view": "wins",
+        "overlays": [
+          "wins"
+        ],
+        "preset": "delivery-wins-pulse",
+        "headline": "Verified Delivery Wins and rising health deltas",
+        "line": "Track concrete shipped invariants, cooled debt risk, and rising neighborhood health scores, each bound to an inspectable Latvor Atlas receipt.",
+        "category": "Delivery Wins",
+        "primary": "Inspect latest wins",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_health_hotspots": {
+        "view": "hotspots",
+        "overlays": [
+          "heat:debt"
+        ],
+        "preset": "persistent-health-hotspots",
+        "headline": "Persistent Health Hotspots already investigated by AI",
+        "line": "Stubborn heat stays highlighted on both graphs while Latvor agents trace the cause automatically and prepare a 1-click visual explanation.",
+        "category": "Persistent Health Hotspots",
+        "primary": "See visual explanation",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_info_movement": {
+        "view": "info",
+        "overlays": [
+          "frontier"
+        ],
+        "preset": "info-graph-movement",
+        "headline": "Information Graph movement and outer-frontier Goals",
+        "line": "Neighborhoods split and merge around real coupling while live Predictions morph along the shoreline toward outer-frontier Goals and Compass checkpoints.",
+        "category": "Information Graph movement",
+        "primary": "Play frontier movement",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_task_overlap": {
+        "view": "task",
+        "overlays": [
+          "overlap"
+        ],
+        "preset": "task-overlap-bridge",
+        "headline": "Task objectives bridged to live execution overlap",
+        "line": "Switch between Task View objective paths and Information View overlap to see where concurrent runs share the same contracts and bridges.",
+        "category": "Information Graph movement",
+        "primary": "Toggle Task and Info views",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_visual_change": {
+        "view": "change",
+        "overlays": [],
+        "preset": "visual-change-diagram",
+        "headline": "Animated Visual Change Diagram",
+        "line": "Replay how a real change reshaped modules and invariants so hardcoded logic or misplaced layers stand out immediately without reading walls of text.",
+        "category": "Animated Visual Change Diagrams",
+        "primary": "Replay change diagram",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_zones_influence": {
+        "view": "info",
+        "overlays": [
+          "zones"
+        ],
+        "preset": "zones-of-influence",
+        "headline": "Zones of Influence replace edge spaghetti",
+        "line": "Read aggregate relationship contours radiating from critical invariants to measure blast radius and change overlap in one glance.",
+        "category": "Information Graph movement",
+        "primary": "Sweep influence contours",
+        "secondary": "Explore freely",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      }
+    }
+  },
+  "console": {
+    "root": "c0",
+    "nodes": {
+      "c0": {
+        "q": "Explore what the work knows, or what it is doing?",
+        "options": [
+          {
+            "label": "What it knows",
+            "next": "c1",
+            "id": "c0_a"
+          },
+          {
+            "label": "What it is doing",
+            "next": "c2",
+            "id": "c0_b"
+          }
+        ]
+      },
+      "c1": {
+        "q": "Across the whole graph, or one area up close?",
+        "options": [
+          {
+            "label": "Across the whole graph",
+            "next": "c3",
+            "id": "c1_a"
+          },
+          {
+            "label": "One area up close",
+            "next": "c4",
+            "id": "c1_b"
+          }
+        ]
+      },
+      "c2": {
+        "q": "Live execution, or delivered results?",
+        "options": [
+          {
+            "label": "Live execution",
+            "next": "c5",
+            "id": "c2_a"
+          },
+          {
+            "label": "Delivered results",
+            "next": "c6",
+            "id": "c2_b"
+          }
+        ]
+      },
+      "c3": {
+        "q": "Where it stands now, or where it is heading?",
+        "options": [
+          {
+            "label": "Where it stands now",
+            "next": "L_con_info",
+            "id": "c3_a"
+          },
+          {
+            "label": "Where it is heading",
+            "next": "L_con_frontier",
+            "id": "c3_b"
+          }
+        ]
+      },
+      "c4": {
+        "q": "Explain a recent change, or chase what keeps running hot?",
+        "options": [
+          {
+            "label": "Explain a recent change",
+            "next": "L_con_change",
+            "id": "c4_a"
+          },
+          {
+            "label": "Chase what keeps running hot",
+            "next": "L_con_hotspot",
+            "id": "c4_b"
+          }
+        ]
+      },
+      "c5": {
+        "q": "Follow one run's path, or see where effort concentrates?",
+        "options": [
+          {
+            "label": "Follow one run",
+            "next": "L_con_task_path",
+            "id": "c5_a"
+          },
+          {
+            "label": "Where effort concentrates",
+            "next": "L_con_task_heat",
+            "id": "c5_b"
+          }
+        ]
+      },
+      "c6": {
+        "q": "What already landed, or what is about to land?",
+        "options": [
+          {
+            "label": "What already landed",
+            "next": "L_con_wins",
+            "id": "c6_a"
+          },
+          {
+            "label": "What is about to land",
+            "next": "L_con_anticipation",
+            "id": "c6_b"
+          }
+        ]
+      }
+    },
+    "leaves": {
+      "L_con_info": {
+        "view": "info",
+        "overlays": [],
+        "headline": "Information Graph",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_frontier": {
+        "view": "info",
+        "overlays": [
+          "frontier"
+        ],
+        "headline": "outer frontier",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_change": {
+        "view": "change",
+        "overlays": [],
+        "headline": "Visual Change Diagram",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_hotspot": {
+        "view": "hotspots",
+        "overlays": [
+          "heat:debt"
+        ],
+        "headline": "Persistent Health Hotspots",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_task_path": {
+        "view": "task",
+        "overlays": [
+          "path"
+        ],
+        "headline": "Task Graph path",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_task_heat": {
+        "view": "task",
+        "overlays": [
+          "heat:activity"
+        ],
+        "headline": "Task Graph heatmap",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_wins": {
+        "view": "wins",
+        "overlays": [
+          "wins"
+        ],
+        "headline": "Win Pulse wins",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      },
+      "L_con_anticipation": {
+        "view": "wins",
+        "overlays": [
+          "anticipation"
+        ],
+        "headline": "Win Pulse anticipation",
+        "exits": [
+          "back-one-step",
+          "restart-guide",
+          "ask-intent-bar"
+        ]
+      }
+    }
+  }
+}
