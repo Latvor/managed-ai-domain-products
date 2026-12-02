@@ -12,7 +12,12 @@
     "gate",
     "mark",
     "positioning",
-    "receipt"
+    "receipt",
+    "auth",
+    "origin",
+    "provider",
+    "workshop",
+    "island"
   ],
   "test_globs": [
     "tests/**"
@@ -62,7 +67,9 @@
         "products_surface_gate.py",
         "products_brand_gate.py",
         "products_positioning_gate.py",
-        "products_receipt_gate.py"
+        "products_receipt_gate.py",
+        "products_auth_gate.py",
+        "products_workshop_gate.py"
       ]
     }
   ],

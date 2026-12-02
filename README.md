@@ -139,7 +139,7 @@ custody overrides and the expected projection or rejection reason.
 
 ## Gate product surfaces for buyer smells
 
-Six gates read captured markup or a published receipt and return `Smell(code, route, detail)`
+Eight gates read captured markup or a published receipt and return `Smell(code, route, detail)`
 records in a stable order; an empty result passes. They only parse the text and bytes they are
 given: no fetch, script, process or store. Each needs the capture and the facts it is judged
 against.
@@ -200,3 +200,32 @@ against.
   field (counts are fine), no source code or source-file locator, no contact address and no link
   off `allowed_hosts`. Read customer names from the tenant registry at run time; never keep them
   in configuration.
+- `auth_surface_smells(pages, origin=..., enabled_providers=(), hops=None, provider_hosts=(),
+  developer_routes=(), inline_sign_in=True)` from `products_auth_gate` checks every user-facing
+  sign-in, sign-up and trial surface: the signed-out landing, the signed-in product and its
+  inline sign-in modal. A surface names no rejected product name and carries no identity-provider
+  platform's brand in copy, titles or asset paths, nor its leftover login chrome (provider web
+  components, form ids and login layout classes). It offers only `enabled_providers`, however a
+  provider is offered: a "Sign in with" phrase, a `data-provider`, a provider path such as
+  `/auth/<provider>` or a `provider=` query. Email, password and passkey are the product's own
+  methods. No visible field on a primary sign-in screen asks for a session token, API key, bearer
+  or access token, JWT or session id; `developer_routes` are exempt. Every form, frame, sign-in
+  control and observed hop stays on `origin`, except the authorization hosts of enabled providers
+  in `provider_hosts`, and each chain in `hops` lands back on the origin. With `inline_sign_in`, a
+  sign-in, sign-up or trial control outside the modal opens a `dialog` on the page, by
+  `aria-controls`, `aria-haspopup="dialog"` or a fragment link, instead of navigating.
+- `workshop_scale_smells(overview, guided=None, route="/atlas/", min_workspaces=2)` from
+  `products_workshop_gate` reads the Latvor canvas at rest and after one intent-bar question, in
+  the presentation domain's canvas markup. The canvas root's `data-zoom` names the semantic zoom
+  level (`L0` islands, `L1` capabilities, `L2`, `L3`), each `.lvc-island` carries `data-island` and
+  `data-workspace`, an island the question points at carries `data-guided="true"`, the intent
+  field names the `.lvc-stage` it guides with `aria-controls`, and the stage may list the guided
+  keys in `data-guides`. At rest the canvas opens at L0 or L1 with islands from at least
+  `min_workspaces` workspaces and draws fewer task marks than islands, so one task graph never
+  becomes the primary overview. After the question it stays at L0 or L1, lights a strict subset
+  of islands, each of which opens in one step, agrees with the stage's `data-guides`, and adds no
+  more than 24 words of chrome: it shows the answer on the map.
+- `show_tell_smells(pages)` from the same module checks each page that presents the workshop. A
+  page shows the work at least once (an image, figure, video, canvas, table of recorded output or
+  the live canvas; icons in controls and decoration do not count), tells at most 150 words for
+  each thing it shows, and no innermost section tells more than 80 words without showing anything.

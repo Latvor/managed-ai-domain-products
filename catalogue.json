@@ -1,9 +1,9 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "title": "Product Vision, Evidence, and Delivery",
-  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, and buyer-smell, brand-mark, positioning and evidence-receipt gates.",
+  "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, and buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty and workshop-scale gates.",
   "source_root": ".",
   "sources": [
     {
@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
       "exposure": "available",
-      "bytes": 16708,
-      "sha256": "88e7c5c55216f686ece417837534ec3f77d07c55512433167771699d31b3a31d"
+      "bytes": 19436,
+      "sha256": "625886ce17299d330e22ed98d0bfd1deb170a7e91ee3acb2b51f018241b63cba"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",
