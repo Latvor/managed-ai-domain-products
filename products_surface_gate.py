@@ -1,18 +1,19 @@
 """Public surface completeness gate for a product's served landing routes.
 
 Reads the captured markup of each public route with the product identity an edition projects
-(`identity_projection(...)["identity"]`: `display_name`, `first_mention`, `maker`, `maker_site`)
-and the product origin. It refuses demo chips that open nothing, brand hosts and names that do not
-match the identity, and retired product names or internal working vocabulary in reader copy.
+(`identity_projection(...)["identity"]`: `display_name`, `first_mention`, `maker`, `maker_site`),
+the product origin and the tenant context (`products_tenant_context`) discovered from the
+tenant's mounted domains. The identity must name one of the tenant's living products. It refuses
+demo chips that open nothing, brand hosts and names that do not match the identity, and in reader
+copy the tenant's retired or rejected product names, retired terms, internal working vocabulary
+and internal record ids.
 """
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from urllib.parse import urlsplit
 
 from products_page_reading import (
-    LB5_TERMS,
-    RETIRED_NAMES,
     Element,
     Smell,
     accessible_name,
@@ -26,16 +27,9 @@ from products_page_reading import (
     text_of,
     walk,
 )
+from products_tenant_context import TenantContext
 
-__all__ = ("INTERNAL_JARGON", "RETIRED_NAMES", "public_surface_smells")
-# Working vocabulary of the people and agents who build the product; readers never need it.
-# Measures the product publishes and defines for readers (graph health terms) are not listed.
-INTERNAL_JARGON = (
-    ("membus",), ("cw-task",), ("ledger",), ("frontier",), ("namespace",), ("swarm",),
-    ("pushscreen",), ("falsifier",), ("prediction-id",), ("lease", "generation"),
-    ("epistemic",), ("winwatch",),
-)
-INTERNAL_IDS = re.compile(r"\b(?:ws-(?:agy|scout)-[a-z0-9-]+|FD-\d{1,3}|LB\d{1,2}|RU\d{1,3}[A-Z]?)\b")
+__all__ = ("public_surface_smells",)
 CONTAINERS = frozenset({"ul", "ol", "section", "nav", "div", "aside", "header", "footer"})
 # Availability and sample notes. Said once where they apply, they inform; repeated down the page
 # they bury the result they qualify (a short label three times, a sentence twice).
@@ -142,12 +136,15 @@ def _name_smells(document: Element, route: str, identity: Mapping) -> list[Smell
     return smells
 
 
-def _leak_smells(document: Element, route: str, jargon: Sequence[Sequence[str]], evidence: bool) -> list[Smell]:
+def _leak_smells(document: Element, route: str, context: TenantContext, evidence: bool) -> list[Smell]:
+    """Retired names and terms anywhere; internal vocabulary and ids except on evidence pages."""
     copy = copy_of(document)
-    smells = [Smell("retired-name-leak", route, f"says {p!r}") for p in phrase_hits(copy, RETIRED_NAMES + LB5_TERMS)]
-    smells += [Smell("internal-jargon-leak", route, f"says {p!r}") for p in phrase_hits(copy, jargon)]
+    retired = context.retired_names + context.retired_terms
+    smells = [Smell("retired-name-leak", route, f"says {p!r}") for p in phrase_hits(copy, retired)]
     if not evidence:
-        smells += [Smell("internal-jargon-leak", route, f"says {m!r}") for m in INTERNAL_IDS.findall(copy)]
+        smells += [Smell("internal-jargon-leak", route, f"says {p!r}") for p in phrase_hits(copy, context.internal_vocabulary)]
+        ids = dict.fromkeys(m.group(0) for pattern in context.internal_ids for m in pattern.finditer(copy))
+        smells += [Smell("internal-jargon-leak", route, f"says {m!r}") for m in ids]
     return smells
 
 
@@ -203,19 +200,36 @@ def _parent_smells(parent_pages: Mapping[str, str], identity: Mapping, origin_ho
     return [Smell("parent-link-missing", f"{maker_host}{route}", f"no link to {origin_host}") for route in parent_pages]
 
 
+def _first_mention_smells(pages: Mapping[str, str], identity: Mapping) -> list[Smell]:
+    first = str(identity.get("first_mention") or "")
+    if "/" not in pages or not first or first.lower() in copy_of(read_page(pages["/"])).lower():
+        return []
+    return [Smell("brand-first-mention-missing", "/", f"home never says {first}")]
+
+
+def _living_smells(pages: Mapping[str, str], identity: Mapping, context: TenantContext) -> list[Smell]:
+    """The surfaces present a product the tenant's mounted products domain lists as living."""
+    product = str(identity.get("display_name", ""))
+    if context.living_product_named(product) is not None:
+        return []
+    route = "/" if "/" in pages else min(pages, default="/")
+    return [Smell("product-not-living", route, f"presents {product}, which is not a living product of this tenant")]
+
+
 def public_surface_smells(
-    pages: Mapping[str, str], identity: Mapping, *, origin: str,
+    pages: Mapping[str, str], identity: Mapping, *, origin: str, context: TenantContext,
     published_routes: Iterable[str] | None = None, evidence_routes: Iterable[str] = (),
-    extra_jargon: Sequence[Sequence[str]] = (), not_found: tuple[str, str] | None = None,
-    parent_pages: Mapping[str, str] | None = None,
+    not_found: tuple[str, str] | None = None, parent_pages: Mapping[str, str] | None = None,
 ) -> tuple[Smell, ...]:
     """Every completeness smell across the captured public routes of one product.
 
-    `pages` maps a route path to its captured markup. `published_routes` lists every route the
-    origin serves (default: the captured ones), so a chip may open a route that was not captured.
-    `evidence_routes` are receipt pages whose purpose is to cite the records behind a claim; they
-    are exempt from the working-vocabulary check and still refuse retired names. Every route also
-    refuses a sample or availability note repeated down the page and one link label that opens
+    `pages` maps a route path to its captured markup. `context` is the tenant's discovered context:
+    the identity's `display_name` names one of its living products (`product-not-living`
+    otherwise), and its retired names, retired terms, internal vocabulary and internal id patterns
+    are refused in reader copy. `published_routes` lists every route the origin serves (default:
+    the captured ones), so a chip may open a route that was not captured. `evidence_routes` are
+    receipt pages whose purpose is to cite the records behind a claim; they are exempt from the
+    internal vocabulary and id checks and still refuse retired names. Every route also refuses a sample or availability note repeated down the page and one link label that opens
     different places. `not_found` is the `(route, markup)` of the error template: it carries
     `noindex`, and when it promises every page it links every published route. `parent_pages` are
     captured routes of the maker's site; at least one links to the product origin. Returns an
@@ -226,21 +240,16 @@ def public_surface_smells(
         raise ValueError("surface gate needs the product origin and the identity display_name")
     published = frozenset(_path(r) for r in (pages if published_routes is None else published_routes))
     evidence = frozenset(_path(r) for r in evidence_routes)
-    jargon = INTERNAL_JARGON + tuple(tuple(w) for w in extra_jargon)
-    smells: list[Smell] = []
+    smells = _living_smells(pages, identity, context) + _first_mention_smells(pages, identity)
     for route, markup in pages.items():
         document = read_page(markup)
         smells += _chip_smells(document, route, origin_host, published)
         smells += _host_smells(document, route, identity, origin_host, published)
         smells += _name_smells(document, route, identity)
-        smells += _leak_smells(document, route, () if _path(route) in evidence else jargon, _path(route) in evidence)
+        smells += _leak_smells(document, route, context, _path(route) in evidence)
         smells += _repeat_smells(document, route)
     if not_found is not None:
         smells += _not_found_smells(not_found[1], not_found[0], published, origin_host)
     if parent_pages:
         smells += _parent_smells(parent_pages, identity, origin_host)
-    if "/" in pages:
-        first = str(identity.get("first_mention") or "")
-        if first and first.lower() not in copy_of(read_page(pages["/"])).lower():
-            smells.append(Smell("brand-first-mention-missing", "/", f"home never says {first}"))
     return ordered(smells)

@@ -1,9 +1,12 @@
 import json
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
+from oulipoly_tenant import OULIPOLY, RETIRED_NAMES
+
 from products_page_reading import copy_of, phrase_hits, read_page, segments_of
-from products_surface_gate import INTERNAL_JARGON, RETIRED_NAMES, public_surface_smells
+from products_surface_gate import public_surface_smells
 
 PACKAGE = Path(__file__).resolve().parents[1]
 EXAMPLES = PACKAGE / "examples" / "product-identity"
@@ -51,6 +54,7 @@ def site(**overrides):
 
 
 def smells(pages=None, **options):
+    options.setdefault("context", OULIPOLY)
     return public_surface_smells(site() if pages is None else pages, IDENTITY, origin=ORIGIN, **options)
 
 
@@ -124,6 +128,21 @@ class PublicSurfaceGateTest(unittest.TestCase):
                 found = smells(site(**{"/pricing/": html("/pricing/", body, title="Pricing · Latvor")}))
                 self.assertEqual(codes(found), ["retired-name-leak"])
 
+    def test_the_identity_names_a_living_product_of_the_tenant(self):
+        retired = RETIRED_NAMES[0][0]
+        for name in (retired, "Brightline"):
+            with self.subTest(name=name):
+                found = public_surface_smells(site(), {**IDENTITY, "display_name": name}, origin=ORIGIN, context=OULIPOLY)
+                self.assertIn(("product-not-living", "/"), [(s.code, s.route) for s in found])
+
+    def test_retired_names_and_vocabulary_are_the_tenants_own(self):
+        body = f"<p>Formerly {RETIRED}. Each frontier closes under FD-34.</p>"
+        pages = site(**{"/pricing/": html("/pricing/", body, title="Pricing · Latvor")})
+        self.assertEqual(codes(smells(pages)), ["internal-jargon-leak", "retired-name-leak"])
+        living = tuple(p for p in OULIPOLY.products if p.living)
+        quiet = replace(OULIPOLY, products=living, internal_vocabulary=(), internal_ids=())
+        self.assertEqual(smells(pages, context=quiet), ())
+
     def test_internal_jargon_and_ids_are_refused(self):
         for body in (
             "<p>Each frontier closes in order.</p>",
@@ -135,7 +154,9 @@ class PublicSurfaceGateTest(unittest.TestCase):
                 found = smells(site(**{"/pricing/": html("/pricing/", body, title="Pricing · Latvor")}))
                 self.assertEqual(codes(found), ["internal-jargon-leak"])
         extra = html("/pricing/", "<p>Our lane notes.</p>", title="Pricing · Latvor")
-        self.assertEqual(codes(smells(site(**{"/pricing/": extra}), extra_jargon=[("lane", "notes")])), ["internal-jargon-leak"])
+        widened = replace(OULIPOLY, internal_vocabulary=(*OULIPOLY.internal_vocabulary, ("lane", "notes")))
+        self.assertEqual(codes(smells(site(**{"/pricing/": extra}))), [])
+        self.assertEqual(codes(smells(site(**{"/pricing/": extra}), context=widened)), ["internal-jargon-leak"])
 
     def test_file_paths_hidden_markup_and_evidence_pages_are_not_leaks(self):
         body = "<p>store/ledger.py, rank 3, finding-ledger/1</p><template><p>frontier</p></template><p hidden>swarm</p>"
@@ -152,13 +173,13 @@ class PublicSurfaceGateTest(unittest.TestCase):
         served = json.loads((EXAMPLES / "latvor-served-20261201.json").read_text(encoding="utf-8"))
         texts = [t for route in served["routes"].values() for t in route["claims"].values()]
         self.assertGreater(len(texts), 20)
-        self.assertEqual(phrase_hits("\n".join(texts), RETIRED_NAMES + INTERNAL_JARGON), [])
+        self.assertEqual(phrase_hits("\n".join(texts), RETIRED_NAMES + OULIPOLY.internal_vocabulary), [])
 
     def test_inputs_are_checked_and_results_deterministic(self):
         with self.assertRaisesRegex(ValueError, "display_name"):
-            public_surface_smells(site(), {}, origin=ORIGIN)
+            public_surface_smells(site(), {}, origin=ORIGIN, context=OULIPOLY)
         with self.assertRaisesRegex(ValueError, "origin"):
-            public_surface_smells(site(), IDENTITY, origin="latvor")
+            public_surface_smells(site(), IDENTITY, origin="latvor", context=OULIPOLY)
         pages = site(**{"/pricing/": html("/pricing/", '<a class="chip" href="#">x</a><p>frontier</p>', title="Pricing")})
         first = smells(pages)
         self.assertEqual(first, smells(dict(reversed(list(pages.items())))))
