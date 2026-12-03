@@ -37,6 +37,8 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import NamedTuple
 
+from managed_ai_information.core.storage import strict_json_loads
+
 from products_capture_fidelity import MATURITY, CaptureManifestError, Scene, SceneNode, read_scene, replay_smells
 from products_page_reading import Smell, ordered
 
@@ -473,9 +475,9 @@ def read_bundle(data: bytes) -> CaptureBundle:
     if not isinstance(data, bytes):
         raise _fail("bundle", "the document must be its exact bytes")
     try:
-        content = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise _fail("bundle", "not JSON") from exc
+        content = strict_json_loads(data, "capture bundle")
+    except (ValueError, RecursionError) as exc:
+        raise _fail("bundle", "not unambiguous JSON") from exc
     if not isinstance(content, Mapping) or content.get("format") != BUNDLE_FORMAT:
         raise _fail("bundle", f"format must be {BUNDLE_FORMAT}")
     world = _object(content.get("world"), "world")
