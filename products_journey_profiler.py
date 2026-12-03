@@ -177,6 +177,16 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
         _require(isinstance(src, str) and src in nodes, f"unknown edge source {src!r}")
         _require(isinstance(dst, str) and dst in nodes, f"unknown edge target {dst!r}")
         _require(kind in EDGE_KINDS, f"invalid edge kind {kind!r}")
+        raw_roles = edge.get("roles", ())
+        _require(
+            isinstance(raw_roles, (list, tuple)) and all(r in EDGE_KINDS for r in raw_roles),
+            f"edge roles must be a list of valid edge kinds on {src}->{dst}",
+        )
+        roles = set(raw_roles) | {kind}
+        if edge.get("is_recovery") is True:
+            roles.add("recovery")
+        if edge.get("is_surface_hop") is True:
+            roles.add("surface-hop")
         prob = edge.get("probability", 1.0)
         _require(_is_nonneg_finite(prob) and 0.0 < float(prob) <= 1.0, "edge probability must be in (0, 1]")
         hop = edge.get("hop_overhead", 0.0)
@@ -185,6 +195,7 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
             "hop_overhead": float(hop),
             "kind": kind,
             "probability": float(prob),
+            "roles": sorted(roles),
             "source": src,
             "target": dst,
         })
@@ -313,7 +324,10 @@ def _detect_structural_anomalies(
         if nid not in terminals and nid not in can_reach_terminal:
             anomalies.append({"code": "dead-end-node", "node_id": nid, "detail": "no path reaches any terminal node"})
         if node["kind"] == "error":
-            has_rec = any(e["kind"] == "recovery" and e["target"] in can_reach_terminal for e in outs)
+            has_rec = any(
+                ("recovery" in e.get("roles", (e["kind"],))) and e["target"] in can_reach_terminal
+                for e in outs
+            )
             if not has_rec:
                 anomalies.append({"code": "missing-recovery-path", "node_id": nid, "detail": "error node lacks recovery edge to active flow"})
         seam = node.get("contract_seam")
@@ -337,13 +351,28 @@ def _detect_structural_anomalies(
             continue
         s_surf = nodes[edge["source"]]["surface"]
         t_surf = nodes[edge["target"]]["surface"]
-        if s_surf != t_surf and edge["kind"] != "surface-hop" and float(edge["hop_overhead"]) == 0.0:
+        if (
+            s_surf != t_surf
+            and "surface-hop" not in edge.get("roles", (edge["kind"],))
+            and float(edge["hop_overhead"]) == 0.0
+        ):
             anomalies.append({
                 "code": "unmodeled-surface-hop",
                 "edge": f"{edge['source']}->{edge['target']}",
                 "detail": f"cross-surface transition {s_surf}->{t_surf} lacks surface-hop kind or hop_overhead",
             })
     return anomalies, rejoin_overlaps
+
+
+def _validate_goal_terminals(raw_goals: Any, terminals: set[str]) -> tuple[set[str], bool]:
+    if raw_goals is None:
+        return set(terminals), False
+    _require(isinstance(raw_goals, list) and len(raw_goals) > 0, "goal_terminals must be a non-empty list when provided")
+    goals: set[str] = set()
+    for goal in raw_goals:
+        _require(isinstance(goal, str) and goal in terminals, f"goal_terminal {goal!r} must be listed in terminal_nodes")
+        goals.add(goal)
+    return goals, True
 
 
 def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
@@ -357,16 +386,15 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     triad = _validate_triad_contract(doc)
     nodes = _validate_nodes(doc.get("nodes"))
     entry = doc.get("entry_node")
-    if not isinstance(entry, str) or entry not in nodes:
-        raise ValueError(f"unknown entry_node {entry!r}")
+    _require(isinstance(entry, str) and entry in nodes, f"unknown entry_node {entry!r}")
     raw_terms = doc.get("terminal_nodes")
-    if not isinstance(raw_terms, list) or len(raw_terms) == 0:
-        raise ValueError("terminal_nodes must be non-empty")
+    _require(isinstance(raw_terms, list) and len(raw_terms) > 0, "terminal_nodes must be non-empty")
     terminals: set[str] = set()
     for term in raw_terms:
-        if not isinstance(term, str) or term not in nodes:
-            raise ValueError(f"unknown terminal_node {term!r}")
+        _require(isinstance(term, str) and term in nodes, f"unknown terminal_node {term!r}")
         terminals.add(term)
+
+    goal_terminals, has_explicit_goals = _validate_goal_terminals(doc.get("goal_terminals"), terminals)
 
     edges = _validate_edges(doc.get("edges"), nodes)
     outgoing: dict[str, list[dict[str, Any]]] = {}
@@ -376,7 +404,7 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         incoming.setdefault(edge["target"], []).append(edge)
 
     reachable, can_reach_terminal = _reachability(entry, terminals, outgoing, incoming)
-    e2e_cost, e2e_path, e2e_hops = _shortest_path_cost(entry, terminals, nodes, outgoing)
+    e2e_cost, e2e_path, e2e_hops = _shortest_path_cost(entry, goal_terminals, nodes, outgoing)
 
     hotspots: list[dict[str, Any]] = []
     total_daily = 0.0
@@ -426,6 +454,8 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         "total_daily_compounding_cost": round(total_daily, 4),
         "triad_contract": triad,
     }
+    if has_explicit_goals:
+        report["goal_terminals"] = sorted(goal_terminals)
     if growth_cost is not None:
         report["growth_bounds_schema"] = growth_cost["growth_bounds_schema"]
         report["growth_compounding_cost"] = growth_cost

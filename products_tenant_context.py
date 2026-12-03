@@ -423,3 +423,24 @@ def discover_tenant_context(records: Iterable[Mapping]) -> TenantContext:
             raise _fail(subject, "content must be an object")
         facts.add(typed["kind"], content, subject)
     return facts.context()
+
+
+def load_tenant_context_fixture(path: object, *, require_non_empty: bool = True) -> TenantContext:
+    """Load and validate an explicit tenant context fixture JSON file (fail-closed)."""
+    import json
+    from pathlib import Path
+
+    fixture = Path(path) if not isinstance(path, Path) else path
+    if not fixture.exists() or fixture.is_symlink() or not fixture.is_file():
+        raise TenantContextError("invalid-fact", f"tenant context fixture missing: {fixture}")
+    try:
+        raw = json.loads(fixture.read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TenantContextError("invalid-fact", f"unreadable tenant context fixture: {exc}") from None
+    records = raw.get("records") if isinstance(raw, Mapping) else raw
+    if not isinstance(records, list) or (require_non_empty and len(records) == 0):
+        raise TenantContextError("invalid-fact", "tenant context fixture must contain a non-empty records list")
+    ctx = discover_tenant_context(records)
+    if require_non_empty and not ctx.sources:
+        raise TenantContextError("invalid-fact", "tenant context fixture yielded zero active domain records")
+    return ctx

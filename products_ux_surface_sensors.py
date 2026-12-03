@@ -176,6 +176,19 @@ _PLACEHOLDER_KEY_RE = re.compile(
 _SKELETON_LEAK_RE = re.compile(
     r"(Skeleton group placeholder|Lorem ipsum dolor sit amet)", re.I
 )
+_UNCONDITIONAL_BADGE_OK_RE = re.compile(
+    r"<[a-zA-Z0-9]+\b[^>]*\bclass(?:Name)?\s*=\s*[\"'][^\"']*\bbadge-ok\b[^\"']*[\"'][^>]*>"
+    r"\s*([A-Z][A-Za-z0-9 /\-]{1,40})\s*</[a-zA-Z0-9]+>",
+)
+_STATIC_STATE_CLAIM_RE = re.compile(
+    r"(?:>|[\"'])\s*("
+    r"All scopes currently run at default"
+    r"|confirmed from the shared wiring authority"
+    r"|Release provenance unavailable"
+    r")\s*(?:<|[\"'])",
+    re.I,
+)
+_CONDITIONAL_GUARD_RE = re.compile(r"(\?\s*$|\&\&\s*$|\bif\s*\([^)]*\)\s*\{?\s*$)")
 _BULLET_ENUM_RE = re.compile(r"(?m)^\s*[-*]\s+`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
 _METRIC_CLAIM_RE = re.compile(r"\b(\d+)\+\s+(?:other\s+)?metrics\b", re.I)
 _ROUTE_URL_RE = re.compile(
@@ -319,6 +332,41 @@ def detect_u4_file(text: str, rel: str) -> list[dict[str, Any]]:
                     "sub": "U4d_template_skeleton_copy_leak",
                 }
             )
+    if rel.endswith((".tsx", ".jsx", ".html")):
+        hits.extend(_detect_u4e_unconditional_state_claims(text))
+    return hits
+
+
+def _detect_u4e_unconditional_state_claims(text: str) -> list[dict[str, Any]]:
+    """Flag hardcoded success badges or static state claims rendered without a data predicate."""
+    hits: list[dict[str, Any]] = []
+    for bm in _UNCONDITIONAL_BADGE_OK_RE.finditer(text):
+        label = bm.group(1).strip()
+        if "{" in label or "}" in label:
+            continue
+        before = text[max(0, bm.start() - 120) : bm.start()].rstrip()
+        if _CONDITIONAL_GUARD_RE.search(before):
+            continue
+        hits.append(
+            {
+                "detail": f"unconditional badge-ok literal `{label}` rendered without a backing data predicate",
+                "line": _line_number(text, bm.start()),
+                "sensor": U4_SENSOR_ID,
+                "sub": "U4e_unconditional_state_badge_claim",
+            }
+        )
+    for cm in _STATIC_STATE_CLAIM_RE.finditer(text):
+        before = text[max(0, cm.start() - 120) : cm.start()].rstrip()
+        if _CONDITIONAL_GUARD_RE.search(before):
+            continue
+        hits.append(
+            {
+                "detail": f"unconditional static state claim `{cm.group(1)}` rendered without a backing data predicate",
+                "line": _line_number(text, cm.start()),
+                "sensor": U4_SENSOR_ID,
+                "sub": "U4e_unconditional_state_badge_claim",
+            }
+        )
     return hits
 
 
