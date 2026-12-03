@@ -1,0 +1,55 @@
+{
+  "format": "products-capability-coverage/1",
+  "owner": "products",
+  "acceptance_key": [
+    "owner",
+    "acceptance",
+    "scope"
+  ],
+  "weight": {
+    "encoding": [
+      "numerator",
+      "denominator"
+    ],
+    "both": "positive integer",
+    "arithmetic": "exact rational"
+  },
+  "alias": {
+    "identity": "acceptance key",
+    "same_fields": [
+      "weight",
+      "supersedes"
+    ],
+    "count": "once"
+  },
+  "supersession": {
+    "requires": "pinned parent in mandatory closure",
+    "same_fields": [
+      "owner",
+      "scope"
+    ],
+    "lineage": "acyclic",
+    "partition": "direct children sum exactly to the parent",
+    "current": "leaves"
+  },
+  "portfolio": {
+    "formation": "union of mandatory closures for all selected roots",
+    "denominator": "sum of unique current weights",
+    "empty_denominator": [
+      0,
+      1
+    ]
+  },
+  "read_cut": {
+    "owner": "managed-ai-information",
+    "require": [
+      "exact-edition-pins",
+      "scope-authorization",
+      "unchanged-cut"
+    ],
+    "return": [
+      "edition-pins",
+      "read-guards"
+    ]
+  }
+}

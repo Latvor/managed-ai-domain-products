@@ -16,6 +16,7 @@ from products_identity import (
     PUBLICATION_KIND,
     IdentityContentError,
     IdentityPin,
+    ProductIdentityReference,
     identity_projection,
     resolve_identity,
     seal_document,
@@ -125,6 +126,47 @@ class ProductsIdentityTests(unittest.TestCase):
 
     def projection(self, n):
         return identity_projection(self.resolve(f"rivetrun-edition-{n}.json", f"rivetrun-publication-{n}.json"))
+
+    def test_shared_identity_uses_separate_seller_and_mark_pins(self):
+        def external(origin, name, digit):
+            return {
+                "origin_instance": origin, "record_id": name, "revision": 1,
+                "sha256": digit * 64, "body_sha256": "a" * 64,
+            }
+
+        release = self.resolve()
+        ref = {
+            "format": "products-identity-reference/1",
+            "product": {
+                "product_id": release.pin.product_id, "edition": release.pin.edition,
+                "sha256": release.pin.sha256, "publication_sha256": release.publication_sha256,
+            },
+            "seller": external("commercial-issuer", "seller-1", "b"),
+            "mark": external("visual-issuer", "mark-1", "c"),
+        }
+        binding = ProductIdentityReference.from_dict(self.system, ref)
+        self.assertEqual(binding.to_dict(), ref)
+        projection = binding.project(release)
+        self.assertEqual(projection["reference"], ref)
+        self.assertEqual(set(projection["identity"]), {"display_name", "first_mention", "maker", "maker_site"})
+
+        # Changing the seller or mark pin is independent of the product edition and lockup.
+        new_seller = dict(ref["seller"], revision=2, sha256="d" * 64)
+        new_mark = dict(ref["mark"], revision=2, sha256="e" * 64)
+        for change in ({"seller": new_seller}, {"mark": new_mark}):
+            revised = ProductIdentityReference.from_dict(self.system, dict(ref, **change))
+            new_projection = revised.project(release)
+            self.assertEqual(new_projection["identity"], projection["identity"])
+            self.assertEqual(new_projection["reference"], dict(ref, **change))
+        with self.assertRaisesRegex(ValueError, "distinct edition origins"):
+            ProductIdentityReference.from_dict(self.system, dict(ref, mark=ref["seller"]))
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            binding.project(self.resolve("rivetrun-edition-1.json", "rivetrun-publication-1.json"))
+        stale = ProductIdentityReference.from_dict(
+            self.system, dict(ref, product=dict(ref["product"], publication_sha256="0" * 64))
+        )
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            stale.project(release)
 
     def test_examples_are_immutable_canonical_and_schema_valid(self):
         self.assertIn(EDITION_KIND, self.system.domain_selection.schemas)

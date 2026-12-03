@@ -7,6 +7,7 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import Any, Protocol
 
+from coord_ecosystem import adopt_verified_workflows, install_verified_workflows
 from managed_ai_etl.core.contract import (
     ArtifactObservation,
     Member,
@@ -20,12 +21,7 @@ from managed_ai_information.core.storage import (
     MAX_BYTES,
     exclusive,
     read_bytes,
-    shared,
     strict_json_loads,
-)
-from managed_ai_information.store.ingest import (
-    load_existing_records,
-    record_matches_desired,
 )
 from managed_ai_information.store.selection.domain_selection import (
     DomainSelection,
@@ -468,39 +464,17 @@ def read_edition(
     )[0]
 
 
-def _mounted_workflows(
-    system: System, root: Path, domain_sha256: str
-) -> list[dict[str, Any]]:
-    manifest = (root / "domain.json").resolve()
-    if not any(
-        (system.root / binding["path"]).resolve() == manifest
-        and binding["sha256"] == domain_sha256
-        for binding in system.persisted_descriptor.get("domains", ())
-    ):
-        raise ValueError("receiving store must mount the exact Products domain pin")
-    return _capture(root, domain_sha256, domain_sha256)[1]
+def _workflow_constraints(system: System):
+    entry_ids = {entry["id"] for entry in system.domain_selection.entries}
+    return _workflow_validation.products_workflow_constraints(
+        coverage_member=_workflow_validation.COVERAGE_SOURCE in entry_ids,
+        cru_schema_members=_workflow_validation.CRU_SCHEMA_SOURCES.issubset(entry_ids),
+    )
 
 
 def install_workflows(system: System, root: Path, domain_sha256: str) -> dict:
-    """Publish verified workflows in one batch to a store already mounting this exact domain."""
-    records = _mounted_workflows(system, root, domain_sha256)
-    with exclusive(system.ex.root / "owner.lock"):
-        return system.put_batch(
-            {
-                "format": "managed-ai-batch-update/1",
-                "id": f"products-workflows-{domain_sha256}",
-                "instance_id": system.instance_id,
-                "operations": [
-                    {
-                        "id": row["id"],
-                        "expected_revision": 0,
-                        "mode": "replace",
-                        "record": row,
-                    }
-                    for row in records
-                ],
-            }
-        )
+    """Delegate the exact Products workflow edition to Coordination's atomic installer."""
+    return install_verified_workflows(system, root, domain_sha256, _workflow_constraints(system))
 
 
 class WorkflowAdoptionConflict(ValueError):
@@ -508,37 +482,12 @@ class WorkflowAdoptionConflict(ValueError):
 
 
 def adopt_workflows(system: System, root: Path, domain_sha256: str) -> dict:
-    """Qualify a complete native predecessor in place and return its existing head pins."""
-    if system.backend_bridge.is_primary:
-        raise WorkflowAdoptionConflict(
-            "workflow adoption requires an authoritative native store"
-        )
-    with shared(system.ex.root / "owner.lock"):
-        records = _mounted_workflows(system, root, domain_sha256)
-        heads = load_existing_records(system)
-        expected = {row["id"]: row for row in records}
-        missing = sorted(expected.keys() - heads.keys())
-        unexpected = sorted(
-            ident
-            for ident in heads.keys() - expected.keys()
-            if heads[ident]["kind"] in WORKFLOW_EDGES
-        )
-        different = sorted(
-            ident
-            for ident in expected.keys() & heads.keys()
-            if not record_matches_desired(heads[ident], expected[ident], {})
-        )
-        if missing or unexpected or different:
-            raise WorkflowAdoptionConflict(
-                f"workflow adoption conflict (missing={missing}, unexpected={unexpected}, divergent={different})"
-            )
-        return {
-            "domain_sha256": domain_sha256,
-            "records": [
-                {key: heads[ident][key] for key in ("id", "revision", "sha256")}
-                for ident in sorted(expected)
-            ],
-        }
+    """Qualify the mounted predecessor in place and preserve the Products receipt shape."""
+    try:
+        receipt = adopt_verified_workflows(system, root, domain_sha256, _workflow_constraints(system))
+    except ValueError as exc:
+        raise WorkflowAdoptionConflict(str(exc)) from exc
+    return {key: receipt[key] for key in ("domain_sha256", "records")}
 
 
 def publish_reconciliation(

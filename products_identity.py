@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from managed_ai_information.store.domain_api import (
+    EditionPin,
     digest,
     encode,
     packet_id,
@@ -54,6 +55,60 @@ class IdentityPin:
         if type(self.edition) is not int or self.edition < 1:
             raise ValueError("identity edition must be a positive integer")
         digest(self.sha256, "identity edition digest")
+
+
+SHARED_IDENTITY_FORMAT = "products-identity-reference/1"
+SHARED_IDENTITY_KIND = "products-identity-reference"
+_PRODUCT_DISPLAY_FIELDS = ("display_name", "first_mention", "maker", "maker_site")
+
+
+@dataclass(frozen=True, slots=True)
+class ProductIdentityReference:
+    """One shared configuration pins Products, Business seller, and Media mark editions."""
+
+    product: IdentityPin
+    publication_sha256: str
+    seller: EditionPin
+    mark: EditionPin
+
+    def __post_init__(self) -> None:
+        digest(self.publication_sha256, "publication digest")
+        if self.seller.origin == self.mark.origin:
+            raise ValueError("seller and mark require distinct edition origins")
+
+    @classmethod
+    def from_dict(cls, system, value: dict) -> "ProductIdentityReference":
+        _require_schema(system, SHARED_IDENTITY_KIND)
+        system.domain_selection.validate_record({"kind": SHARED_IDENTITY_KIND, "content": value})
+        product = value["product"]
+        return cls(
+            IdentityPin(product["product_id"], product["edition"], product["sha256"]),
+            product["publication_sha256"],
+            EditionPin.from_dict(value["seller"]),
+            EditionPin.from_dict(value["mark"]),
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "format": SHARED_IDENTITY_FORMAT,
+            "product": {
+                "product_id": self.product.product_id,
+                "edition": self.product.edition,
+                "sha256": self.product.sha256,
+                "publication_sha256": self.publication_sha256,
+            },
+            "seller": self.seller.to_dict(),
+            "mark": self.mark.to_dict(),
+        }
+
+    def project(self, release: "IdentityRelease") -> dict:
+        """Bind verified product display fields and pass exact external pins to their owners."""
+        if (release.pin, release.publication_sha256) != (self.product, self.publication_sha256):
+            raise ValueError("product release does not match the shared identity reference")
+        return {
+            "reference": self.to_dict(),
+            "identity": {field: release.identity[field] for field in _PRODUCT_DISPLAY_FIELDS},
+        }
 
 
 @dataclass(frozen=True, slots=True)

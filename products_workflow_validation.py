@@ -1,146 +1,67 @@
-"""Validate the pinned Products workflow records and their typed relations."""
+"""Products-owned inventory and constraints for Coordination's workflow verifier."""
 
-from collections import defaultdict
+from types import MappingProxyType
 from typing import Any
 
-from managed_ai_information.core.storage import strict_json_loads
+from coord_ecosystem.workflow_install import (
+    WORKFLOW_EDGES as WORKFLOW_EDGES,
+    WORKFLOW_FIELDS as WORKFLOW_FIELDS,
+    WORKFLOW_RECORDS_FORMAT as WORKFLOW_FORMAT,
+    WorkflowConstraints,
+    validate_workflow_records,
+)
 
 WORKFLOW_SOURCE = "products/workflow_records.json"
-WORKFLOW_FORMAT = "coord-ecosystem-workflow-records/1"
-WORKFLOW_EDGES = {
-    "workflow-family": {
-        "includes-role": "agent-role",
-        "has-step": "workflow-step",
-        "uses-procedure": "procedure",
-        "measures": "measurement-dimension",
-    },
-    "workflow-step": {
-        "assigned-to": "agent-role",
-        "uses-procedure": "procedure",
-        "measures": "measurement-dimension",
-    },
-    "agent-role": {
-        "follows-procedure": "procedure",
-        "measures": "measurement-dimension",
-    },
-    "procedure": {},
-    "measurement-dimension": {},
-}
-WORKFLOW_FIELDS = {
-    "workflow-family": {"name": str, "summary": str, "artifact_types": list},
-    "workflow-step": {
-        "title": str,
-        "phase_kind": str,
-        "order": int,
-        "expected_artifacts": list,
-    },
-    "agent-role": {
-        "name": str,
-        "summary": str,
-        "capabilities": list,
-        "artifact_types": list,
-    },
-    "procedure": {"name": str, "summary": str, "source_id": str},
-    "measurement-dimension": {"name": str, "metric_kind": str, "acceptance_rule": str},
-}
+COVERAGE_MEMBER = "capability-coverage.json"
+COVERAGE_SOURCE = f"products/{COVERAGE_MEMBER}"
+CRU_SCHEMA_MEMBERS = (
+    "schemas/capability-release-unit.json",
+    "schemas/capability-release-input.json",
+)
+CRU_SCHEMA_SOURCES = frozenset(f"products/{path}" for path in CRU_SCHEMA_MEMBERS)
+
+_PRACTICES = (
+    "product-vision-and-direction",
+    "product-builds-and-rounds",
+    "freeze-sealed-reading-and-test",
+    "merge-to-live",
+    "landing-story-and-user-journey",
+    "gaps-and-findings-with-owners",
+)
+_PROCEDURES = {f"practices/{practice}.md": "procedure" for practice in _PRACTICES}
+_MEMBERS = {"README.md": "document", **_PROCEDURES, "workflow_records.json": "workflow-records"}
+_CARDINALITY = MappingProxyType({
+    (kind, relation): (1, 1 if relation == "assigned-to" else None)
+    for kind, relations in WORKFLOW_EDGES.items()
+    for relation in relations
+})
 
 
-def _valid_field(value: object, kind: type) -> bool:
-    if kind is int:
-        return type(value) is int and value > 0
-    if kind is list:
-        return (
-            isinstance(value, list)
-            and bool(value)
-            and all(isinstance(item, str) and item.strip() for item in value)
-        )
-    return isinstance(value, str) and bool(value.strip())
+def products_workflow_constraints(
+    *, coverage_member: bool = False, cru_schema_members: bool = False
+) -> WorkflowConstraints:
+    """Select the Products inventory for the mounted catalogue generation."""
+    members = dict(_MEMBERS)
+    if coverage_member:
+        members[COVERAGE_MEMBER] = "document"
+    if cru_schema_members:
+        for path in CRU_SCHEMA_MEMBERS:
+            members[path] = "schema"
+    return WorkflowConstraints(
+        "products",
+        members=MappingProxyType(members),
+        cardinality=_CARDINALITY,
+        families=frozenset(f"fam-{practice}" for practice in _PRACTICES),
+        procedure_sources=frozenset(f"products/{path}" for path in _PROCEDURES),
+    )
 
 
 def _validate_workflows(
     raw: bytes, procedure_sources: set[str], predicates: set[str]
 ) -> list[dict[str, Any]]:
-    workflow = strict_json_loads(raw, WORKFLOW_SOURCE, require_object=True)
-    if (
-        workflow.get("format") != WORKFLOW_FORMAT
-        or workflow.get("domain_id") != "products"
-    ):
-        raise ValueError(
-            "workflow records must declare the Products workflow format and domain"
-        )
-    records = workflow.get("records")
-    if not isinstance(records, list) or not records:
-        raise ValueError("Products workflow records must be a nonempty list")
-
-    by_id = {}
-    for row in records:
-        if (
-            not isinstance(row, dict)
-            or not isinstance(row.get("id"), str)
-            or not row["id"]
-            or row["id"] in by_id
-            or row.get("kind") not in WORKFLOW_EDGES
-            or row.get("active") is not True
-            or row.get("basis") != []
-            or not isinstance(row.get("content"), dict)
-            or not isinstance(row.get("relations"), list)
-        ):
-            raise ValueError("invalid or duplicate Products workflow record")
-        by_id[row["id"]] = row
-
-    if not any(row["kind"] == "workflow-family" for row in records):
-        raise ValueError("Products workflow records must declare a family")
-
-    targets = {ident: defaultdict(set) for ident in by_id}
-    for row in records:
-        kind = row["kind"]
-        allowed = WORKFLOW_EDGES[kind]
-        fields = WORKFLOW_FIELDS[kind]
-        content = row["content"]
-        if content.keys() != fields.keys() or not all(
-            _valid_field(content[key], expected) for key, expected in fields.items()
-        ):
-            raise ValueError(f"invalid Products workflow content: {row['id']}")
-        relations = targets[row["id"]]
-        for edge in row["relations"]:
-            if (
-                not isinstance(edge, dict)
-                or set(edge) != {"relation", "target"}
-                or not all(isinstance(value, str) for value in edge.values())
-            ):
-                raise ValueError(f"invalid workflow edge shape from {row['id']}")
-            relation, target = edge["relation"], edge["target"]
-            if (
-                relation not in allowed
-                or relation not in predicates
-                or by_id.get(target, {}).get("kind") != allowed[relation]
-                or target in relations[relation]
-            ):
-                raise ValueError(f"invalid workflow edge from {row['id']}: {edge}")
-            relations[relation].add(target)
-        if kind == "workflow-step" and len(relations.get("assigned-to", ())) != 1:
-            raise ValueError(
-                f"Products workflow step requires exactly one assignee: {row['id']}"
-            )
-        if relations.keys() != allowed.keys():
-            raise ValueError(f"missing workflow edges from {row['id']}")
-        if (
-            kind == "procedure"
-            and row["content"].get("source_id") not in procedure_sources
-        ):
-            raise ValueError(f"workflow procedure source is unpinned: {row['id']}")
-    included_steps = set()
-    for row in records:
-        if row["kind"] != "workflow-family":
-            continue
-        family = targets[row["id"]]
-        for step in family["has-step"]:
-            if not targets[step]["assigned-to"] <= family["includes-role"]:
-                raise ValueError(
-                    f"Products workflow step {step} has an assignee outside family {row['id']}"
-                )
-            included_steps.add(step)
-    for row in records:
-        if row["kind"] == "workflow-step" and row["id"] not in included_steps:
-            raise ValueError(f"Products workflow step has no family: {row['id']}")
-    return records
+    return list(validate_workflow_records(
+        raw,
+        products_workflow_constraints(),
+        predicates=frozenset(predicates),
+        source_ids=frozenset(procedure_sources),
+    ))

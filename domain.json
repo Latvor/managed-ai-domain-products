@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "6897139b79ee4b604ae46a2105582aff4f61d471aa664894e308a650a0512c7d"
+    "sha256": "b45f4e6e94e2f977a15eccd0563ca2da20580c3293d27c85529d8bd36274151b"
   },
   "entry_sources": [
     "products/README.md",
@@ -3812,6 +3812,255 @@
               "items": {
                 "$ref": "#/$defs/pin"
               }
+            }
+          }
+        }
+      }
+    },
+    "products-capability-scope": {
+      "title": "Products Capability Scope",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requires",
+        "units"
+      ],
+      "properties": {
+        "requires": {
+          "type": "array",
+          "items": {
+            "title": "Required Capability Origin",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin_instance",
+              "record_id"
+            ],
+            "properties": {
+              "origin_instance": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "record_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "title": "Weighted Acceptance Unit",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "weight",
+              "supersedes"
+            ],
+            "properties": {
+              "key": {
+                "title": "Scoped Acceptance Key",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "owner",
+                  "acceptance",
+                  "scope"
+                ],
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "acceptance": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                }
+              },
+              "weight": {
+                "title": "Exact Positive Weight",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "supersedes": {
+                "anyOf": [
+                  {
+                    "title": "Scoped Acceptance Key",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "owner",
+                      "acceptance",
+                      "scope"
+                    ],
+                    "properties": {
+                      "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "acceptance": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-identity-reference": {
+      "title": "Shared Product Identity Reference",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "product",
+        "seller",
+        "mark"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-identity-reference/1"
+        },
+        "product": {
+          "title": "Published Product Edition",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "product_id",
+            "edition",
+            "sha256",
+            "publication_sha256"
+          ],
+          "properties": {
+            "product_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "edition": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "publication_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "seller": {
+          "title": "Business Seller Edition",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin_instance",
+            "record_id",
+            "revision",
+            "sha256",
+            "body_sha256"
+          ],
+          "properties": {
+            "origin_instance": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "record_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "body_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "mark": {
+          "title": "Media Mark Edition",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin_instance",
+            "record_id",
+            "revision",
+            "sha256",
+            "body_sha256"
+          ],
+          "properties": {
+            "origin_instance": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "record_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "body_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             }
           }
         }

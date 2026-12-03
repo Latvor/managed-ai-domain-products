@@ -73,6 +73,7 @@ class ProductsObserverTests(unittest.TestCase):
         self.package.mkdir()
         for name in (
             "README.md",
+            "capability-coverage.json",
             "catalogue.json",
             "domain.json",
             "workflow_records.json",
@@ -142,11 +143,11 @@ class ProductsObserverTests(unittest.TestCase):
         domain["catalogue"]["sha256"] = file_digest(self.package / "catalogue.json")
         self.write_json("domain.json", domain)
 
-    def test_published_package_has_ten_verified_members(self):
+    def test_published_package_has_eleven_verified_members(self):
         edition = self.read()
         expected = len(self.read_json("catalogue.json")["sources"]) + 2
         self.assertEqual(len(edition.members), expected)
-        self.assertGreaterEqual(len(edition.members), 12)
+        self.assertGreaterEqual(len(edition.members), 13)
         self.assertIn(
             "workflow_records.json", [member["path"] for member in edition.manifest()]
         )
@@ -193,7 +194,7 @@ class ProductsObserverTests(unittest.TestCase):
         row["relations"][0]["target"] = row["id"]
         self.write_json("workflow_records.json", workflow)
         self.reseal()
-        with self.assertRaisesRegex(ValueError, "invalid workflow edge"):
+        with self.assertRaisesRegex(ValueError, "unpermitted workflow edge"):
             self.read()
 
     def test_rejects_content_that_overrides_typed_edges(self):
@@ -204,7 +205,7 @@ class ProductsObserverTests(unittest.TestCase):
         step["content"]["role_id"] = "different-role"
         self.write_json("workflow_records.json", workflow)
         self.reseal()
-        with self.assertRaisesRegex(ValueError, "invalid Products workflow content"):
+        with self.assertRaisesRegex(ValueError, "invalid workflow content"):
             self.read()
 
     def test_predecessor_without_catalogue_pin_requires_independent_workflow_pin(self):
@@ -258,6 +259,27 @@ class ProductsObserverTests(unittest.TestCase):
             self.assertTrue(
                 all(step.role_id in family.role_ids() for step in family.steps)
             )
+
+    def test_install_refuses_an_unlisted_nested_package_member(self):
+        (self.package / "practices" / "extra.txt").write_bytes(b"unlisted")
+        store = self.root / "unlisted"
+        with self.assertRaisesRegex(ValueError, "unexpected package member"):
+            self.materialize(store, file_digest(self.package / "domain.json"))
+        self.assertEqual(self.workflow_heads(store), {})
+
+    def test_install_refuses_a_catalogued_member_outside_products_inventory(self):
+        catalogue = self.read_json("catalogue.json")
+        catalogue["sources"].append({
+            **catalogue["sources"][0],
+            "id": "products/unlisted.txt",
+            "path": "unlisted.txt",
+        })
+        (self.package / "unlisted.txt").write_bytes(b"unlisted")
+        self.reseal(catalogue)
+        store = self.root / "unlisted-catalogue"
+        with self.assertRaisesRegex(ValueError, "products package inventory mismatch"):
+            self.materialize(store, file_digest(self.package / "domain.json"))
+        self.assertEqual(self.workflow_heads(store), {})
 
     def test_coordination_refuses_catalogue_pinned_workflows_without_authority(self):
         pin = file_digest(self.package / "domain.json")
@@ -353,7 +375,7 @@ class ProductsObserverTests(unittest.TestCase):
         rows = self.read_json("workflow_records.json")["records"]
         store = self.prepared_store(rows[:-1])
         before = self.workflow_heads(store)
-        with self.assertRaisesRegex(WorkflowAdoptionConflict, "missing=.*fam-"):
+        with self.assertRaisesRegex(WorkflowAdoptionConflict, "installed workflow set is incomplete"):
             self.materialize(store, pin, adopt_workflows)
         self.assertEqual(self.workflow_heads(store), before)
 
@@ -365,7 +387,7 @@ class ProductsObserverTests(unittest.TestCase):
             )
             system.put(changed, 1)
         before = self.workflow_heads(store)
-        with self.assertRaisesRegex(WorkflowAdoptionConflict, "divergent=.*proc-"):
+        with self.assertRaisesRegex(WorkflowAdoptionConflict, "installed workflow heads differ from the edition.*proc-"):
             self.materialize(store, pin, adopt_workflows)
         self.assertEqual(self.workflow_heads(store), before)
 
@@ -374,7 +396,7 @@ class ProductsObserverTests(unittest.TestCase):
         store = self.prepared_store([*rows, dict(rows[0], id="extra-procedure")])
         before = self.workflow_heads(store)
         with self.assertRaisesRegex(
-            WorkflowAdoptionConflict, "unexpected=.*extra-procedure"
+            WorkflowAdoptionConflict, "installed workflow heads outside the edition.*extra-procedure"
         ):
             self.materialize(
                 store, file_digest(self.package / "domain.json"), adopt_workflows
@@ -431,10 +453,10 @@ class ProductsObserverTests(unittest.TestCase):
                 pin = file_digest(self.package / "domain.json")
                 store = self.root / case
                 problem = {
-                    "out-of-family": "assignee outside family",
-                    "shared": "assignee outside family",
-                    "no-family": "no family",
-                }.get(case, "exactly one assignee")
+                    "out-of-family": "assignee is outside its family",
+                    "shared": "belongs to two families|assignee is outside its family",
+                    "no-family": "workflow family set mismatch",
+                }.get(case, "assigned-to cardinality violated")
                 with self.assertRaisesRegex(ValueError, problem):
                     self.materialize(store, pin)
                 self.assertEqual(self.workflow_heads(store), {})

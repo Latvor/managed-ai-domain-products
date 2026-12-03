@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
   "source_root": ".",
@@ -75,6 +75,16 @@
       "exposure": "available",
       "bytes": 1152,
       "sha256": "8d72962b8425c43996b7ca2a17861cb463327a667c8d867769f4b0f7a3aa57ae"
+    },
+    {
+      "id": "products/capability-coverage.json",
+      "path": "capability-coverage.json",
+      "title": "Products Capability Coverage Profile",
+      "kind": "document",
+      "summary": "The editioned rules for scoped capability acceptance and portfolio union.",
+      "exposure": "available",
+      "bytes": 1097,
+      "sha256": "556ed51e5211df0570ef9adefa5449e03315e05d7a8bd48f4e23846d1bb18ac9"
     },
     {
       "id": "products/workflow_records.json",
