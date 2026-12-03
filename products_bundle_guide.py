@@ -32,6 +32,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from products_capture_bundle import CaptureBundle, text_digest
+from products_delivery_wins import APPROACHING, DELIVERED, DeliveryProof, PulseQualification, qualify_pulses
 from products_guided_tour import PRIMARY_LANDMARKS, GuidedTour, SessionOracle, TourChoice, TourNode, replay_session_smells
 from products_page_reading import Smell, ordered
 from products_tenant_context import TenantContext
@@ -44,10 +45,13 @@ __all__ = (
     "Guide",
     "GuideError",
     "GuideLeaf",
+    "GuideQualification",
     "GuideTree",
+    "SessionOracle",
     "guide_session_smells",
     "guide_smells",
     "guide_tour",
+    "qualify_guide",
     "read_guide",
 )
 _FORMAT = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-guide/1$")
@@ -55,13 +59,16 @@ _FORMAT = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-guide/1$")
 CHROME_EXITS = ("dismiss", "keyboard", "reopen", "back")
 # The exits that lead from a stop back into the tour.
 RETURN_EXITS = frozenset({"back-one-step", "restart-guide"})
-_DELIVERED = frozenset({"shipped_outcome", "rising_health_delta"})
-_APPROACHING = frozenset({"outer_frontier_anticipation"})
+_PULSE_VIEWS = {"wins": DELIVERED | APPROACHING}
+_PULSE_OVERLAYS = {"wins": DELIVERED, "anticipation": APPROACHING}
 
 
-def _pulses(bundle: CaptureBundle, kinds: frozenset[str]) -> bool:
-    pulses = bundle.content.get("pulses")
-    return isinstance(pulses, list) and any(isinstance(p, Mapping) and p.get("kind") in kinds for p in pulses)
+def _pulses(pulses: tuple[PulseQualification, ...], kinds: frozenset[str]) -> bool:
+    return any(pulse.kind in kinds and pulse.backs_guide for pulse in pulses)
+
+
+def _pulse_backing(kinds: frozenset[str]) -> Callable[[CaptureBundle], bool]:
+    return lambda bundle: _pulses(qualify_pulses(bundle), kinds)
 
 
 def _holds(bundle: CaptureBundle, section: str, key: str | None = None) -> bool:
@@ -78,7 +85,7 @@ VIEW_BACKING: Mapping[str, Callable[[CaptureBundle], bool]] = {
     "task": lambda b: bool(b.of_kind("task", "task")),
     "change": lambda b: _holds(b, "change", "modules"),
     "hotspots": lambda b: _holds(b, "hotspots") and bool(b.heatmaps),
-    "wins": lambda b: _pulses(b, _DELIVERED | _APPROACHING),
+    **{name: _pulse_backing(kinds) for name, kinds in _PULSE_VIEWS.items()},
 }
 # What the bundle must hold for each overlay a stop turns on; `heat:<key>` needs that heatmap.
 OVERLAY_BACKING: Mapping[str, Callable[[CaptureBundle], bool]] = {
@@ -86,8 +93,7 @@ OVERLAY_BACKING: Mapping[str, Callable[[CaptureBundle], bool]] = {
     "zones": lambda b: bool(b.zones),
     "overlap": lambda b: bool(b.of_kind("task", "shared")),
     "path": lambda b: any(p.kind == "path" for p in b.paths),
-    "wins": lambda b: _pulses(b, _DELIVERED),
-    "anticipation": lambda b: _pulses(b, _APPROACHING),
+    **{name: _pulse_backing(kinds) for name, kinds in _PULSE_OVERLAYS.items()},
 }
 
 
@@ -127,6 +133,12 @@ class Guide:
     intent: Mapping
     trees: Mapping[str, GuideTree]
     digest: str
+
+
+@dataclass(frozen=True, slots=True)
+class GuideQualification:
+    smells: tuple[Smell, ...]
+    pulses: tuple[PulseQualification, ...]
 
 
 def _object(value: object, subject: str) -> Mapping:
@@ -250,7 +262,10 @@ def _shape_smells(tree: GuideTree, max_choices: int, route: str) -> list[Smell]:
     return smells
 
 
-def _leaf_smells(leaf: GuideLeaf, bundle: CaptureBundle | None, route: str) -> list[Smell]:
+def _leaf_smells(
+    leaf: GuideLeaf, bundle: CaptureBundle | None, pulse_views: Mapping[str, bool],
+    pulse_overlays: Mapping[str, bool], route: str,
+) -> list[Smell]:
     """A stop leads back into the tour and shows only what the bundle holds."""
     name, smells = f"stop {leaf.leaf_id!r}", []
     if not RETURN_EXITS & set(leaf.exits):
@@ -258,15 +273,22 @@ def _leaf_smells(leaf: GuideLeaf, bundle: CaptureBundle | None, route: str) -> l
     backing = VIEW_BACKING.get(leaf.view)
     if backing is None and leaf.overlays:
         smells.append(Smell("leaf-view-unknown", route, f"{name} turns overlays on over view {leaf.view!r}, which the bundle does not lay out"))
-    elif backing is not None and bundle is not None and not backing(bundle):
+    elif backing is not None and bundle is not None and not (
+        pulse_views[leaf.view] if leaf.view in pulse_views else backing(bundle)
+    ):
         smells.append(Smell("leaf-view-unbacked", route, f"{name} shows view {leaf.view!r}, which the bundle holds nothing for"))
     for overlay in leaf.overlays:
         heat = overlay.removeprefix("heat:") if overlay.startswith("heat:") else None
         check = OVERLAY_BACKING.get(overlay)
         if heat is None and check is None:
             smells.append(Smell("leaf-overlay-unknown", route, f"{name} turns on {overlay!r}, which no bundle section backs"))
-        elif bundle is not None and not (heat in bundle.heatmaps if heat is not None else check(bundle)):
-            smells.append(Smell("leaf-overlay-unbacked", route, f"{name} turns on {overlay!r}, which the bundle holds nothing for"))
+        elif bundle is not None:
+            if heat is not None:
+                backed = heat in bundle.heatmaps
+            else:
+                backed = pulse_overlays[overlay] if overlay in pulse_overlays else check(bundle)
+            if not backed:
+                smells.append(Smell("leaf-overlay-unbacked", route, f"{name} turns on {overlay!r}, which the bundle holds nothing for"))
     return smells
 
 
@@ -299,30 +321,45 @@ def _names_smells(guide: Guide, context: TenantContext, world: Mapping | None, r
 
 def guide_smells(
     guide: bytes, bundle: CaptureBundle | None, context: TenantContext, *, world: Mapping | None = None,
-    max_choices: int = 3, route: str = "guide",
+    max_choices: int = 3, route: str = "guide", delivery_proof: DeliveryProof | None = None,
 ) -> tuple[Smell, ...]:
     """Every reason the guide's tours are not binary, backed and easy to leave and come back to.
 
     `guide` is the exact bytes of the export's guide; `bundle` the read bundle its stops show (None
     when it could not be read, which fails closed with `bundle-unread`); `world` the world document
     the bundle was laid out from, whose `names` the guide must share. Every stop is reached within
-    `max_choices` choices.
+    `max_choices` choices. `delivery_proof` supplies the closed evidence set for wins backing.
     """
+    return qualify_guide(
+        guide, bundle, context, world=world, max_choices=max_choices, route=route, delivery_proof=delivery_proof,
+    ).smells
+
+
+def qualify_guide(
+    guide: bytes | None, bundle: CaptureBundle | None, context: TenantContext, *, world: Mapping | None = None,
+    max_choices: int = 3, route: str = "guide", delivery_proof: DeliveryProof | None = None,
+) -> GuideQualification:
+    """Evaluate the guide and share the same per-pulse qualification with its caller."""
     if max_choices < 1:
         raise ValueError("max_choices must be at least 1")
+    pulses = qualify_pulses(bundle, delivery_proof) if bundle is not None else ()
+    if guide is None:
+        return GuideQualification((Smell("guide-malformed", route, "the landing export holds no guide.json"),), pulses)
     try:
         parsed = read_guide(guide)
     except GuideError as exc:
-        return (Smell("guide-malformed", route, str(exc)),)
+        return GuideQualification((Smell("guide-malformed", route, str(exc)),), pulses)
     smells = _names_smells(parsed, context, world, route) + _chrome_smells(parsed, route)
     if bundle is None:
         smells.append(Smell("bundle-unread", route, "no readable bundle backs the tour's stops"))
+    pulse_views = {name: _pulses(pulses, kinds) for name, kinds in _PULSE_VIEWS.items()}
+    pulse_overlays = {name: _pulses(pulses, kinds) for name, kinds in _PULSE_OVERLAYS.items()}
     for tree in parsed.trees.values():
         where = f"{route}:{tree.name}"
         smells += _shape_smells(tree, max_choices, where)
         for leaf in tree.leaves.values():
-            smells += _leaf_smells(leaf, bundle, where)
-    return ordered(smells)
+            smells += _leaf_smells(leaf, bundle, pulse_views, pulse_overlays, where)
+    return GuideQualification(ordered(smells), pulses)
 
 
 def guide_tour(tree: GuideTree) -> GuidedTour:

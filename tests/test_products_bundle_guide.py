@@ -3,6 +3,7 @@ import json
 import unittest
 
 from capture_bundle_fixture import bundle_document, context, digest, encode, load, raw, read
+from delivery_win_fixture import attest, delivered, forecast, proof_context
 
 from products_bundle_guide import GuideError, guide_session_smells, guide_smells, guide_tour, read_guide
 from products_capture_bundle import GUIDE_FILE, WORLD_FILE, text_digest
@@ -16,9 +17,15 @@ def guide_codes(change=None, *, bundle_change=None, world=WORLD, records=None, *
     if change is not None:
         change(guide)
     document = bundle_document()
+    proof = proof_context()
+    document["pulses"] = [delivered(), forecast()]
+    for pulse in document["pulses"]:
+        attest(pulse, proof)
     if bundle_change is not None:
         bundle_change(document)
-    return {s.code for s in guide_smells(encode(guide), read(document), context(records), world=world, **options)}
+    return {s.code for s in guide_smells(
+        encode(guide), read(document), context(records), world=world, delivery_proof=proof, **options,
+    )}
 
 
 def session(*changes):
