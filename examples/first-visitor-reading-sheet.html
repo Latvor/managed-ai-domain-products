@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>First-visitor reading sheet</title>
+  <style>
+    :root { color-scheme: light; font: 1rem/1.5 system-ui, sans-serif; color: #18272d; background: #f2f6f5; }
+    body { margin: 0 auto; max-width: 56rem; padding: clamp(1rem, 4vw, 2rem); }
+    h1, h2, h3 { line-height: 1.2; }
+    main > section { background: white; border: 1px solid #c4d4d3; border-radius: .75rem; margin: 1rem 0; padding: 1rem; }
+    blockquote { margin: .75rem 0; padding: .65rem .85rem; background: #e8f4f1; border-left: .25rem solid #177d74; }
+    fieldset { margin: 1rem 0; border: 1px solid #c4d4d3; border-radius: .5rem; min-width: 0; }
+    label { display: block; font-weight: 600; margin: .5rem 0; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 4rem; padding: .5rem; }
+    button, input, textarea { font: inherit; }
+    button { background: #125e57; border: 1px solid #125e57; border-radius: .35rem; color: white; cursor: pointer; padding: .45rem .7rem; }
+    button:disabled { background: #e1e9e8; border-color: #c4d4d3; color: #384f53; cursor: default; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: .18rem solid #955014; outline-offset: .2rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .6rem 0; }
+    .stamp { margin-right: .5rem; font-variant-numeric: tabular-nums; }
+    .stamp:empty { display: none; }
+    #status { min-height: 1.5em; }
+    @media print {
+      :root, main > section { background: white; }
+      body { max-width: none; }
+      button, #status { display: none; }
+      blockquote { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>First-visitor reading sheet</h1>
+    <p>Use this sheet on the observer’s device. Check the released bytes and seal the answer key before the session. Record device facts on the session row.</p>
+  </header>
+  <main>
+    <section aria-labelledby="setup-heading">
+      <h2 id="setup-heading">Consent and screening</h2>
+      <p>Keep only de-identified observations. Transcribe any audio and delete it before saving the session.</p>
+      <label><input type="checkbox" id="consent"> Participant consented</label>
+      <label><input type="checkbox" id="never-seen"> Has never seen the product or its landing page</label>
+      <label><input type="checkbox" id="off-team"> Is a human outside the team</label>
+      <div class="actions"><button type="button" id="mark-consent">Record consent time</button><output class="stamp" id="consent-time"></output></div>
+      <label for="picture-ids">Pre-registered picture labels in order, one per line</label>
+      <textarea id="picture-ids" spellcheck="false"></textarea>
+    </section>
+    <section aria-labelledby="s1-heading">
+      <h2 id="s1-heading">S1 · Unguided scroll</h2>
+      <blockquote data-prompt="s1">Here is a web page. Look at it however you would if you came across it, and tell me when you are done.</blockquote>
+      <p>Read the prompt once. Stay silent until the visitor says they are done.</p>
+      <div class="actions">
+        <button type="button" id="start-s1">Start S1</button><output class="stamp" id="start-time"></output>
+        <button type="button" id="finish-s1" disabled>Finish S1</button><output class="stamp" id="finish-time"></output>
+      </div>
+      <fieldset id="s1-events" disabled>
+        <legend>Scroll and dwell</legend>
+        <label for="offset">Scroll offset in CSS pixels</label>
+        <input type="number" id="offset" min="0" step="any">
+        <div class="actions">
+          <button type="button" id="scroll">Mark scroll position</button><output class="stamp" id="scroll-time"></output>
+          <button type="button" id="start-stop">Start dwell</button><output class="stamp" id="dwell-start"></output>
+          <button type="button" id="finish-stop" disabled>End dwell</button><output class="stamp" id="dwell-end"></output>
+        </div>
+        <div id="pictures"></div>
+      </fieldset>
+      <label for="spontaneous">Spontaneous words, one verbatim entry per line</label>
+      <textarea id="spontaneous"></textarea>
+    </section>
+    <section aria-labelledby="s2-heading">
+      <h2 id="s2-heading">S2 · Played press</h2>
+      <p>Use the first pre-registered picture left unpressed in S1. <strong id="selected"></strong></p>
+      <blockquote data-prompt="s2-press">Please press the words above this picture, and watch.</blockquote>
+      <fieldset id="s2-events" disabled>
+        <legend>Playback events</legend>
+        <div class="actions" id="s2-buttons"></div>
+      </fieldset>
+      <blockquote data-prompt="s2-question">What changed?</blockquote>
+      <label for="answer">Verbatim answer</label>
+      <textarea id="answer"></textarea>
+      <blockquote data-prompt="s2-point">Point at what told you.</blockquote>
+      <label for="pointing">What the visitor pointed to</label>
+      <textarea id="pointing"></textarea>
+    </section>
+    <p id="status" role="status"></p>
+    <button type="button" id="download" disabled>Download observations</button>
+  </main>
+  <script>
+    'use strict';
+    const byId = id => document.getElementById(id);
+    const prompt = id => document.querySelector(`[data-prompt="${id}"]`).textContent;
+    const now = () => new Date().toISOString();
+    const say = message => { byId('status').textContent = message; };
+    const s1 = { prompt_verbatim: prompt('s1'), duration_s: null, scroll: [], stops: [], pictures: [], spontaneous_words: [] };
+    const s2 = {
+      pic_id: null,
+      prompt_verbatim: prompt('s2-press'),
+      question_verbatim: prompt('s2-question'),
+      point_prompt_verbatim: prompt('s2-point'),
+      press_at: null,
+      first_changed_frame_at: null,
+      words_whole_at: null
+    };
+    let consentAt = null;
+    let started = null;
+    let dwell = null;
+
+    function eventButton(container, label, target, key, after = () => {}) {
+      const button = document.createElement('button');
+      const value = document.createElement('output');
+      button.type = 'button';
+      button.textContent = label;
+      value.className = 'stamp';
+      button.addEventListener('click', () => {
+        target[key] = now();
+        value.textContent = target[key];
+        button.disabled = true;
+        after();
+      });
+      container.append(button, value);
+      return button;
+    }
+
+    function pictureButtons(id) {
+      const picture = { pic_id: id, in_view_at: null, run_requested_at: null, run_playable_at: null, pressed: false, pressed_at: null };
+      const group = document.createElement('div');
+      const title = document.createElement('h3');
+      const buttons = document.createElement('div');
+      title.textContent = id;
+      buttons.className = 'actions';
+      eventButton(buttons, 'In view', picture, 'in_view_at');
+      eventButton(buttons, 'Run requested', picture, 'run_requested_at');
+      eventButton(buttons, 'Run playable', picture, 'run_playable_at');
+      eventButton(buttons, 'Pressed in S1', picture, 'pressed_at', () => { picture.pressed = true; });
+      group.append(title, buttons);
+      byId('pictures').append(group);
+      return picture;
+    }
+
+    function offset() {
+      const value = byId('offset').valueAsNumber;
+      if (!Number.isFinite(value) || value < 0) {
+        say('Enter the current scroll offset.');
+        byId('offset').focus();
+        return null;
+      }
+      return value;
+    }
+
+    byId('mark-consent').addEventListener('click', () => {
+      const checks = ['consent', 'never-seen', 'off-team'].map(byId);
+      if (!checks.every(input => input.checked)) {
+        say('Confirm consent and both screening answers before starting.');
+        return;
+      }
+      consentAt = now();
+      byId('consent-time').textContent = consentAt;
+      byId('mark-consent').disabled = true;
+      checks.forEach(input => { input.disabled = true; });
+      say('Consent and screening recorded.');
+    });
+
+    byId('start-s1').addEventListener('click', () => {
+      const ids = byId('picture-ids').value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!consentAt || !ids.length || new Set(ids).size !== ids.length) {
+        say('Record consent and enter distinct pre-registered picture labels first.');
+        return;
+      }
+      s1.pictures = ids.map(pictureButtons);
+      byId('start-time').textContent = now();
+      started = performance.now();
+      byId('picture-ids').readOnly = true;
+      byId('start-s1').disabled = true;
+      byId('s1-events').disabled = false;
+      byId('finish-s1').disabled = false;
+      say('S1 started.');
+    });
+
+    byId('scroll').addEventListener('click', () => {
+      const y = offset();
+      if (y === null) return;
+      const at = now();
+      s1.scroll.push({ y, at });
+      byId('scroll-time').textContent = at;
+    });
+
+    byId('start-stop').addEventListener('click', () => {
+      const y = offset();
+      if (y === null) return;
+      dwell = { y, at: now(), start: performance.now() };
+      byId('dwell-start').textContent = dwell.at;
+      byId('dwell-end').textContent = '';
+      byId('start-stop').disabled = true;
+      byId('finish-stop').disabled = false;
+    });
+
+    function finishDwell() {
+      if (dwell === null) return;
+      const dwell_s = (performance.now() - dwell.start) / 1000;
+      if (dwell_s >= 1.5) s1.stops.push({ y: dwell.y, at: dwell.at, dwell_s });
+      byId('dwell-end').textContent = now();
+      byId('finish-stop').disabled = true;
+      byId('start-stop').disabled = false;
+      say(dwell_s >= 1.5 ? 'Stop recorded.' : 'Dwell was shorter than 1.5 seconds.');
+      dwell = null;
+    }
+
+    byId('finish-stop').addEventListener('click', finishDwell);
+    byId('finish-s1').addEventListener('click', () => {
+      finishDwell();
+      s1.duration_s = (performance.now() - started) / 1000;
+      byId('finish-time').textContent = now();
+      byId('s1-events').disabled = true;
+      byId('finish-s1').disabled = true;
+      const selected = s1.pictures.find(picture => !picture.pressed);
+      if (!selected) {
+        byId('download').disabled = false;
+        say('Every picture was pressed in S1. Export the scroll as an incomplete observation.');
+        return;
+      }
+      s2.pic_id = selected.pic_id;
+      byId('selected').textContent = selected.pic_id;
+      byId('s2-events').disabled = false;
+      say('S1 finished. Read the S2 press prompt.');
+    });
+
+    const playback = byId('s2-buttons');
+    eventButton(playback, 'Press', s2, 'press_at', () => {
+      changed.disabled = false;
+      whole.disabled = false;
+      byId('download').disabled = false;
+    });
+    const changed = eventButton(playback, 'First changed frame', s2, 'first_changed_frame_at');
+    const whole = eventButton(playback, 'Words are whole', s2, 'words_whole_at');
+    changed.disabled = true;
+    whole.disabled = true;
+
+    byId('download').addEventListener('click', () => {
+      s1.spontaneous_words = byId('spontaneous').value.split(/\r?\n/).filter(line => line.trim());
+      const observations = {
+        consent_at: consentAt, screening: { never_seen: true, staff: false, model: false }, s1,
+        s2: s2.press_at === null ? null : { ...s2, answer_verbatim: byId('answer').value, pointed_at: byId('pointing').value }
+      };
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(observations, null, 2)], { type: 'application/json' }));
+      link.download = 'first-visitor-observations.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      say('Observations downloaded.');
+    });
+  </script>
+</body>
+</html>
