@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "8dd336d32710c41980d294fb700c76190b1617181db95e5d606aec33b764b633"
+    "sha256": "1ca0e4c8de634f20c50fea74649b23df306977ea4319a65756f5c4920bc268f9"
   },
   "entry_sources": [
     "products/README.md",

@@ -1,17 +1,4 @@
-"""Qualify a `ProductCaptureBundle/v1` export: visual parity, the tour's interrupt and resume, goals.
-
-`qualify_export` is pure. It takes the landing and product export folders as file names mapped to
-exact bytes, the tenant context (`products_tenant_context`) and any browser evidence, and returns
-a `Qualification` of three sections:
-
-- `parity`: product-to-landing visual parity (`products_capture_bundle.parity_smells`), with any
-  `product-scene/1` measurements of what the landing drew;
-- `tour`: the Guided Tour (`products_bundle_guide`): its trees, stops, exits and chrome, and the
-  `tour-session/1` recordings that show it yielding to the visitor and resuming where it paused;
-- `frontier`: goal placement on the outer frontier band (`products_frontier_goals`).
-
-Each section fails closed: an unreadable bundle or guide is a smell in every section it feeds,
-and so is a missing product export or session.
+"""Read the producer's capture and proof files and run the Products export qualifier.
 
 Run as a program, it reads an export from disk and writes a `capture-bundle-qualification/1`
 report as JSON:
@@ -20,6 +7,8 @@ report as JSON:
         [--session FILE ...] [--session-observations FILE] [--render FILE ...] [--tree NAME]
         [--max-choices N] [--yield-ms MS] [--max-occlusion SHARE] [--centre-share SHARE]
         [--min-goal-gap DEGREES] [--layout-tolerance SHARE] [--output FILE]
+        [--workspace KEY --publication KEY --proof-domain DOMAIN_JSON
+         --proof-domain-sha256 SHA256 --delivery-proof FILE ...]
 
 `--tenant-records` is a JSON list of the tenant's typed records; `--session-observations` a JSON
 list of `tour-session-observation/1` documents, looked up by the digest each names. The exit
@@ -31,117 +20,19 @@ import argparse
 import json
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
-from products_bundle_guide import guide_session_smells, guide_smells
-from products_capture_bundle import (
-    BUNDLE_FILE,
-    GUIDE_FILE,
-    WORLD_FILE,
-    CaptureBundle,
-    CaptureBundleError,
-    Folder,
-    parity_smells,
-    read_bundle,
-    text_digest,
-)
-from products_frontier_goals import frontier_smells
+from managed_ai_information.core.storage import MAX_BYTES
+from managed_ai_information.store.selection.domain_selection import DomainSelection
+
+from products_capture_export import REPORT_FORMAT, SECTIONS, Qualification, qualify_export
+from products_delivery_fields import DeliveryProof
 from products_guided_tour import SESSION_OBSERVATION_FORMAT, SessionOracle
-from products_page_reading import Smell, ordered
-from products_tenant_context import TenantContext, TenantContextError, discover_tenant_context
+from products_tenant_context import TenantContextError, discover_tenant_context
 
 __all__ = ("REPORT_FORMAT", "SECTIONS", "Qualification", "main", "qualify_export")
-REPORT_FORMAT = "capture-bundle-qualification/1"
-SECTIONS = ("parity", "tour", "frontier")
-
-
-@dataclass(frozen=True, slots=True)
-class Qualification:
-    """The smells of each section, the landing's file digests and the evidence that was weighed."""
-
-    sections: Mapping[str, tuple[Smell, ...]]
-    digests: Mapping[str, str]
-    evidence: Mapping[str, object]
-
-    @property
-    def passed(self) -> bool:
-        return not any(self.sections.values())
-
-    def report(self) -> dict:
-        """The `capture-bundle-qualification/1` report: a verdict per section and every smell."""
-        return {
-            "format": REPORT_FORMAT,
-            "passed": self.passed,
-            "landing_sha256": dict(self.digests),
-            "evidence": dict(self.evidence),
-            "sections": {
-                name: {"passed": not smells, "smells": [s._asdict() for s in smells]}
-                for name, smells in self.sections.items()
-            },
-        }
-
-
-def _unobserved(_digest: str) -> Mapping | None:
-    return None
-
-
-def _read(landing: Folder) -> CaptureBundle | None:
-    try:
-        return read_bundle(landing[BUNDLE_FILE]) if BUNDLE_FILE in landing else None
-    except CaptureBundleError:
-        return None
-
-
-def _world(landing: Folder) -> Mapping | None:
-    try:
-        world = json.loads(landing[WORLD_FILE].decode("utf-8")) if WORLD_FILE in landing else None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        return None
-    return world if isinstance(world, Mapping) else None
-
-
-def _digests(landing: Folder) -> dict[str, str]:
-    found = {}
-    for name, data in sorted(landing.items()):
-        try:
-            found[name] = text_digest(data)
-        except UnicodeDecodeError:
-            continue
-    return found
-
-
-def qualify_export(
-    landing: Folder, product: Folder | None, context: TenantContext, *, sessions: Sequence[bytes] = (),
-    oracle: SessionOracle = _unobserved, renders: Sequence[bytes] = (), tree: str = "site", max_choices: int = 3,
-    yield_ms: float = 250.0, max_occlusion: float = 0.0, centre_share: float = 0.25, min_goal_gap_deg: float = 30.0,
-    layout_tolerance: float = 0.02,
-) -> Qualification:
-    """Qualify one export; the keyword limits are those of the section each feeds.
-
-    `sessions` are exact `tour-session/1` bytes recorded on the landing's `tree`; `oracle` returns
-    the browser observation of a session's digest (none by default, so sessions are unattested);
-    `renders` are exact `product-scene/1` measurements of the views the landing drew.
-    """
-    bundle = _read(landing)
-    parity = parity_smells(landing, product, renders=renders, layout_tolerance=layout_tolerance)
-    guide = landing.get(GUIDE_FILE)
-    if guide is None:
-        tour: tuple[Smell, ...] = (Smell("guide-malformed", "guide", f"the landing export holds no {GUIDE_FILE}"),)
-    else:
-        tour = ordered(
-            guide_smells(guide, bundle, context, world=_world(landing), max_choices=max_choices)
-            + guide_session_smells(sessions, guide, oracle, tree=tree, yield_ms=yield_ms, max_occlusion=max_occlusion)
-        )
-    if bundle is None:
-        frontier: tuple[Smell, ...] = (Smell("bundle-unread", "frontier", "no readable bundle places the goals"),)
-    else:
-        frontier = frontier_smells(bundle, centre_share=centre_share, min_goal_gap_deg=min_goal_gap_deg)
-    return Qualification(
-        sections={"parity": parity, "tour": tour, "frontier": frontier},
-        digests=_digests(landing),
-        evidence={"product_export": product is not None, "tree": tree, "sessions": len(sessions), "renders": len(renders)},
-    )
 
 
 def _folder(path: str) -> dict[str, bytes]:
@@ -153,12 +44,32 @@ def _folder(path: str) -> dict[str, bytes]:
 
 def _oracle(path: str | None) -> SessionOracle:
     if path is None:
-        return _unobserved
+        return lambda _digest: None
     rows = json.loads(Path(path).read_bytes())
     if not isinstance(rows, list) or not all(isinstance(r, Mapping) for r in rows):
         raise ValueError(f"{path} is not a list of {SESSION_OBSERVATION_FORMAT} documents")
     observed = {str(r.get("capture_sha256")): r for r in rows}
     return observed.get
+
+
+def _delivery_proof(args: argparse.Namespace) -> DeliveryProof | None:
+    scope = (args.workspace, args.publication, args.proof_domain, args.proof_domain_sha256)
+    if not (any(scope) or args.delivery_proof):
+        return None
+    if not all(scope):
+        raise ValueError("delivery proof requires --workspace, --publication, --proof-domain and --proof-domain-sha256")
+    domain = Path(args.proof_domain).resolve()
+    selection = DomainSelection(
+        domain.parent, {"domains": [{"path": domain.name, "sha256": args.proof_domain_sha256}]},
+    )
+    receipts = {}
+    for path in args.delivery_proof:
+        with Path(path).open("rb") as source:
+            raw = source.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise ValueError("delivery proof exceeds the Products proof byte limit")
+        receipts[sha256(raw).hexdigest()] = raw
+    return DeliveryProof(SimpleNamespace(domain_selection=selection), args.workspace, args.publication, receipts)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -179,6 +90,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--centre-share", type=float, default=0.25)
     parser.add_argument("--min-goal-gap", type=float, default=30.0, help="degrees")
     parser.add_argument("--layout-tolerance", type=float, default=0.02)
+    parser.add_argument("--workspace", help="trusted workspace key for this publication")
+    parser.add_argument("--publication", help="trusted publication key")
+    parser.add_argument("--proof-domain", help="mounted Products domain manifest used to validate proof")
+    parser.add_argument("--proof-domain-sha256", help="trusted digest of the Products domain manifest")
+    parser.add_argument("--delivery-proof", action="append", default=[], help="original source or verification bytes (repeatable)")
     parser.add_argument("--output", help="write the report here instead of to standard output")
     return parser
 
@@ -197,6 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             landing, product, context, sessions=sessions, oracle=oracle, renders=renders, tree=args.tree,
             max_choices=args.max_choices, yield_ms=args.yield_ms, max_occlusion=args.max_occlusion,
             centre_share=args.centre_share, min_goal_gap_deg=args.min_goal_gap, layout_tolerance=args.layout_tolerance,
+            delivery_proof=_delivery_proof(args),
         )
     except (OSError, ValueError, TenantContextError) as exc:
         print(f"error: {exc}", file=sys.stderr)

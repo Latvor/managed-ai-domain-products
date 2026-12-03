@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from capture_bundle_fixture import ROOT, Export, bundle_document, context, encode, load, raw, read, scene_document
+from delivery_win_fixture import attest, delivered, export_with, forecast, proof_context, replay
 from windrow_tenant import REJECTED_PRODUCTS, RETIRED_PRODUCTS
 
 from products_capture_bundle import BUNDLE_FILE, GUIDE_FILE, WORLD_FILE
@@ -16,7 +17,13 @@ from products_capture_qualification import REPORT_FORMAT, SECTIONS, main, qualif
 
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = REPO / "products_capture_qualification.py"
-LIBRARY = ("products_capture_bundle.py", "products_frontier_goals.py", "products_bundle_guide.py", "products_capture_qualification.py")
+LIBRARY = (
+    "products_capture_bundle.py", "products_frontier_goals.py", "products_bundle_guide.py", "products_capture_qualification.py",
+    "products_capture_export.py",
+    "products_delivery_wins.py", "products_delivery_measure.py", "products_delivery_fields.py",
+    "products_delivery_evidence.py", "products_delivery_moment.py", "products_claim_wording.py",
+)
+UNBACKED = {"leaf-view-unbacked", "leaf-overlay-unbacked"}
 # A console child of a process with no console of its own opens a window on Windows; ask for none.
 CREATE_NO_WINDOW = 0x08000000
 
@@ -27,9 +34,12 @@ def observed(session: bytes):
 
 
 def example(**options):
-    landing, product = Export().folders(repin=False)
-    session = raw("tour-session.json")
-    return qualify_export(landing, product, context(), sessions=[session], oracle=observed(session), **options)
+    proof = proof_context()
+    pulses = [delivered(), forecast()]
+    for pulse in pulses:
+        attest(pulse, proof)
+    landing, product = export_with(pulses).folders()
+    return qualify_export(landing, product, context(), delivery_proof=proof, **replay(landing[GUIDE_FILE]), **options)
 
 
 def section_codes(result):
@@ -51,18 +61,22 @@ def run_main(argv):
 
 
 class QualifyTest(unittest.TestCase):
-    def test_the_published_export_qualifies_with_a_yielding_tour(self):
-        result = example()
-        self.assertTrue(result.passed)
+    def test_the_published_export_has_parity_but_the_pulses_are_historical(self):
+        landing, product = Export().folders(repin=False)
+        session = raw("tour-session.json")
+        result = qualify_export(landing, product, context(), sessions=[session], oracle=observed(session))
+        self.assertFalse(result.passed)
+        self.assertEqual(section_codes(result), {"parity": set(), "tour": UNBACKED, "frontier": set()})
         report = result.report()
         self.assertEqual((report["format"], tuple(report["sections"])), (REPORT_FORMAT, SECTIONS))
         self.assertEqual(report["landing_sha256"][BUNDLE_FILE], "2ec7ffca316283a5ed1939970ff533e02b21b704d0b146d7ab7ef4f9c1c69dd4")
         self.assertEqual(report["evidence"], {"product_export": True, "tree": "site", "sessions": 1, "renders": 0})
+        self.assertTrue(example().passed)
 
     def test_without_a_recorded_session_the_tour_is_unqualified(self):
         landing, product = Export().folders()
         result = qualify_export(landing, product, context())
-        self.assertEqual(section_codes(result), {"parity": set(), "tour": {"session-missing"}, "frontier": set()})
+        self.assertEqual(section_codes(result), {"parity": set(), "tour": UNBACKED | {"session-missing"}, "frontier": set()})
 
     def test_measured_renders_join_parity(self):
         bundle = read(bundle_document())
@@ -91,29 +105,30 @@ class QualifyTest(unittest.TestCase):
         session = raw("tour-session.json")
         found = section_codes(qualify_export(landing, product, context(), sessions=[session], oracle=observed(session)))
         self.assertIn("goal-center-pinned", found["frontier"])
-        self.assertEqual(found["tour"], set())
+        self.assertEqual(found["tour"], UNBACKED)
 
 
 class RunnerTest(unittest.TestCase):
-    def test_the_runner_qualifies_the_published_export(self):
+    def test_the_runner_reports_the_published_exports_unbacked_stops(self):
         status, out, err = run_main(arguments())
-        self.assertEqual((status, err), (0, ""))
+        self.assertEqual((status, err), (1, ""))
         report = json.loads(out)
-        self.assertTrue(report["passed"])
-        self.assertTrue(all(s["passed"] for s in report["sections"].values()))
+        self.assertFalse(report["passed"])
+        self.assertEqual({s["code"] for s in report["sections"]["tour"]["smells"]}, UNBACKED)
+        self.assertTrue(report["sections"]["parity"]["passed"])
 
     def test_the_runner_exits_one_on_any_smell(self):
         status, out, _ = run_main(arguments(session=False))
         report = json.loads(out)
         self.assertEqual(status, 1)
-        self.assertEqual([s["code"] for s in report["sections"]["tour"]["smells"]], ["session-missing"])
+        self.assertEqual({s["code"] for s in report["sections"]["tour"]["smells"]}, UNBACKED | {"session-missing"})
 
     def test_the_runner_writes_the_report_where_asked(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "report.json"
             status, out, _ = run_main(arguments("--output", str(target)))
-            self.assertEqual((status, out), (0, ""))
-            self.assertTrue(json.loads(target.read_bytes())["passed"])
+            self.assertEqual((status, out), (1, ""))
+            self.assertFalse(json.loads(target.read_bytes())["passed"])
 
     def test_the_runner_reads_renders_and_the_landing_tree(self):
         bundle = read(bundle_document())
@@ -146,8 +161,8 @@ class RunnerTest(unittest.TestCase):
             [sys.executable, str(RUNNER), *arguments()], capture_output=True, cwd=REPO, timeout=120,
             creationflags=flags, check=False,
         )
-        self.assertEqual(done.returncode, 0, done.stderr.decode(errors="replace"))
-        self.assertTrue(json.loads(done.stdout)["passed"])
+        self.assertEqual(done.returncode, 1, done.stderr.decode(errors="replace"))
+        self.assertTrue(json.loads(done.stdout)["sections"]["parity"]["passed"])
 
 
 class TenantAgnosticTest(unittest.TestCase):

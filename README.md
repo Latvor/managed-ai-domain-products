@@ -438,3 +438,33 @@ to enforce a calibrated `tier2_calibrated_scout` (for example `gpt-6.2-sol` at `
 end-to-end journey cost and cross-surface hops (`web <-> CLI <-> dashboard <-> IDE/PR`), rank
 high-frequency compounding daily action costs (`f_daily * cost_step`), and detect dead ends,
 missing recovery paths, sibling-flow asymmetries, and unverified `Product <-> Code` contract seams.
+
+## Delivery wins in capture exports
+
+The [capture qualifier](products_capture_qualification.py) takes the landing and product
+folders as byte mappings. Supply a `DeliveryProof` with the mounted Products schema, the
+trusted workspace and publication keys, and the closed set of original proof documents keyed
+by their SHA-256 digests. The command-line entry accepts the same inputs through
+`--workspace`, `--publication`, `--proof-domain`, `--proof-domain-sha256`, and a
+repeatable `--delivery-proof` file argument.
+
+A `delivery-win/1` pulse identifies the event with `id` and `kind`. Its `anchor` gives
+the `view` and `mark_id`, and its `measure.kind` selects `ratio`, `delta`, or
+`checks`. The pulse also carries `source`, `claim_kind`, `baseline`, `headline`,
+`chip`, and `summary_for_people`. The source pin contains `namespace`, `record_id`,
+`edition`, and `sha256`. A positive numeric edition is canonicalized to decimal text.
+
+The issuer binds the receipt's `source_identity` to the first three pin fields. Its
+`delivery_event` object copies the event key, kind, workspace, publication, source kind,
+anchor, measure, claim kind, baseline and public copy. It includes the verification window
+and capability key where applicable. The [event binding function](products_delivery_evidence.py)
+defines the exact field names and values. A landed delivery adds a typed `moment` with a
+passed verification source and completed check counts. The verification window matches the
+event window, which comes from the ratio measure or the pulse's own `window`.
+
+The report gives each pulse's findings and disposition. Delivered pulses can back the wins
+overlay, and qualified forecasts can back the anticipation overlay. Either can back the wins
+view. A proof-bearing capture that passes parity also provides a read-only
+`DeliveryPublication`. Its reader requires the workspace, publication, event key and SHA-256
+of the original capture bytes. The host uses the returned `live_claim` as an evidence gate
+alongside its own access, freshness and presentation rules.

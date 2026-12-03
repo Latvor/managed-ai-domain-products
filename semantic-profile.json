@@ -37,7 +37,11 @@
     "transition",
     "landmark",
     "metric",
-    "promotion"
+    "promotion",
+    "delivery",
+    "anticipation",
+    "moment",
+    "verification"
   ],
   "test_globs": [
     "tests/**"
@@ -76,13 +80,69 @@
     {
       "name": "page-reading",
       "globs": [
-        "products_page_reading.py"
+        "products_page_reading.py",
+        "products_claim_wording.py"
       ]
     },
     {
       "name": "tenant-context",
       "globs": [
         "products_tenant_context.py"
+      ]
+    },
+    {
+      "name": "capture-reader",
+      "globs": [
+        "products_capture_bundle.py",
+        "products_frontier_goals.py"
+      ]
+    },
+    {
+      "name": "delivery-evidence",
+      "globs": [
+        "products_delivery_evidence.py"
+      ]
+    },
+    {
+      "name": "delivery-measure",
+      "globs": [
+        "products_delivery_measure.py"
+      ]
+    },
+    {
+      "name": "delivery-moment",
+      "globs": [
+        "products_delivery_moment.py"
+      ]
+    },
+    {
+      "name": "delivery-qualification",
+      "globs": [
+        "products_delivery_wins.py"
+      ]
+    },
+    {
+      "name": "delivery-fields",
+      "globs": [
+        "products_delivery_fields.py"
+      ]
+    },
+    {
+      "name": "capture-guide",
+      "globs": [
+        "products_bundle_guide.py"
+      ]
+    },
+    {
+      "name": "capture-export",
+      "globs": [
+        "products_capture_export.py"
+      ]
+    },
+    {
+      "name": "capture-cli",
+      "globs": [
+        "products_capture_qualification.py"
       ]
     },
     {
@@ -125,6 +185,122 @@
     },
     {
       "from": "smell-gates",
+      "to": "tenant-context"
+    },
+    {
+      "from": "capture-reader",
+      "to": "page-reading"
+    },
+    {
+      "from": "capture-reader",
+      "to": "smell-gates"
+    },
+    {
+      "from": "delivery-evidence",
+      "to": "proof-projection"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "delivery-evidence"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "delivery-measure"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "delivery-moment"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "page-reading"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "proof-projection"
+    },
+    {
+      "from": "capture-guide",
+      "to": "capture-reader"
+    },
+    {
+      "from": "capture-guide",
+      "to": "delivery-qualification"
+    },
+    {
+      "from": "capture-guide",
+      "to": "page-reading"
+    },
+    {
+      "from": "capture-guide",
+      "to": "smell-gates"
+    },
+    {
+      "from": "capture-guide",
+      "to": "tenant-context"
+    },
+    {
+      "from": "capture-export",
+      "to": "capture-guide"
+    },
+    {
+      "from": "capture-export",
+      "to": "capture-reader"
+    },
+    {
+      "from": "capture-export",
+      "to": "page-reading"
+    },
+    {
+      "from": "capture-export",
+      "to": "smell-gates"
+    },
+    {
+      "from": "capture-export",
+      "to": "tenant-context"
+    },
+    {
+      "from": "delivery-measure",
+      "to": "page-reading"
+    },
+    {
+      "from": "delivery-moment",
+      "to": "page-reading"
+    },
+    {
+      "from": "delivery-qualification",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "delivery-measure",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "delivery-moment",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "delivery-evidence",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "capture-export",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "capture-cli",
+      "to": "capture-export"
+    },
+    {
+      "from": "capture-cli",
+      "to": "delivery-fields"
+    },
+    {
+      "from": "capture-cli",
+      "to": "smell-gates"
+    },
+    {
+      "from": "capture-cli",
       "to": "tenant-context"
     }
   ],
