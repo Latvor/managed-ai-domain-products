@@ -80,6 +80,31 @@ PRODUCTS_SENSOR_BASELINE: dict[str, Any] = {
     "collinear_r_max": 0.85,
 }
 
+BUILTIN_TIER0_UX_SURFACE_SENSORS: tuple[dict[str, Any], ...] = (
+    {
+        "sensor_id": "U1_async_error_sink_and_uncancelled_fetch",
+        "tier": "tier0_deterministic",
+        "q_levels": 2,
+        "covered_surfaces": [
+            "clipboard_feedback",
+            "async_poll_error_sink",
+            "effect_abort_lifecycle",
+        ],
+    },
+    {
+        "sensor_id": "U4_surface_copy_and_agent_spec_conservation",
+        "tier": "tier0_deterministic",
+        "q_levels": 2,
+        "covered_surfaces": [
+            "agent_rule_budget",
+            "cross_doc_enum_parity",
+            "mcp_config_placeholders",
+            "origin_domain_consistency",
+            "template_skeleton_hygiene",
+        ],
+    },
+)
+
 
 def _require(condition: bool, message: str) -> None:
     if not condition:
