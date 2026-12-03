@@ -1,0 +1,197 @@
+{
+  "$id": "products-sensor-binding/1",
+  "title": "Products Recursive Sensor Discovery Binding",
+  "description": "Closed contract binding Products surface qualification channels to the shared profiling.py sensor-discovery engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "profiling_engine",
+    "chunking",
+    "transducer_policy",
+    "channels"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "products-sensor-binding/1"
+    },
+    "profiling_engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "registry_format",
+        "operations"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "const": "sensor-discovery"
+        },
+        "registry_format": {
+          "type": "string",
+          "const": "sensor-registry/1"
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "plan-delta",
+              "nyquist-gate",
+              "harvest-collisions",
+              "register-sensor",
+              "self-check"
+            ]
+          }
+        }
+      }
+    },
+    "chunking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "no_middle_truncation",
+        "max_chunk_bytes",
+        "overlap_bytes"
+      ],
+      "properties": {
+        "no_middle_truncation": {
+          "type": "boolean",
+          "const": true
+        },
+        "max_chunk_bytes": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 12288
+        },
+        "overlap_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12287
+        }
+      }
+    },
+    "transducer_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_floor",
+        "mechanism",
+        "max_dimensions_per_prompt",
+        "products_max_batch_size",
+        "code_max_batch_size"
+      ],
+      "properties": {
+        "model_floor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "mechanism": {
+          "type": "string",
+          "enum": [
+            "A_direct_triad",
+            "A_direct_triad_with_repo_invariants",
+            "mechanism_a"
+          ]
+        },
+        "max_dimensions_per_prompt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "products_max_batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "code_max_batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "scout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scout_tier",
+            "model_id",
+            "effort",
+            "calibration_receipt_sha"
+          ],
+          "properties": {
+            "scout_tier": {
+              "type": "string",
+              "const": "tier2_calibrated_scout"
+            },
+            "model_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "effort": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "calibration_receipt_sha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sensor_id",
+          "tier",
+          "q_levels",
+          "covered_surfaces"
+        ],
+        "properties": {
+          "sensor_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "tier0_deterministic",
+              "tier1_transducer"
+            ]
+          },
+          "q_levels": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 4
+          },
+          "open_residual": {
+            "type": "boolean"
+          },
+          "covered_surfaces": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        }
+      }
+    }
+  }
+}

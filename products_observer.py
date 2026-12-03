@@ -469,6 +469,9 @@ def _workflow_constraints(system: System):
     return _workflow_validation.products_workflow_constraints(
         coverage_member=_workflow_validation.COVERAGE_SOURCE in entry_ids,
         cru_schema_members=_workflow_validation.CRU_SCHEMA_SOURCES.issubset(entry_ids),
+        sensor_and_probing_members=_workflow_validation.SENSOR_AND_PROBING_SOURCES.issubset(
+            entry_ids
+        ),
     )
 
 

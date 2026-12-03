@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "b45f4e6e94e2f977a15eccd0563ca2da20580c3293d27c85529d8bd36274151b"
+    "sha256": "c80c2cf7b36637bd5d22cd344e13d271604d41e580668474bfeae41be3304d11"
   },
   "entry_sources": [
     "products/README.md",
@@ -4061,6 +4061,495 @@
             "body_sha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "products-sensor-binding": {
+      "$id": "products-sensor-binding/1",
+      "title": "Products Recursive Sensor Discovery Binding",
+      "description": "Closed contract binding Products surface qualification channels to the shared profiling.py sensor-discovery engine.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "profiling_engine",
+        "chunking",
+        "transducer_policy",
+        "channels"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-sensor-binding/1"
+        },
+        "profiling_engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command",
+            "registry_format",
+            "operations"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "sensor-discovery"
+            },
+            "registry_format": {
+              "type": "string",
+              "const": "sensor-registry/1"
+            },
+            "operations": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "plan-delta",
+                  "nyquist-gate",
+                  "harvest-collisions",
+                  "register-sensor",
+                  "self-check"
+                ]
+              }
+            }
+          }
+        },
+        "chunking": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "no_middle_truncation",
+            "max_chunk_bytes",
+            "overlap_bytes"
+          ],
+          "properties": {
+            "no_middle_truncation": {
+              "type": "boolean",
+              "const": true
+            },
+            "max_chunk_bytes": {
+              "type": "integer",
+              "minimum": 64,
+              "maximum": 12288
+            },
+            "overlap_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12287
+            }
+          }
+        },
+        "transducer_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model_floor",
+            "mechanism",
+            "max_dimensions_per_prompt",
+            "products_max_batch_size",
+            "code_max_batch_size"
+          ],
+          "properties": {
+            "model_floor": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "mechanism": {
+              "type": "string",
+              "enum": [
+                "A_direct_triad",
+                "A_direct_triad_with_repo_invariants",
+                "mechanism_a"
+              ]
+            },
+            "max_dimensions_per_prompt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "products_max_batch_size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "code_max_batch_size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "scout": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scout_tier",
+                "model_id",
+                "effort",
+                "calibration_receipt_sha"
+              ],
+              "properties": {
+                "scout_tier": {
+                  "type": "string",
+                  "const": "tier2_calibrated_scout"
+                },
+                "model_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "effort": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ]
+                },
+                "calibration_receipt_sha": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sensor_id",
+              "tier",
+              "q_levels",
+              "covered_surfaces"
+            ],
+            "properties": {
+              "sensor_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "tier0_deterministic",
+                  "tier1_transducer"
+                ]
+              },
+              "q_levels": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 4
+              },
+              "open_residual": {
+                "type": "boolean"
+              },
+              "covered_surfaces": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-journey-graph": {
+      "$id": "products-journey-graph/1",
+      "title": "Products Structural User-Journey Graph and Compounding-Cost Input",
+      "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, and Mechanism A 3-Way Triad bindings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "journey_id",
+        "entry_node",
+        "terminal_nodes",
+        "lens",
+        "triad_contract",
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-journey-graph/1"
+        },
+        "journey_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "entry_node": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "terminal_nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "lens": {
+          "type": "string",
+          "enum": [
+            "onboarding-activation",
+            "journey-continuity-recovery",
+            "sibling-flow-symmetry",
+            "cognitive-optical-load",
+            "copy-claim-honesty",
+            "compounding-action-cost"
+          ]
+        },
+        "triad_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model_floor",
+            "mechanism",
+            "channels"
+          ],
+          "properties": {
+            "model_floor": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "mechanism": {
+              "type": "string",
+              "enum": [
+                "A_direct_triad",
+                "A_direct_triad_with_repo_invariants",
+                "mechanism_a"
+              ]
+            },
+            "channels": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "C_journey",
+                  "C_graph",
+                  "C_fidelity"
+                ]
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "surface",
+              "daily_frequency",
+              "cognitive_decisions",
+              "clicks_or_switches",
+              "wait_ms",
+              "recovery_loop_cost"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "step",
+                  "decision",
+                  "wait",
+                  "error",
+                  "recovery",
+                  "terminal"
+                ]
+              },
+              "surface": {
+                "type": "string",
+                "enum": [
+                  "web",
+                  "cli",
+                  "dashboard",
+                  "ide",
+                  "pr",
+                  "api",
+                  "email",
+                  "mobile"
+                ]
+              },
+              "daily_frequency": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cognitive_decisions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clicks_or_switches": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wait_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recovery_loop_cost": {
+                "type": "number",
+                "minimum": 0
+              },
+              "contract_seam": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "domain",
+                  "target",
+                  "verified"
+                ],
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "enum": [
+                      "code",
+                      "writing",
+                      "presentation",
+                      "business"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "target",
+              "kind"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "next",
+                  "branch",
+                  "error",
+                  "recovery",
+                  "surface-hop"
+                ]
+              },
+              "probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "hop_overhead": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "sibling_flows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "flow_id",
+              "dimension",
+              "steps_count",
+              "has_recovery",
+              "surfaces",
+              "daily_cost_score"
+            ],
+            "properties": {
+              "flow_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "dimension": {
+                "type": "string",
+                "enum": [
+                  "tier",
+                  "platform",
+                  "provider",
+                  "surface"
+                ]
+              },
+              "steps_count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "has_recovery": {
+                "type": "boolean"
+              },
+              "surfaces": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "web",
+                    "cli",
+                    "dashboard",
+                    "ide",
+                    "pr",
+                    "api",
+                    "email",
+                    "mobile"
+                  ]
+                }
+              },
+              "daily_cost_score": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         }

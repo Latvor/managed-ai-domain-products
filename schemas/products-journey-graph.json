@@ -1,0 +1,292 @@
+{
+  "$id": "products-journey-graph/1",
+  "title": "Products Structural User-Journey Graph and Compounding-Cost Input",
+  "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, and Mechanism A 3-Way Triad bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "journey_id",
+    "entry_node",
+    "terminal_nodes",
+    "lens",
+    "triad_contract",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "products-journey-graph/1"
+    },
+    "journey_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "entry_node": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "terminal_nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    },
+    "lens": {
+      "type": "string",
+      "enum": [
+        "onboarding-activation",
+        "journey-continuity-recovery",
+        "sibling-flow-symmetry",
+        "cognitive-optical-load",
+        "copy-claim-honesty",
+        "compounding-action-cost"
+      ]
+    },
+    "triad_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_floor",
+        "mechanism",
+        "channels"
+      ],
+      "properties": {
+        "model_floor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "mechanism": {
+          "type": "string",
+          "enum": [
+            "A_direct_triad",
+            "A_direct_triad_with_repo_invariants",
+            "mechanism_a"
+          ]
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "C_journey",
+              "C_graph",
+              "C_fidelity"
+            ]
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "surface",
+          "daily_frequency",
+          "cognitive_decisions",
+          "clicks_or_switches",
+          "wait_ms",
+          "recovery_loop_cost"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "step",
+              "decision",
+              "wait",
+              "error",
+              "recovery",
+              "terminal"
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "web",
+              "cli",
+              "dashboard",
+              "ide",
+              "pr",
+              "api",
+              "email",
+              "mobile"
+            ]
+          },
+          "daily_frequency": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cognitive_decisions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "clicks_or_switches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wait_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recovery_loop_cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "contract_seam": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "domain",
+              "target",
+              "verified"
+            ],
+            "properties": {
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "writing",
+                  "presentation",
+                  "business"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "next",
+              "branch",
+              "error",
+              "recovery",
+              "surface-hop"
+            ]
+          },
+          "probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "hop_overhead": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "sibling_flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "flow_id",
+          "dimension",
+          "steps_count",
+          "has_recovery",
+          "surfaces",
+          "daily_cost_score"
+        ],
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "tier",
+              "platform",
+              "provider",
+              "surface"
+            ]
+          },
+          "steps_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "has_recovery": {
+            "type": "boolean"
+          },
+          "surfaces": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "web",
+                "cli",
+                "dashboard",
+                "ide",
+                "pr",
+                "api",
+                "email",
+                "mobile"
+              ]
+            }
+          },
+          "daily_cost_score": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

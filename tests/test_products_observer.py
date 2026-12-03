@@ -234,9 +234,9 @@ class ProductsObserverTests(unittest.TestCase):
         )
         with System(store) as system:
             receipt = install_workflows(system, self.package, pin)
-            self.assertEqual(len(receipt["records"]), 30)
+            self.assertEqual(len(receipt["records"]), 40)
             self.assertEqual(install_workflows(system, self.package, pin), receipt)
-            self.assertEqual(len(system.records()), 31)
+            self.assertEqual(len(system.records()), 41)
 
     def test_coordination_materializes_and_resolves_all_families(self):
         store = self.root / "verified"
@@ -248,12 +248,12 @@ class ProductsObserverTests(unittest.TestCase):
             receipts.append(install_workflows(system, package, received_pin))
 
         self.assertEqual(self.materialize(store, pin, installer), store)
-        self.assertEqual(len(self.workflow_heads(store)), 30)
+        self.assertEqual(len(self.workflow_heads(store)), 40)
         self.assertEqual(self.materialize(store, pin, installer), store)
-        self.assertEqual(len(receipts[0]["records"]), 30)
+        self.assertEqual(len(receipts[0]["records"]), 40)
         self.assertEqual(receipts[0], receipts[1])
         families = self.resolve(store)
-        self.assertEqual(len(families), 6)
+        self.assertEqual(len(families), 7)
         for family in families:
             self.assertTrue(family.steps)
             self.assertTrue(
@@ -342,7 +342,7 @@ class ProductsObserverTests(unittest.TestCase):
             result = adopt_workflows(system, self.package, pin)
             self.assertEqual(result, adopt_workflows(system, self.package, pin))
         self.assertEqual(result["domain_sha256"], pin)
-        self.assertEqual(len(result["records"]), 30)
+        self.assertEqual(len(result["records"]), 40)
         self.assertEqual(
             {head["id"]: head["sha256"] for head in result["records"]},
             {
@@ -353,7 +353,7 @@ class ProductsObserverTests(unittest.TestCase):
         )
         self.assertEqual(self.workflow_heads(store), before)
         self.assertEqual((store / "system.json").read_bytes(), descriptor)
-        self.assertEqual(len(old_families), 6)
+        self.assertEqual(len(old_families), 7)
         self.assertEqual(self.resolve(store), old_families)
 
     def test_adoption_rejects_another_binding_before_mutating_the_receiver(self):

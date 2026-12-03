@@ -19,6 +19,22 @@ CRU_SCHEMA_MEMBERS = (
     "schemas/capability-release-input.json",
 )
 CRU_SCHEMA_SOURCES = frozenset(f"products/{path}" for path in CRU_SCHEMA_MEMBERS)
+SENSOR_AND_PROBING_PROCEDURES = (
+    "practices/sensor-discovery-and-orthogonal-basis.md",
+    "practices/continuous-journey-probing-and-cost-profiling.md",
+)
+SENSOR_AND_PROBING_SCHEMAS = (
+    "schemas/products-sensor-binding.json",
+    "schemas/products-journey-graph.json",
+)
+SENSOR_AND_PROBING_PROCEDURE_SOURCES = frozenset(
+    f"products/{path}" for path in SENSOR_AND_PROBING_PROCEDURES
+)
+SENSOR_AND_PROBING_SOURCES = frozenset(
+    f"products/{path}"
+    for path in (*SENSOR_AND_PROBING_PROCEDURES, *SENSOR_AND_PROBING_SCHEMAS)
+)
+CONTINUOUS_PROBING_FAMILY = "fam-continuous-journey-probing"
 
 _PRACTICES = (
     "product-vision-and-direction",
@@ -38,30 +54,43 @@ _CARDINALITY = MappingProxyType({
 
 
 def products_workflow_constraints(
-    *, coverage_member: bool = False, cru_schema_members: bool = False
+    *,
+    coverage_member: bool = False,
+    cru_schema_members: bool = False,
+    sensor_and_probing_members: bool = False,
 ) -> WorkflowConstraints:
     """Select the Products inventory for the mounted catalogue generation."""
     members = dict(_MEMBERS)
+    families = {f"fam-{practice}" for practice in _PRACTICES}
+    procedure_sources = {f"products/{path}" for path in _PROCEDURES}
     if coverage_member:
         members[COVERAGE_MEMBER] = "document"
     if cru_schema_members:
         for path in CRU_SCHEMA_MEMBERS:
             members[path] = "schema"
+    if sensor_and_probing_members:
+        for path in SENSOR_AND_PROBING_PROCEDURES:
+            members[path] = "procedure"
+            procedure_sources.add(f"products/{path}")
+        for path in SENSOR_AND_PROBING_SCHEMAS:
+            members[path] = "schema"
+        families.add(CONTINUOUS_PROBING_FAMILY)
     return WorkflowConstraints(
         "products",
         members=MappingProxyType(members),
         cardinality=_CARDINALITY,
-        families=frozenset(f"fam-{practice}" for practice in _PRACTICES),
-        procedure_sources=frozenset(f"products/{path}" for path in _PROCEDURES),
+        families=frozenset(families),
+        procedure_sources=frozenset(procedure_sources),
     )
 
 
 def _validate_workflows(
     raw: bytes, procedure_sources: set[str], predicates: set[str]
 ) -> list[dict[str, Any]]:
+    has_probing = SENSOR_AND_PROBING_PROCEDURE_SOURCES.issubset(procedure_sources)
     return list(validate_workflow_records(
         raw,
-        products_workflow_constraints(),
+        products_workflow_constraints(sensor_and_probing_members=has_probing),
         predicates=frozenset(predicates),
         source_ids=frozenset(procedure_sources),
     ))

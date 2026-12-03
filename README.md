@@ -10,6 +10,8 @@ Generalized practices for product direction, frozen builds, independent review, 
 - [Merge to Live](practices/merge-to-live.md)
 - [Landing Story and User Journey](practices/landing-story-and-user-journey.md)
 - [Gaps and Findings with Owners](practices/gaps-and-findings-with-owners.md)
+- [Recursive Sensor Discovery and Orthogonal Product Basis](practices/sensor-discovery-and-orthogonal-basis.md)
+- [Continuous Graph-Coupled Journey Probing and Compounding-Cost Profiling](practices/continuous-journey-probing-and-cost-profiling.md)
 
 ## Mount and resolve
 
@@ -396,3 +398,32 @@ port and the discovered tenant context. Generic fixtures live in
   short of that it is `metric-promoted-unvalidated` and gates nothing until fixed. The report holds
   the gate smells (`metric-gate-failed`, `metric-unmeasured` and registry smells), the promoted and
   candidate readings and a per-metric summary across captures for promotion decisions.
+
+## Recursive sensor discovery and orthogonal product basis
+
+For automated multi-dimensional semantic transduction over product surfaces, copy checks, and
+qualification gates, follow [Recursive Sensor Discovery and Orthogonal Product Basis](practices/sensor-discovery-and-orthogonal-basis.md),
+the closed [`products-sensor-binding/1` schema](schemas/products-sensor-binding.json), and
+[`products_sensor_discovery_binding.py`](products_sensor_discovery_binding.py). Contracts bind to
+the shared `profiling.py sensor-discovery` engine (`plan-delta`, `nyquist-gate`, `harvest-collisions`,
+`register-sensor`) while refusing collinearity-blind monolithic checklists (`> 10` dimensions per
+prompt), solo `flash_lite` attestation, middle truncation on artifacts exceeding `12,288` bytes,
+over-Nyquist `q > 4` quantization, and sensor banks missing an open `C_fidelity` residual channel.
+
+## Continuous graph-coupled journey probing and compounding-cost profiling
+
+Product design runs through a four-stage graph-coupled probing loop (`workflow_records.json` family
+`fam-continuous-journey-probing` and [Continuous Graph-Coupled Journey Probing and Compounding-Cost Profiling](practices/continuous-journey-probing-and-cost-profiling.md)):
+`ingest-journey-graph -> probe-and-enrich -> predict-and-recompose -> validate-and-settle`.
+Focused single-dimension lenses (`onboarding-activation`, `journey-continuity-recovery`,
+`sibling-flow-symmetry`, `cognitive-optical-load`, `copy-claim-honesty`, `compounding-action-cost`)
+probe ambiguities incrementally and trigger Compass branch-and-rejoin only on cross-axis or
+sibling-domain (`Product`, `Writing`, `Presentation`, `Code`) overlaps.
+
+Use [`products_journey_profiler.py`](products_journey_profiler.py) and
+[`schemas/products-journey-graph.json`](schemas/products-journey-graph.json) (`products-journey-graph/1`)
+to enforce a calibrated `tier2_calibrated_scout` (for example `gpt-6.2-sol` at `low` effort or
+`terra` at `medium` effort) Mechanism A 3-Way Triad `(C_journey, C_graph, C_fidelity)`, compute
+end-to-end journey cost and cross-surface hops (`web <-> CLI <-> dashboard <-> IDE/PR`), rank
+high-frequency compounding daily action costs (`f_daily * cost_step`), and detect dead ends,
+missing recovery paths, sibling-flow asymmetries, and unverified `Product <-> Code` contract seams.

@@ -663,6 +663,279 @@
           "products/owned-finding"
         ]
       }
+    },
+    {
+      "id": "proc-sensor-discovery-and-orthogonal-basis",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Recursive Sensor Discovery and Orthogonal Product Basis",
+        "summary": "Bind product qualification channels to profiling.py sensor-discovery with No-Middle-Truncation >12 KB chunking, Corollary 8.1 Nyquist q<=4 quantization, flash Mechanism A floor, and open C_fidelity residuals.",
+        "source_id": "products/practices/sensor-discovery-and-orthogonal-basis.md"
+      }
+    },
+    {
+      "id": "proc-continuous-journey-probing",
+      "kind": "procedure",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Continuous Graph-Coupled Journey Probing and Compounding-Cost Profiling",
+        "summary": "Run four-stage graph-coupled probing across focused single-dimension Product lenses, compounding daily action-cost profiling, and Compass branch-and-rejoin on cross-domain overlaps.",
+        "source_id": "products/practices/continuous-journey-probing-and-cost-profiling.md"
+      }
+    },
+    {
+      "id": "dim-continuous-journey-probing",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Continuous Journey Probing and Triad Grounding",
+        "metric_kind": "continuous-journey-probing",
+        "acceptance_rule": "Branch focused single-dimension Product lenses over the live journey graph, enforce the flash Mechanism A 3-Way Triad (C_journey, C_graph, C_fidelity) with Corollary 8.1 q<=4 bounds, ingest newly discovered seams, and trigger Compass branch-and-rejoin only on cross-axis or sibling-domain overlap."
+      }
+    },
+    {
+      "id": "dim-journey-compounding-cost",
+      "kind": "measurement-dimension",
+      "active": true,
+      "basis": [],
+      "relations": [],
+      "content": {
+        "name": "Journey End-to-End and Daily Compounding Cost",
+        "metric_kind": "journey-compounding-cost",
+        "acceptance_rule": "Compute end-to-end journey cost, cross-surface hop overhead (web, CLI, dashboard, IDE, PR), and compounding daily repeated-action cost (f_daily * cost_step) while resolving dead ends, missing recovery paths, sibling-flow asymmetries, and unverified Product-to-Code seams."
+      }
+    },
+    {
+      "id": "role-journey-prober",
+      "kind": "agent-role",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "follows-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "follows-procedure",
+          "target": "proc-sensor-discovery-and-orthogonal-basis"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-continuous-journey-probing"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-journey-compounding-cost"
+        }
+      ],
+      "content": {
+        "name": "Product Journey Prober",
+        "summary": "Ingest directed user-journey graphs, branch focused single-dimension Product lenses, profile compounding daily action costs, and trigger Compass branch-and-rejoin on cross-domain overlap.",
+        "capabilities": [
+          "continuous-journey-probing",
+          "journey-compounding-cost",
+          "products-sensor-binding"
+        ],
+        "artifact_types": [
+          "products/journey-graph",
+          "products/journey-profile",
+          "products/sensor-binding"
+        ]
+      }
+    },
+    {
+      "id": "step-products-ingest-journey-graph",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-journey-prober"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-journey-compounding-cost"
+        }
+      ],
+      "content": {
+        "title": "Ingest directed user-journey graph as starting structural hypothesis",
+        "phase_kind": "ingest",
+        "order": 1,
+        "expected_artifacts": [
+          "products/journey-graph"
+        ]
+      }
+    },
+    {
+      "id": "step-products-probe-and-enrich",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-journey-prober"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-sensor-discovery-and-orthogonal-basis"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-continuous-journey-probing"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-journey-compounding-cost"
+        }
+      ],
+      "content": {
+        "title": "Branch focused single-dimension Product lenses and ingest discovered seams",
+        "phase_kind": "probe-loop",
+        "order": 2,
+        "expected_artifacts": [
+          "products/journey-graph",
+          "products/journey-profile"
+        ]
+      }
+    },
+    {
+      "id": "step-products-predict-and-recompose",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-journey-prober"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-sensor-discovery-and-orthogonal-basis"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-continuous-journey-probing"
+        }
+      ],
+      "content": {
+        "title": "Predict journey hazards and run Compass branch-and-rejoin on cross-domain overlap",
+        "phase_kind": "predict-loop",
+        "order": 3,
+        "expected_artifacts": [
+          "products/journey-profile",
+          "products/sensor-binding"
+        ]
+      }
+    },
+    {
+      "id": "step-products-validate-and-settle",
+      "kind": "workflow-step",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "assigned-to",
+          "target": "role-journey-prober"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-sensor-discovery-and-orthogonal-basis"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-continuous-journey-probing"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-journey-compounding-cost"
+        }
+      ],
+      "content": {
+        "title": "Validate journey anomalies, compounding daily cost, and settle receipts",
+        "phase_kind": "verify-and-settle",
+        "order": 4,
+        "expected_artifacts": [
+          "products/journey-profile"
+        ]
+      }
+    },
+    {
+      "id": "fam-continuous-journey-probing",
+      "kind": "workflow-family",
+      "active": true,
+      "basis": [],
+      "relations": [
+        {
+          "relation": "includes-role",
+          "target": "role-journey-prober"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-products-ingest-journey-graph"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-products-probe-and-enrich"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-products-predict-and-recompose"
+        },
+        {
+          "relation": "has-step",
+          "target": "step-products-validate-and-settle"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-continuous-journey-probing"
+        },
+        {
+          "relation": "uses-procedure",
+          "target": "proc-sensor-discovery-and-orthogonal-basis"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-continuous-journey-probing"
+        },
+        {
+          "relation": "measures",
+          "target": "dim-journey-compounding-cost"
+        }
+      ],
+      "content": {
+        "name": "Continuous Graph-Coupled Product Journey Probing and Cost Profiling",
+        "summary": "Four-stage continuous graph-coupled Product probing loop (ingest-journey-graph, probe-and-enrich, predict-and-recompose, validate-and-settle) with focused single-dimension Product lenses, compounding daily action-cost profiling, Mechanism A 3-Way Triad sensors, and Compass branch-and-rejoin on cross-domain overlap.",
+        "artifact_types": [
+          "products/journey-graph",
+          "products/journey-profile",
+          "products/sensor-binding"
+        ]
+      }
     }
   ]
 }

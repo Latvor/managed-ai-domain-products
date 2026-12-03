@@ -73,7 +73,7 @@ class ProductsProofTests(unittest.TestCase):
 
     def test_mount_projects_five_legacy_and_five_enriched_records_without_writes(self):
         before = {row["id"]: self.system.record_store.read(row["id"])[1] for row in self.system.records()}
-        self.assertEqual(len(before), 31)
+        self.assertEqual(len(before), 41)
         for family, payload in LEGACY.items():
             with self.subTest(family=family):
                 old_pin, original = sample(family, payload)

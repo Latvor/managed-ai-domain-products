@@ -1,0 +1,347 @@
+"""Contract tests for 4-stage continuous Product journey probing and compounding-cost profiling."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+DOMAIN_ROOT = Path(__file__).resolve().parents[1]
+if str(DOMAIN_ROOT) not in sys.path:
+    sys.path.insert(0, str(DOMAIN_ROOT))
+
+import products_journey_profiler as profiler
+
+PROFILER_SCRIPT = DOMAIN_ROOT / "products_journey_profiler.py"
+WORKFLOW_PATH = DOMAIN_ROOT / "workflow_records.json"
+SCHEMA_PATH = DOMAIN_ROOT / "schemas" / "products-journey-graph.json"
+DOMAIN_PATH = DOMAIN_ROOT / "domain.json"
+CREATE_FLAGS = (
+    getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
+)
+
+
+def _clean_multi_surface_journey() -> dict:
+    return {
+        "format": "products-journey-graph/1",
+        "journey_id": "journey-daily-change-loop",
+        "entry_node": "n-web-start",
+        "terminal_nodes": ["n-pr-merged"],
+        "lens": "compounding-action-cost",
+        "triad_contract": {
+            "model_floor": "gpt-6.2-sol",
+            "mechanism": "A_direct_triad_with_repo_invariants",
+            "channels": ["C_journey", "C_graph", "C_fidelity"],
+        },
+        "nodes": [
+            {
+                "id": "n-web-start",
+                "kind": "step",
+                "surface": "web",
+                "daily_frequency": 1.0,
+                "cognitive_decisions": 2,
+                "clicks_or_switches": 3,
+                "wait_ms": 2000,
+                "recovery_loop_cost": 0.0,
+            },
+            {
+                "id": "n-cli-run",
+                "kind": "step",
+                "surface": "cli",
+                "daily_frequency": 120.0,
+                "cognitive_decisions": 1,
+                "clicks_or_switches": 2,
+                "wait_ms": 1000,
+                "recovery_loop_cost": 0.5,
+                "contract_seam": {
+                    "domain": "code",
+                    "target": "cli/dispatch-contract",
+                    "verified": True,
+                },
+            },
+            {
+                "id": "n-dash-check",
+                "kind": "decision",
+                "surface": "dashboard",
+                "daily_frequency": 40.0,
+                "cognitive_decisions": 1,
+                "clicks_or_switches": 1,
+                "wait_ms": 1000,
+                "recovery_loop_cost": 0.0,
+            },
+            {
+                "id": "n-ide-edit",
+                "kind": "step",
+                "surface": "ide",
+                "daily_frequency": 60.0,
+                "cognitive_decisions": 1,
+                "clicks_or_switches": 1,
+                "wait_ms": 0,
+                "recovery_loop_cost": 0.0,
+            },
+            {
+                "id": "n-cli-err",
+                "kind": "error",
+                "surface": "cli",
+                "daily_frequency": 5.0,
+                "cognitive_decisions": 1,
+                "clicks_or_switches": 1,
+                "wait_ms": 500,
+                "recovery_loop_cost": 2.0,
+            },
+            {
+                "id": "n-pr-merged",
+                "kind": "terminal",
+                "surface": "pr",
+                "daily_frequency": 10.0,
+                "cognitive_decisions": 0,
+                "clicks_or_switches": 1,
+                "wait_ms": 0,
+                "recovery_loop_cost": 0.0,
+            },
+        ],
+        "edges": [
+            {
+                "source": "n-web-start",
+                "target": "n-cli-run",
+                "kind": "surface-hop",
+                "hop_overhead": 1.5,
+            },
+            {
+                "source": "n-cli-run",
+                "target": "n-dash-check",
+                "kind": "surface-hop",
+                "hop_overhead": 1.0,
+            },
+            {
+                "source": "n-cli-run",
+                "target": "n-cli-err",
+                "kind": "error",
+                "probability": 0.05,
+            },
+            {
+                "source": "n-cli-err",
+                "target": "n-cli-run",
+                "kind": "recovery",
+            },
+            {
+                "source": "n-dash-check",
+                "target": "n-ide-edit",
+                "kind": "surface-hop",
+                "hop_overhead": 1.0,
+            },
+            {
+                "source": "n-ide-edit",
+                "target": "n-pr-merged",
+                "kind": "surface-hop",
+                "hop_overhead": 1.0,
+            },
+        ],
+        "sibling_flows": [
+            {
+                "flow_id": "tier-free",
+                "dimension": "tier",
+                "steps_count": 5,
+                "has_recovery": True,
+                "surfaces": ["web", "cli", "dashboard", "ide", "pr"],
+                "daily_cost_score": 100.0,
+            },
+            {
+                "flow_id": "tier-pro",
+                "dimension": "tier",
+                "steps_count": 5,
+                "has_recovery": True,
+                "surfaces": ["web", "cli", "dashboard", "ide", "pr"],
+                "daily_cost_score": 110.0,
+            },
+        ],
+    }
+
+
+class ProductsJourneyProfilerTests(unittest.TestCase):
+    def test_four_stage_workflow_family_and_schema_parity(self) -> None:
+        wf = json.loads(WORKFLOW_PATH.read_bytes())
+        by_id = {row["id"]: row for row in wf["records"]}
+        self.assertIn("fam-continuous-journey-probing", by_id)
+        fam = by_id["fam-continuous-journey-probing"]
+        step_ids = [
+            rel["target"]
+            for rel in fam["relations"]
+            if rel["relation"] == "has-step"
+        ]
+        self.assertEqual(
+            step_ids,
+            [
+                "step-products-ingest-journey-graph",
+                "step-products-probe-and-enrich",
+                "step-products-predict-and-recompose",
+                "step-products-validate-and-settle",
+            ],
+        )
+        orders = [by_id[sid]["content"]["order"] for sid in step_ids]
+        self.assertEqual(orders, [1, 2, 3, 4])
+
+        dom = json.loads(DOMAIN_PATH.read_bytes())
+        self.assertEqual(
+            dom["schemas"]["products-journey-graph"],
+            json.loads(SCHEMA_PATH.read_bytes()),
+        )
+
+    def test_end_to_end_cost_cross_surface_hops_and_compounding_hotspots(self) -> None:
+        journey = _clean_multi_surface_journey()
+        report = profiler.profile_journey_graph(journey)
+        self.assertEqual(report["format"], profiler.JOURNEY_PROFILE_FORMAT)
+        self.assertEqual(report["anomalies"], [])
+        self.assertEqual(report["end_to_end_cross_surface_hops"], 4)
+        self.assertEqual(
+            report["end_to_end_path"],
+            ["n-web-start", "n-cli-run", "n-dash-check", "n-ide-edit", "n-pr-merged"],
+        )
+        self.assertEqual(
+            report["surfaces_traversed"], ["cli", "dashboard", "ide", "pr", "web"]
+        )
+        # 120x/day CLI action dominates compounding daily cost over 1x/day onboarding step
+        hotspots = report["high_frequency_hotspots"]
+        self.assertEqual(hotspots[0]["node_id"], "n-cli-run")
+        self.assertAlmostEqual(hotspots[0]["unit_cost"], 5.0, places=4)
+        self.assertAlmostEqual(hotspots[0]["daily_compounding_cost"], 600.0, places=4)
+        self.assertTrue(report["compass_rejoin_required"])
+        self.assertEqual(report["rejoin_overlaps"][0]["domain"], "code")
+
+    def test_detects_dead_ends_missing_recovery_unmodeled_hops_asymmetry_and_unverified_seams(
+        self,
+    ) -> None:
+        bad = _clean_multi_surface_journey()
+        # 1. Remove recovery edge -> silent-failure trap + dead end
+        bad["edges"] = [e for e in bad["edges"] if e["kind"] != "recovery"]
+        # 2. Add unreachable terminal
+        bad["nodes"].append(
+            {
+                "id": "n-orphan-goal",
+                "kind": "terminal",
+                "surface": "web",
+                "daily_frequency": 0.0,
+                "cognitive_decisions": 0,
+                "clicks_or_switches": 0,
+                "wait_ms": 0,
+                "recovery_loop_cost": 0.0,
+            }
+        )
+        bad["terminal_nodes"].append("n-orphan-goal")
+        # 3. Unmodeled cross-surface hop
+        bad["edges"][0]["kind"] = "next"
+        bad["edges"][0]["hop_overhead"] = 0.0
+        # 4. Unverified Product <-> Code seam
+        bad["nodes"][1]["contract_seam"]["verified"] = False
+        # 5. Sibling-flow asymmetry across platforms
+        bad["sibling_flows"].append(
+            {
+                "flow_id": "platform-win",
+                "dimension": "platform",
+                "steps_count": 9,
+                "has_recovery": False,
+                "surfaces": ["web", "cli"],
+                "daily_cost_score": 250.0,
+            }
+        )
+        bad["sibling_flows"].append(
+            {
+                "flow_id": "platform-mac",
+                "dimension": "platform",
+                "steps_count": 4,
+                "has_recovery": True,
+                "surfaces": ["web", "cli"],
+                "daily_cost_score": 80.0,
+            }
+        )
+
+        report = profiler.profile_journey_graph(bad)
+        codes = {a["code"] for a in report["anomalies"]}
+        self.assertTrue(
+            {
+                "dead-end-node",
+                "unreachable-terminal",
+                "missing-recovery-path",
+                "unmodeled-surface-hop",
+                "unverified-product-code-seam",
+                "sibling-flow-asymmetry",
+            }.issubset(codes),
+            f"missing expected anomalies in {codes}",
+        )
+
+    def test_refuses_flash_lite_bad_triad_and_cli_strict_json(self) -> None:
+        valid = _clean_multi_surface_journey()
+
+        bad_model = copy.deepcopy(valid)
+        bad_model["triad_contract"]["model_floor"] = "flash_lite"
+        with self.assertRaisesRegex(ValueError, "prohibited solo model_floor"):
+            profiler.profile_journey_graph(bad_model)
+
+        bad_triad = copy.deepcopy(valid)
+        bad_triad["triad_contract"]["channels"] = ["C_journey", "C_graph"]
+        with self.assertRaisesRegex(ValueError, "triad_contract.channels"):
+            profiler.profile_journey_graph(bad_triad)
+
+        bad_lens = copy.deepcopy(valid)
+        bad_lens["lens"] = "monolithic-all-axes"
+        with self.assertRaisesRegex(ValueError, "unsupported lens"):
+            profiler.profile_journey_graph(bad_lens)
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good_p = root / "journey.json"
+            good_p.write_text(json.dumps(valid), encoding="utf-8")
+            p_ok = subprocess.run(
+                [sys.executable, "-B", str(PROFILER_SCRIPT), "profile", "--journey", str(good_p)],
+                capture_output=True,
+                text=True,
+                check=False,
+                creationflags=CREATE_FLAGS,
+            )
+            self.assertEqual(p_ok.returncode, 0, p_ok.stderr)
+            self.assertEqual(json.loads(p_ok.stdout)["format"], profiler.JOURNEY_PROFILE_FORMAT)
+
+            dup_p = root / "dup.json"
+            dup_p.write_text('{"format": "a", "format": "b"}\n', encoding="utf-8")
+            p_bad = subprocess.run(
+                [sys.executable, "-B", str(PROFILER_SCRIPT), "profile", "--journey", str(dup_p)],
+                capture_output=True,
+                text=True,
+                check=False,
+                creationflags=CREATE_FLAGS,
+            )
+            self.assertEqual(p_bad.returncode, 2)
+            self.assertNotIn("Traceback (most recent call last)", p_bad.stderr + p_bad.stdout)
+
+    def test_pure_stdlib_and_zero_suppressions(self) -> None:
+        allowed_stdlib = {
+            "__future__",
+            "argparse",
+            "collections",
+            "heapq",
+            "json",
+            "math",
+            "pathlib",
+            "sys",
+            "typing",
+        }
+        src = PROFILER_SCRIPT.read_text(encoding="utf-8")
+        self.assertNotIn("type: ignore", src)
+        self.assertNotIn("noqa", src)
+        tree = ast.parse(src, filename=PROFILER_SCRIPT.name)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    self.assertIn(alias.name.split(".")[0], allowed_stdlib)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                self.assertIn(node.module.split(".")[0], allowed_stdlib)
+
+
+if __name__ == "__main__":
+    unittest.main()
