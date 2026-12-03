@@ -174,5 +174,124 @@ class OriginTest(unittest.TestCase):
         self.assertEqual(found({"/": landing(modal=inside)}), [])
 
 
+class AuthHopAnnouncementA13Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import copy
+        import json
+        from pathlib import Path
+        import products_auth_observation as obs
+
+        cls.copy = copy
+        cls.obs = obs
+        fdir = Path(__file__).resolve().parent / "fixtures" / "auth_hop_trace"
+        cls.corpus = json.loads((fdir / "clean_corpus_120.json").read_text(encoding="utf-8"))
+        cls.mutations = json.loads((fdir / "a13_mutations.json").read_text(encoding="utf-8"))
+        cls.expected_ids = cls.corpus["enumeration"]["cell_ids"]
+        cls.base_traces = cls.corpus["traces"]
+
+    def _apply_fixture(self, spec):
+        traces = self.copy.deepcopy(self.base_traces)
+        if spec.get("op") == "drop_first":
+            return traces[1:]
+        if spec.get("op") == "duplicate_first":
+            return traces + [self.copy.deepcopy(traces[0])]
+        target_id = spec["cell_id"]
+        target = next(t for t in traces if t["cell_id"] == target_id)
+        for dotted, value in spec.get("set", {}).items():
+            parts = dotted.split(".")
+            node = target
+            for key in parts[:-1]:
+                node = node[key]
+            node[parts[-1]] = value
+        return traces
+
+    def test_clean_120_cell_corpus_exits_zero_and_publishes_policy(self):
+        self.assertEqual(len(self.expected_ids), 120)
+        res = self.obs.evaluate_a13(self.expected_ids, self.base_traces)
+        self.assertEqual(res["exit"], 0)
+        self.assertEqual(res["ci_status"], "pass")
+        self.assertEqual(res["findings"], [])
+        self.assertEqual(res["missing"], [])
+        self.assertEqual(res["metrics"]["unannounced_external_hops"], 0)
+        self.assertEqual(res["metrics"]["unconfirmed_returns"], 0)
+        self.assertEqual(res["metrics"]["presses_to_leave_for_provider_happy_path_min"], 1)
+        self.assertEqual(res["metrics"]["presses_to_leave_for_provider_happy_path_max"], 1)
+        self.assertEqual(res["policy"]["oracle_version"], "a13-oracle/1")
+        self.assertEqual(res["policy"]["oracle_sha256"], self.obs.A13_ORACLE_SHA256)
+        self.assertEqual(res["policy"]["enumeration_sha256"], self.corpus["enumeration"]["sha256"])
+
+    def test_all_16_a13_mutation_and_error_fixtures_m1_to_m12_and_e1_to_e4(self):
+        for spec in self.mutations["fixtures"]:
+            with self.subTest(fixture=spec["id"]):
+                traces = self._apply_fixture(spec)
+                res = self.obs.evaluate_a13(self.expected_ids, traces)
+                self.assertEqual(res["exit"], spec["expected_exit"])
+                observed = [
+                    {"smell": f["smell"], "row": f["row"], "facet": f["facet"]}
+                    for f in res["findings"]
+                ]
+                self.assertEqual(observed, spec["expected_findings"])
+                if spec["expected_exit"] == 1:
+                    self.assertEqual(len(res["findings"]), 1)
+                    self.assertEqual(res["findings"][0]["cell_id"], spec["cell_id"])
+                    self.assertEqual(res["findings"][0]["ci_status"], "fail")
+                if spec["expected_exit"] == 2:
+                    self.assertTrue(res["missing"])
+
+    def test_disjointness_fixtures_never_emit_a13(self):
+        for spec in self.mutations["disjointness_fixtures"]:
+            with self.subTest(fixture=spec["id"]):
+                traces = self._apply_fixture(spec)
+                res = self.obs.evaluate_a13(self.expected_ids, traces)
+                self.assertEqual(res["exit"], 0)
+                self.assertEqual(res["findings"], [])
+
+    def test_a13_is_additive_with_existing_auth_surface_gate_zero_crosstalk(self):
+        # Clean surface + clean A13 -> exit 0
+        res_clean = self.obs.evaluate_auth_observations(
+            pages={"/": landing()},
+            origin=ORIGIN,
+            context=WINDROW,
+            product="rivetrun",
+            a13_expected_cell_ids=self.expected_ids,
+            a13_traces=self.base_traces,
+        )
+        self.assertEqual(res_clean["exit"], 0)
+        self.assertEqual(res_clean["surface_findings"], [])
+        self.assertEqual(res_clean["a13"]["findings"], [])
+
+        # Existing surface fault + clean A13 -> surface fault preserved, 0 A13 findings
+        res_surface_fault = self.obs.evaluate_auth_observations(
+            pages={"/": landing(trigger='<a href="/login">Sign in</a>')},
+            origin=ORIGIN,
+            context=WINDROW,
+            product="rivetrun",
+            a13_expected_cell_ids=self.expected_ids,
+            a13_traces=self.base_traces,
+        )
+        self.assertEqual(res_surface_fault["exit"], 1)
+        self.assertEqual([f["smell"] for f in res_surface_fault["surface_findings"]], ["auth-not-inline"])
+        self.assertEqual(res_surface_fault["a13"]["findings"], [])
+
+    def test_schema_privacy_and_enumeration_minimum_enforced(self):
+        # URL in provider_label rejected -> exit 2
+        bad_traces = self.copy.deepcopy(self.base_traces)
+        bad_traces[0]["provider_label"] = "https://birch.example/oauth"
+        res_bad = self.obs.evaluate_a13(self.expected_ids, bad_traces)
+        self.assertEqual(res_bad["exit"], 2)
+
+        # Enumeration below 120 cells -> exit 2
+        res_small = self.obs.evaluate_a13(self.expected_ids[:10], self.base_traces[:10])
+        self.assertEqual(res_small["exit"], 2)
+
+        # Findings on complete cells are preserved alongside exit 2 when another cell is missing
+        m1 = self._apply_fixture(self.mutations["fixtures"][0])
+        m1_plus_missing = [t for t in m1 if t["cell_id"] != self.expected_ids[0]]
+        res_both = self.obs.evaluate_a13(self.expected_ids, m1_plus_missing)
+        self.assertEqual(res_both["exit"], 2)
+        self.assertEqual([f["facet"] for f in res_both["findings"]], ["leave-cue-missing"])
+
+
 if __name__ == "__main__":
     unittest.main()

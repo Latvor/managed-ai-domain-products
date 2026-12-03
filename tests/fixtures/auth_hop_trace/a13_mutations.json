@@ -1,0 +1,252 @@
+{
+  "format": "a13-mutation-fixtures/1",
+  "single_fault": true,
+  "fixtures": [
+    {
+      "id": "M1-remove-leave-cue",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "cue.present": false,
+        "cue.live": "none",
+        "cue.mutation_ts_ms": null
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "leave-cue-missing"
+        }
+      ]
+    },
+    {
+      "id": "M2-cue-after-navigation",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "cue.mutation_ts_ms": 60.0
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "leave-cue-missing"
+        }
+      ]
+    },
+    {
+      "id": "M3-cue-omits-return-environment",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "cue.return_class_word_observed": null
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "leave-cue-incomplete"
+        }
+      ]
+    },
+    {
+      "id": "M4-class-word-on-canonical-cue",
+      "cell_id": "A13|public dialog|canonical production|390x844@1|named-source|happy",
+      "set": {
+        "cue.return_class_word_observed": "PRODUCTION"
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "leave-cue-incomplete"
+        }
+      ]
+    },
+    {
+      "id": "M5-confirm-interstitial",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "press.activation_events_until_offorigin": 2
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "extra-press"
+        }
+      ]
+    },
+    {
+      "id": "M6-auto-redirect-without-press",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "navigation.initiated_by_press": false
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "unprompted-hop"
+        }
+      ]
+    },
+    {
+      "id": "M7-remove-arrival-banner",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.present": false,
+        "landing.banner.names_account": false,
+        "landing.banner.class_word_observed": null,
+        "landing.banner.visible_ms": null
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "arrival-unconfirmed"
+        }
+      ]
+    },
+    {
+      "id": "M8-banner-omits-environment",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.class_word_observed": null
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "arrival-incomplete"
+        }
+      ]
+    },
+    {
+      "id": "M9-banner-blocking",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.blocking": true
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "arrival-blocking"
+        }
+      ]
+    },
+    {
+      "id": "M10-banner-dwell-2s",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.visible_ms": 2000.0
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "arrival-dwell"
+        }
+      ]
+    },
+    {
+      "id": "M11-banner-after-cancel",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|cancel",
+      "set": {
+        "landing.banner.present": true
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "false-arrival"
+        }
+      ]
+    },
+    {
+      "id": "M12-banner-repeats-on-reload",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.shown_again_on_reload": true
+      },
+      "expected_exit": 1,
+      "expected_findings": [
+        {
+          "smell": "auth-unannounced-hop",
+          "row": "A13",
+          "facet": "arrival-repeated"
+        }
+      ]
+    },
+    {
+      "id": "E1-drop-pre-nav-snapshot",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "cue.snapshot_taken": false
+      },
+      "expected_exit": 2,
+      "expected_findings": []
+    },
+    {
+      "id": "E2-drop-banner-timeline",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.banner.captured": false
+      },
+      "expected_exit": 2,
+      "expected_findings": []
+    },
+    {
+      "id": "E3-drop-required-cell",
+      "op": "drop_first",
+      "expected_exit": 2,
+      "expected_findings": []
+    },
+    {
+      "id": "E4-duplicate-cell",
+      "op": "duplicate_first",
+      "expected_exit": 2,
+      "expected_findings": []
+    }
+  ],
+  "disjointness_fixtures": [
+    {
+      "id": "D1-non-begin-callback-owned-by-A9",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.origin_is_begin": false,
+        "landing.banner.present": false,
+        "landing.banner.captured": false
+      },
+      "expected_exit": 0,
+      "expected_findings": []
+    },
+    {
+      "id": "D2-handoff-residue-owned-by-A10",
+      "cell_id": "A13|launcher handoff page|stage-local|1440x900@1|named-source|happy",
+      "set": {},
+      "expected_exit": 0,
+      "expected_findings": []
+    },
+    {
+      "id": "D3-blank-callback-not-applicable-owned-by-A1",
+      "cell_id": "A13|/signin/|stage-local|1440x900@1|named-source|happy",
+      "set": {
+        "landing.applicable": false,
+        "landing.banner.present": false,
+        "landing.banner.captured": false
+      },
+      "expected_exit": 0,
+      "expected_findings": []
+    }
+  ]
+}
