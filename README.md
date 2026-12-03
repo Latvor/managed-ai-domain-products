@@ -282,23 +282,34 @@ and, where the judgement depends on the tenant, the discovered `context`.
   more than 80 words without showing anything.
 - `signed_out_canvas_smells(artifacts, oracle, context=..., route=None, viewports=DEFAULT_VIEWPORTS,
   min_domains=2)` from `products_signed_out_gate` qualifies the signed-out canvas from the exact
-  bytes of `signed-out-capture/1` browser artifacts: `run`, `route`, `phase` (`before` or `after`
-  a question), `signed_in`, `viewport` (`name`, `width`, `height`), `scroll`, the DOM `markup`,
+  bytes of `signed-out-capture/2` browser artifacts. Each artifact includes `run`, `route`, `phase`
+  (`before` or `after` a question), `signed_in`, `viewport` (`name`, `width`, `height`), `scroll`, the DOM `markup`,
   measured `boxes` (`stage`, `intent` and `islands` by key, as `[x, y, width, height]` in the first
   viewport), the `active_element` id and the `queries` run (`kind` `tour` or `intent`, `start_ms`,
-  `end_ms`, and the intent `text`). Islands carry `data-island`, `data-domain` and, once lit,
-  `data-guided="true"`. `oracle` is the host's evidence-oracle port: given `capture_digest(bytes)`
-  it returns an independent `signed-out-observation/1` (`capture_sha256`, `method`, `run`,
+  `end_ms`, and the intent `text`). Each query has an `answer_islands` list of island keys, which
+  names the step's targets for a tour and the answer's islands for an intent. Islands carry
+  `data-island`, `data-domain` and, once lit, `data-guided="true"`. Given `capture_digest(bytes)`,
+  the host's evidence oracle returns an independent `signed-out-observation/1` (`capture_sha256`, `method`, `run`,
   `signed_in`, `viewport`, `visible_islands` and, after the question, `lit_islands`,
-  `intent_focused` and `answered`) or None. Only a `browser` observation of the same bytes counts;
-  a missing, fixture or disagreeing observation is a smell, so premarked fixtures never ship. Each
-  viewport (desktop at least 1024px wide, mobile at most 480px) needs one before and one after
-  capture of the same signed-out run, unscrolled. Both show graphical islands (an `svg`, `img`,
-  `canvas`, `picture`, `video` or `role="img"`) from `min_domains` domains, at least half in view,
-  and the intent field floating over the stage in view. Nothing is lit before the question. After
-  a tour step and an intent question issued at overlapping times, focus stays in the intent field
-  and the canvas lights a strict subset of islands, one in view, that differs from before. A page
-  that falls back to a text-only form or loses its islands fails closed.
+  `intent_focused`, `answered` and the intent's independently observed `answer_islands` list) or
+  None. Only a `browser` observation of the same bytes counts. Each required viewport needs a
+  signed-out, unscrolled run, and every submitted run needs both phases and must qualify. Desktop
+  is at least 1024px wide and 600–900px high. Mobile is at most 480px wide and 640–932px high.
+  Both captures show graphical islands (an `svg`, `img`, `canvas`, `picture`, `video` or
+  `role="img"`) from `min_domains` domains, at least half in view, and the intent field floating over
+  the stage in view. Nothing is lit before the question. The intent starts strictly inside the
+  tour step and overlaps it for at least 200 ms. After the answer, focus stays in the intent field
+  and the lit islands match the intent answer, differ from the overlapping step's targets, and
+  form a strict subset of islands with at least one in view. A page that falls back to a text-only
+  form or loses its islands fails closed. Artifact order does not affect the returned tuple.
+
+  `viewport-mislabeled` flags dimensions outside the viewport class. `capture-pair-unjoined`
+  flags a run missing either phase. `queries-not-simultaneous` flags an intent that starts outside
+  the tour step or has less than 200 ms of overlap. `capture-malformed` flags invalid query data,
+  including intervals with `end_ms <= start_ms`. `intent-answer-overwritten` flags a lit set that
+  differs from the intent answer or an intent answer identical to the overlapping tour targets.
+  `oracle-disagrees` includes missing or mismatched oracle answer islands. `capture-format-outdated`
+  flags `signed-out-capture/1` evidence, which requires a new capture to qualify.
 
 ## Validate landing competence
 

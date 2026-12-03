@@ -1,10 +1,12 @@
 import json
 import unittest
+from random import Random
 
 from windrow_tenant import WINDROW
 
 from products_signed_out_gate import (
     CAPTURE_FORMAT,
+    DEFAULT_VIEWPORTS,
     OBSERVATION_FORMAT,
     ViewportClass,
     capture_digest,
@@ -15,8 +17,8 @@ from products_tenant_context import TenantContextError, discover_tenant_context
 ISLANDS = (("billing", "finance"), ("search", "research"), ("ingest", "media"), ("ledger", "finance"))
 SIZES = {"desktop": (1280, 800), "mobile": (390, 844)}
 QUERIES = [
-    {"kind": "tour", "start_ms": 0, "end_ms": 1400},
-    {"kind": "intent", "text": "why is ingest held up?", "start_ms": 300, "end_ms": 900},
+    {"kind": "tour", "start_ms": 0, "end_ms": 1400, "answer_islands": ["billing"]},
+    {"kind": "intent", "text": "why is ingest held up?", "start_ms": 300, "end_ms": 900, "answer_islands": ["ingest"]},
 ]
 CLASSES = WINDROW.canvas
 OTHER_CLASSES = {
@@ -56,13 +58,13 @@ def boxes(viewport, *, islands=ISLANDS, shift=0):
 
 
 def capture(viewport, phase, *, run=None, markup=None, guided=None, measured=None, active=None,
-            queries=None, signed_in=False, route="/atlas/", scroll=None, width=None):
+            queries=None, signed_in=False, route="/atlas/", scroll=None, width=None, height=None, format=CAPTURE_FORMAT):
     after = phase == "after"
     guided = (("ingest",) if after else ()) if guided is None else guided
     document = {
-        "format": CAPTURE_FORMAT, "run": run or f"run-{viewport}", "route": route, "phase": phase,
+        "format": format, "run": run or f"run-{viewport}", "route": route, "phase": phase,
         "signed_in": signed_in,
-        "viewport": {"name": viewport, "width": width or SIZES[viewport][0], "height": SIZES[viewport][1]},
+        "viewport": {"name": viewport, "width": width or SIZES[viewport][0], "height": height or SIZES[viewport][1]},
         "scroll": scroll or {"x": 0, "y": 0},
         "markup": markup if markup is not None else canvas(guided=guided),
         "boxes": measured if measured is not None else boxes(viewport),
@@ -85,7 +87,7 @@ def observation(artifact, *, seen=None, lit=None, method="browser", focused=True
     if after:
         found |= {
             "lit_islands": list(lit if lit is not None else ("ingest",)), "intent_focused": focused,
-            "answered": list(answered),
+            "answered": list(answered), "answer_islands": ["ingest"],
         }
     return found | changes
 
@@ -114,8 +116,16 @@ def codes(runs, oracle=None, **options):
     return sorted({s.code for s in signed_out_canvas_smells(list(runs.values()), oracle, **options)})
 
 
+def failing_desktop_run():
+    return {
+        "bad_before": capture("desktop", "before", run="other"),
+        "bad_after": capture("desktop", "after", run="other", active="", guided=()),
+    }
+
+
 class QualifiedRunTest(unittest.TestCase):
     def test_both_viewports_before_and_after_a_simultaneous_question_qualify(self):
+        self.assertEqual(CAPTURE_FORMAT, "signed-out-capture/2")
         self.assertEqual(signed_out_canvas_smells(list(full_run().values()), oracle_for(full_run()), context=WINDROW), ())
 
     def test_the_route_can_be_the_signed_out_landing(self):
@@ -123,11 +133,26 @@ class QualifiedRunTest(unittest.TestCase):
         self.assertEqual(codes(runs, route="/"), [])
         self.assertEqual(codes(runs), ["capture-off-route"])
 
-    def test_results_are_deterministic(self):
-        runs = full_run(mobile_after=capture("mobile", "after", active=""))
-        first = signed_out_canvas_smells(list(runs.values()), oracle_for(runs), context=WINDROW)
-        again = signed_out_canvas_smells(list(reversed(list(runs.values()))), oracle_for(runs), context=WINDROW)
-        self.assertEqual(first, again)
+    def test_every_joined_run_must_qualify_in_either_order(self):
+        good, bad = full_run(), failing_desktop_run()
+        self.assertEqual(codes(good | bad), ["intent-focus-lost", "intent-no-response", "oracle-disagrees"])
+        self.assertEqual(codes(bad | good), codes(good | bad))
+
+    def test_smell_tuple_is_invariant_over_twenty_seeded_permutations(self):
+        runs = full_run() | failing_desktop_run() | {
+            "malformed": b"not json",
+            "orphan": capture("mobile", "before", run="orphan"),
+            "duplicate_phase": capture("desktop", "after", active=""),
+        }
+        oracle = oracle_for(runs)
+        artifacts = list(runs.values())
+        expected = signed_out_canvas_smells(artifacts, oracle, context=WINDROW)
+        self.assertTrue(expected)
+        for seed in range(20):
+            with self.subTest(seed=seed):
+                shuffled = artifacts.copy()
+                Random(seed).shuffle(shuffled)
+                self.assertEqual(signed_out_canvas_smells(shuffled, oracle, context=WINDROW), expected)
 
 
 class EvidenceOracleTest(unittest.TestCase):
@@ -164,6 +189,13 @@ class EvidenceOracleTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(codes(runs, oracle_for(runs, **{name: observed})), ["oracle-disagrees"])
 
+    def test_the_oracle_must_attest_the_intent_answer_separately_from_the_lit_islands(self):
+        runs = full_run()
+        for answer in (None, ["billing"], "ingest"):
+            with self.subTest(answer=answer):
+                observed = observation(runs["desktop_after"], answer_islands=answer)
+                self.assertEqual(codes(runs, oracle_for(runs, desktop_after=observed)), ["oracle-disagrees"])
+
     def test_a_failing_oracle_fails_closed(self):
         def broken(_digest):
             raise OSError("offline")
@@ -184,7 +216,7 @@ class CaptureMatrixTest(unittest.TestCase):
         runs = {k: v for k, v in full_run().items() if k.startswith("desktop")}
         self.assertEqual(codes(runs), ["viewport-uncaptured"])
         runs = {k: v for k, v in full_run().items() if k != "mobile_after"}
-        self.assertEqual(codes(runs), ["viewport-uncaptured"])
+        self.assertEqual(codes(runs), ["capture-pair-unjoined", "viewport-uncaptured"])
 
     def test_a_viewport_is_the_size_it_claims(self):
         runs = full_run(mobile_before=capture("mobile", "before", width=1024))
@@ -192,15 +224,50 @@ class CaptureMatrixTest(unittest.TestCase):
         wide = [ViewportClass("desktop", min_width=1024), ViewportClass("mobile", max_width=1024)]
         self.assertEqual(codes(runs, viewports=wide), [])
 
+    def test_a_tall_phone_cannot_pass_with_content_below_the_fold(self):
+        measured = boxes("mobile", shift=1104)
+        measured.update(stage=[0, 0, 390, 4000], intent=[16, 3000, 358, 52])
+        runs = full_run(**{
+            f"mobile_{phase}": capture("mobile", phase, height=4000, measured=measured)
+            for phase in ("before", "after")
+        })
+        self.assertEqual(codes(runs), ["viewport-mislabeled"])
+
+    def test_height_bounds_are_inclusive_for_desktop_and_mobile(self):
+        for viewport, width, low, high in zip(DEFAULT_VIEWPORTS, (1024, 480), (600, 640), (900, 932)):
+            with self.subTest(viewport=viewport.name):
+                self.assertTrue(viewport.admits(width, low))
+                self.assertTrue(viewport.admits(width, high))
+                self.assertFalse(viewport.admits(width, low - 1))
+                self.assertFalse(viewport.admits(width, high + 1))
+
     def test_before_and_after_join_on_one_run(self):
         runs = full_run(desktop_after=capture("desktop", "after", run="other"))
         self.assertEqual(codes(runs), ["capture-pair-unjoined"])
 
+    def test_a_complete_pair_does_not_excuse_an_unpaired_run(self):
+        runs = full_run() | {"extra_after": capture("desktop", "after", run="other")}
+        self.assertEqual(codes(runs), ["capture-pair-unjoined"])
+
+    def test_all_captures_in_a_run_are_checked(self):
+        runs = full_run() | {"extra_after": capture("desktop", "after", active="")}
+        self.assertEqual(codes(runs), ["intent-focus-lost"])
+
     def test_unreadable_artifacts_fail_closed(self):
         runs = full_run(mobile_before=b"not json")
-        self.assertEqual(codes(runs), ["capture-malformed", "viewport-uncaptured"])
+        self.assertEqual(codes(runs), ["capture-malformed", "capture-pair-unjoined", "viewport-uncaptured"])
         bad_box = capture("mobile", "before", measured={"stage": [0, 0], "islands": {}})
-        self.assertEqual(codes(full_run(mobile_before=bad_box)), ["capture-malformed", "viewport-uncaptured"])
+        self.assertEqual(codes(full_run(mobile_before=bad_box)), ["capture-malformed", "capture-pair-unjoined", "viewport-uncaptured"])
+
+    def test_legacy_artifacts_only_report_an_outdated_format(self):
+        legacy = {
+            f"{v}_{p}": capture(v, p, format="signed-out-capture/1", queries=[
+                {k: value for k, value in query.items() if k != "answer_islands"} for query in QUERIES
+            ] if p == "after" else [])
+            for v in SIZES for p in ("before", "after")
+        }
+        self.assertEqual(codes(legacy), ["capture-format-outdated"])
+        self.assertEqual(codes(full_run() | {"legacy": legacy["desktop_after"]}), ["capture-format-outdated"])
 
     def test_signed_in_or_scrolled_captures_do_not_qualify(self):
         runs = full_run(desktop_before=capture("desktop", "before", signed_in=True))
@@ -316,6 +383,56 @@ class SimultaneousQueriesTest(unittest.TestCase):
     def test_tour_and_intent_queries_must_overlap(self):
         apart = [dict(QUERIES[0], end_ms=200), QUERIES[1]]
         runs = full_run(desktop_after=capture("desktop", "after", queries=apart))
+        self.assertEqual(codes(runs), ["queries-not-simultaneous"])
+
+    def test_back_to_back_queries_are_not_simultaneous(self):
+        queries = [dict(QUERIES[0], end_ms=300), QUERIES[1]]
+        self.assertEqual(codes(full_run(desktop_after=capture("desktop", "after", queries=queries))),
+                         ["queries-not-simultaneous"])
+
+    def test_overlap_requires_an_interior_start_and_at_least_two_hundred_ms(self):
+        for start, end, expected in (
+            (-1, 900, ["queries-not-simultaneous"]), (0, 900, ["queries-not-simultaneous"]),
+            (300, 499, ["queries-not-simultaneous"]), (300, 500, []),
+        ):
+            with self.subTest(start=start, end=end):
+                queries = [QUERIES[0], dict(QUERIES[1], start_ms=start, end_ms=end)]
+                self.assertEqual(codes(full_run(desktop_after=capture("desktop", "after", queries=queries))), expected)
+        queries = [dict(QUERIES[0], end_ms=499), QUERIES[1]]
+        self.assertEqual(codes(full_run(desktop_after=capture("desktop", "after", queries=queries))),
+                         ["queries-not-simultaneous"])
+
+    def test_invalid_query_intervals_are_malformed(self):
+        for start, end in ((500, 500), (500, 499), (0, float("inf")), (float("nan"), 1400), (False, 1400)):
+            with self.subTest(start=start, end=end):
+                queries = [dict(QUERIES[0], start_ms=start, end_ms=end), QUERIES[1]]
+                self.assertEqual(codes(full_run(desktop_after=capture("desktop", "after", queries=queries))),
+                                 ["capture-malformed"])
+
+    def test_query_answer_islands_are_required_for_both_query_kinds(self):
+        for index in range(len(QUERIES)):
+            for islands in (None, [], "ingest", [13], [" "]):
+                with self.subTest(index=index, islands=islands):
+                    queries = QUERIES.copy()
+                    queries[index] = dict(queries[index], answer_islands=islands)
+                    self.assertEqual(codes(full_run(desktop_after=capture("desktop", "after", queries=queries))),
+                                     ["capture-malformed"])
+
+    def test_the_tour_highlight_cannot_overwrite_the_intent_answer(self):
+        runs = full_run(**{f"{v}_after": capture(v, "after", guided=("billing",)) for v in SIZES})
+        oracle = oracle_for(runs, **{
+            name: observation(artifact, lit=("billing",)) for name, artifact in runs.items() if name.endswith("after")
+        })
+        self.assertEqual(codes(runs, oracle), ["intent-answer-overwritten"])
+
+    def test_the_intent_answer_must_differ_from_the_overlapping_tour_targets(self):
+        queries = [dict(QUERIES[0], answer_islands=["ingest"]), QUERIES[1]]
+        runs = full_run(desktop_after=capture("desktop", "after", queries=queries))
+        self.assertEqual(codes(runs), ["intent-answer-overwritten"])
+
+    def test_a_qualifying_intent_cannot_mask_a_later_sequential_intent(self):
+        queries = [*QUERIES, dict(QUERIES[1], start_ms=1500, end_ms=1800)]
+        runs = full_run(desktop_after=capture("desktop", "after", queries=queries))
         self.assertEqual(codes(runs), ["queries-not-simultaneous"])
 
     def test_both_queries_must_run(self):

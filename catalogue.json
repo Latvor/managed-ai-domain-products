@@ -11,10 +11,10 @@
       "path": "README.md",
       "title": "Product Vision, Evidence, and Delivery",
       "kind": "document",
-      "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings.",
+      "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. The signed-out canvas gate documents viewport-mislabeled, capture-pair-unjoined, queries-not-simultaneous, capture-malformed, intent-answer-overwritten, oracle-disagrees and capture-format-outdated.",
       "exposure": "available",
-      "bytes": 35865,
-      "sha256": "0aa27bb49cf90a30c288ebb37258f766539e6e8ad73d0a0a4ef6b39417f7e406"
+      "bytes": 36881,
+      "sha256": "71993204000c921f68c92e05f7c7ce771a5931ba88731d8b59f27d436aa9ebc2"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",

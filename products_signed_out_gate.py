@@ -1,28 +1,28 @@
 """Signed-out interactive canvas qualification: browser captures joined to an evidence oracle.
 
 A signed-out visitor's first look at a tenant's canvas is qualified from browser capture artifacts,
-never from markup alone. Each artifact is the exact bytes of one `signed-out-capture/1` document a
+never from markup alone. Each artifact is the exact bytes of one `signed-out-capture/2` document a
 browser run wrote: the route, the `phase` (`before` any question, or `after` one), the `viewport`
 it ran at, its scroll offset, the captured DOM `markup`, the measured `boxes` (CSS pixels relative
 to the first viewport) of the stage, the intent field and each island, the id of the
-`active_element`, and the `queries` issued during the run. The canvas classes are the tenant's own
-(`products-canvas-markup`, `products_tenant_context`); islands carry `data-island` (their key),
-`data-domain` (the domain they show) and, once a question lights them, `data-guided="true"`.
+`active_element`, and the `queries` issued during the run, including their `answer_islands`.
+The canvas classes come from `products-canvas-markup` in `products_tenant_context`. Islands carry
+`data-island` (their key), `data-domain` (the domain they show) and `data-guided="true"` when lit.
 
 The capture's own claims are not proof. Its SHA-256 digest is looked up in an external evidence
 oracle, a port the receiving host supplies, which returns that party's independent
 `signed-out-observation/1` of the same run: how it observed (`method`), whether the visitor was
 signed in, the viewport, which islands it saw in the first viewport, which it saw lit, whether the
-intent field held focus, and which queries were answered. A capture the oracle does not attest, or
-attests only as a fixture with premarked state, is refused as shipping proof, and so is any
-disagreement between capture and oracle.
+intent field held focus, which queries were answered and which islands the intent answer named.
+Shipping proof requires browser attestation and agreement between capture and oracle.
 
-The canvas qualifies when, at every required viewport, one signed-out run is captured before and
-after a question; at both moments graphical islands from at least `min_domains` domains are visible
-in the first viewport and the intent field floats over the stage in view; nothing is lit before the
-question; and after a tour step and an intent question issued at overlapping times, the intent
-field holds focus and the canvas answers both by lighting a strict subset of islands, at least one
-in view. A page that falls back to a text-only form, or loses its visual islands, fails closed.
+Every submitted run at each required viewport must have captures before and after a question. Both
+captures show graphical islands from at least `min_domains` domains and a floating intent field in
+the first viewport. Nothing is lit before the question. The intent starts during a tour step and
+overlaps it for at least 200 ms. Afterward, the intent field holds focus and the lit islands match
+the intent answer, which differs from the step's targets. The answer lights a strict subset of
+islands, at least one in view. A page that falls back to a text-only form or loses its visual
+islands fails closed.
 Nothing here fetches, opens a store or starts a process.
 """
 
@@ -30,6 +30,7 @@ import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
+from math import isfinite
 
 from products_page_reading import (
     Element,
@@ -53,12 +54,13 @@ __all__ = (
     "capture_digest",
     "signed_out_canvas_smells",
 )
-CAPTURE_FORMAT = "signed-out-capture/1"
+CAPTURE_FORMAT = "signed-out-capture/2"
 OBSERVATION_FORMAT = "signed-out-observation/1"
 # The only way of observing that counts as shipping proof: a real browser run of the page.
 BROWSER_METHOD = "browser"
 PHASES = ("before", "after")
 QUERY_KINDS = ("tour", "intent")
+MIN_QUERY_OVERLAP_MS = 200
 GRAPHIC_TAGS = frozenset({"svg", "img", "canvas", "picture", "video"})
 TEXT_TYPES = frozenset({"", "text", "search"})
 # An island is visible when at least this share of its measured area lies in the first viewport
@@ -72,22 +74,42 @@ Oracle = Callable[[str], Mapping | None]
 
 @dataclass(frozen=True, slots=True)
 class ViewportClass:
-    """A viewport size a qualification must run at, by the CSS widths that belong to it."""
+    """A viewport class with inclusive bounds in CSS pixels."""
 
     name: str
     min_width: int = 0
     max_width: int | None = None
+    min_height: int = 0
+    max_height: int | None = None
 
-    def admits(self, width: int) -> bool:
-        return width >= self.min_width and (self.max_width is None or width <= self.max_width)
+    def admits(self, width: int, height: int | None = None) -> bool:
+        """Check the available dimensions. Width-only trial records omit height."""
+        return (
+            width >= self.min_width
+            and (self.max_width is None or width <= self.max_width)
+            and (height is None or height >= self.min_height)
+            and (height is None or self.max_height is None or height <= self.max_height)
+        )
 
 
-DEFAULT_VIEWPORTS = (ViewportClass("desktop", min_width=1024), ViewportClass("mobile", max_width=480))
+DEFAULT_VIEWPORTS = (
+    ViewportClass("desktop", min_width=1024, min_height=600, max_height=900),
+    ViewportClass("mobile", max_width=480, min_height=640, max_height=932),
+)
 
 
 def capture_digest(artifact: bytes) -> str:
     """The SHA-256 digest that joins a capture artifact to the oracle's observation of it."""
     return sha256(artifact).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class _Query:
+    kind: str
+    start: float
+    end: float
+    answer_islands: frozenset[str]
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +128,7 @@ class _Capture:
     intent: Box | None
     islands: Mapping[str, Box]
     active: str | None
-    queries: tuple[Mapping, ...]
+    queries: tuple[_Query, ...] | str
 
     @property
     def label(self) -> str:
@@ -114,6 +136,10 @@ class _Capture:
 
 
 class _Malformed(ValueError):
+    pass
+
+
+class _Outdated(ValueError):
     pass
 
 
@@ -150,6 +176,8 @@ def _parse(artifact: bytes) -> _Capture:
         content = json.loads(artifact.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise _Malformed("the artifact is not JSON") from exc
+    if isinstance(content, Mapping) and content.get("format") == "signed-out-capture/1":
+        raise _Outdated(f"format signed-out-capture/1 requires an upgrade to {CAPTURE_FORMAT}")
     if not isinstance(content, Mapping) or content.get("format") != CAPTURE_FORMAT:
         raise _Malformed(f"format must be {CAPTURE_FORMAT}")
     phase = content.get("phase")
@@ -169,9 +197,6 @@ def _parse(artifact: bytes) -> _Capture:
     active = content.get("active_element")
     if active is not None and not isinstance(active, str):
         raise _Malformed("active_element is an element id or null")
-    queries = content.get("queries", [])
-    if not isinstance(queries, list) or not all(isinstance(q, Mapping) for q in queries):
-        raise _Malformed("queries must be a list of objects")
     return _Capture(
         digest=capture_digest(artifact), run=_text(content, "run"), route=_text(content, "route"),
         phase=phase, signed_in=content["signed_in"], viewport=_text(viewport, "name"),
@@ -179,7 +204,7 @@ def _parse(artifact: bytes) -> _Capture:
         document=read_page(_text(content, "markup")), stage=_box(boxes.get("stage"), "stage"),
         intent=_box(boxes.get("intent"), "intent"),
         islands={k: v for k, v in islands.items() if v is not None},
-        active=active, queries=tuple(queries),
+        active=active, queries=_parse_queries(content.get("queries", [])),
     )
 
 
@@ -276,9 +301,34 @@ def _canvas_smells(capture: _Capture, route: str, markup: CanvasMarkup, min_doma
 
 def _interval(query: Mapping) -> tuple[float, float] | None:
     start, end = query.get("start_ms"), query.get("end_ms")
-    if not _number(start) or not _number(end) or end < start:
+    if not _number(start) or not _number(end):
         return None
-    return float(start), float(end)
+    try:
+        start, end = float(start), float(end)
+    except OverflowError:
+        return None
+    if not isfinite(start) or not isfinite(end) or end <= start:
+        return None
+    return start, end
+
+
+def _parse_queries(value: object) -> tuple[_Query, ...] | str:
+    """Keep a query error with its capture so the gate can diagnose the joined run."""
+    if not isinstance(value, list):
+        return "queries must be a list of objects"
+    queries = []
+    for query in value:
+        if not isinstance(query, Mapping) or query.get("kind") not in QUERY_KINDS:
+            return "each query must have kind tour or intent"
+        span = _interval(query)
+        if span is None:
+            return f"{query['kind']} query needs finite times and end_ms greater than start_ms"
+        islands = _keys(query.get("answer_islands"))
+        if not islands or not all(key.strip() for key in islands):
+            return f"{query['kind']} query needs a non-empty answer_islands list of island keys"
+        text = query.get("text")
+        queries.append(_Query(query["kind"], *span, frozenset(islands), text.strip() if isinstance(text, str) else ""))
+    return tuple(queries)
 
 
 def _before_smells(capture: _Capture, route: str, markup: CanvasMarkup) -> list[Smell]:
@@ -291,19 +341,27 @@ def _before_smells(capture: _Capture, route: str, markup: CanvasMarkup) -> list[
     return smells
 
 
-def _after_smells(capture: _Capture, before: _Capture | None, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _after_smells(
+    capture: _Capture, queries: tuple[_Query, ...], before_lit: set[frozenset[str]], route: str, markup: CanvasMarkup,
+) -> list[Smell]:
     label = capture.label
     smells = []
-    found = {kind: [q for q in capture.queries if q.get("kind") == kind] for kind in QUERY_KINDS}
-    for kind, queries in found.items():
-        if not queries:
+    found = {kind: [q for q in queries if q.kind == kind] for kind in QUERY_KINDS}
+    for kind, matching in found.items():
+        if not matching:
             smells.append(Smell("query-missing", route, f"{label}: no {kind} query ran"))
-    spans = {kind: [s for s in map(_interval, queries) if s is not None] for kind, queries in found.items()}
-    if all(found.values()) and not any(
-        t[0] <= i[1] and i[0] <= t[1] for t in spans["tour"] for i in spans["intent"]
-    ):
-        smells.append(Smell("queries-not-simultaneous", route, f"{label}: the tour and the intent query did not overlap"))
-    if found["intent"] and not any(isinstance(q.get("text"), str) and q["text"].strip() for q in found["intent"]):
+    intents = found["intent"]
+    tours_by_intent = {
+        intent: [
+            tour for tour in found["tour"]
+            if tour.start < intent.start < tour.end
+            and min(tour.end, intent.end) - intent.start >= MIN_QUERY_OVERLAP_MS
+        ]
+        for intent in intents
+    }
+    if all(found.values()) and not all(tours_by_intent.values()):
+        smells.append(Smell("queries-not-simultaneous", route, f"{label}: the intent must start inside a tour step and overlap it by at least {MIN_QUERY_OVERLAP_MS} ms"))
+    if any(not intent.text for intent in intents):
         smells.append(Smell("query-missing", route, f"{label}: the intent query asked nothing"))
     fields = {f.attrs.get("id") for f in _intent_fields(capture.document, markup)} - {None, ""}
     if capture.active is None or capture.active not in fields:
@@ -316,7 +374,11 @@ def _after_smells(capture: _Capture, before: _Capture | None, route: str, markup
         smells.append(Smell("guide-highlight-everything", route, f"{label}: the question lights all {len(islands)} islands"))
     elif not {i.attrs["data-island"] for i in _seen_islands(capture, markup)} & lit:
         smells.append(Smell("response-offscreen", route, f"{label}: no lit island is in the first viewport"))
-    if before is not None and lit and lit == _lit(before, markup):
+    elif any(intent.answer_islands != lit for intent in intents):
+        smells.append(Smell("intent-answer-overwritten", route, f"{label}: the lit islands {sorted(lit)} differ from the intent answer"))
+    elif any(intent.answer_islands == tour.answer_islands for intent, tours in tours_by_intent.items() for tour in tours):
+        smells.append(Smell("intent-answer-overwritten", route, f"{label}: the intent answer and the overlapping tour step have the same islands"))
+    if lit and frozenset(lit) in before_lit:
         smells.append(Smell("intent-no-response", route, f"{label}: the canvas looks the same as before the question"))
     return smells
 
@@ -327,7 +389,9 @@ def _keys(value: object) -> set[str] | None:
     return set(value)
 
 
-def _oracle_smells(capture: _Capture, oracle: Oracle, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _oracle_smells(
+    capture: _Capture, queries: tuple[_Query, ...], oracle: Oracle, route: str, markup: CanvasMarkup,
+) -> list[Smell]:
     """The oracle's independent observation of the same bytes agrees with what the capture claims."""
     label = capture.label
     try:
@@ -353,10 +417,13 @@ def _oracle_smells(capture: _Capture, oracle: Oracle, route: str, markup: Canvas
         size = None
     if size != (capture.width, capture.height):
         smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw viewport {size}, the capture claims {(capture.width, capture.height)}"))
-    claims = {"visible_islands": {i.attrs["data-island"] for i in _seen_islands(capture, markup)}}
+    claims: list[tuple[str, set[str] | frozenset[str]]] = [
+        ("visible_islands", {i.attrs["data-island"] for i in _seen_islands(capture, markup)}),
+    ]
     if capture.phase == "after":
-        claims["lit_islands"] = _lit(capture, markup)
-    for name, claimed in claims.items():
+        claims.append(("lit_islands", _lit(capture, markup)))
+        claims.extend(("answer_islands", q.answer_islands) for q in queries if q.kind == "intent")
+    for name, claimed in claims:
         seen = _keys(observed.get(name))
         if seen != claimed:
             smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw {name} {sorted(seen) if seen is not None else None}, the capture claims {sorted(claimed)}"))
@@ -370,31 +437,39 @@ def _oracle_smells(capture: _Capture, oracle: Oracle, route: str, markup: Canvas
     return smells
 
 
-def _pairs(captures: Iterable[_Capture], viewports: Sequence[ViewportClass], route: str) -> tuple[list[tuple[_Capture | None, _Capture | None]], list[Smell]]:
-    """One before and one after capture of the same run at each required viewport."""
+def _pairs(
+    captures: Iterable[_Capture], viewports: Sequence[ViewportClass], route: str,
+) -> tuple[list[tuple[list[_Capture], list[_Capture]]], list[Smell]]:
+    """Join all captures of each run, keeping both phases for coverage diagnostics."""
     smells, pairs = [], []
     by_name = {v.name: v for v in viewports}
-    grouped: dict[str, list[_Capture]] = {v.name: [] for v in viewports}
-    for capture in captures:
+    grouped: dict[str, dict[str, list[_Capture]]] = {name: {} for name in by_name}
+    for capture in sorted(captures, key=lambda c: c.digest):
         viewport = by_name.get(capture.viewport)
         if viewport is None:
+            smells.append(Smell("viewport-mislabeled", route, f"{capture.label}: unrecognized viewport class"))
             continue
-        if not viewport.admits(capture.width):
-            smells.append(Smell("viewport-mislabeled", route, f"{capture.label}: {capture.width}px wide is not a {viewport.name} viewport"))
-            continue
-        grouped[viewport.name].append(capture)
-    for name, found in grouped.items():
-        phases = {phase: [c for c in found if c.phase == phase] for phase in PHASES}
-        missing = [phase for phase, cs in phases.items() if not cs]
+        grouped[viewport.name].setdefault(capture.run, []).append(capture)
+    for name, runs in grouped.items():
+        submitted, admitted = set(), set()
+        for run, found in runs.items():
+            phases = {c.phase for c in found}
+            submitted.update(phases)
+            if len(phases) != len(PHASES):
+                smells.append(Smell("capture-pair-unjoined", route, f"{name}: run {run!r} needs both before and after captures"))
+            valid = []
+            for capture in found:
+                if by_name[name].admits(capture.width, capture.height):
+                    valid.append(capture)
+                    admitted.add(capture.phase)
+                else:
+                    smells.append(Smell("viewport-mislabeled", route, f"{capture.label}: {capture.width}x{capture.height}px is outside the {name} viewport class"))
+            before, after = ([c for c in valid if c.phase == phase] for phase in PHASES)
+            pairs.append((before, after))
+        coverage = admitted or submitted
+        missing = [phase for phase in PHASES if phase not in coverage]
         if missing:
             smells.append(Smell("viewport-uncaptured", route, f"{name}: no {' or '.join(missing)} capture"))
-            pairs.append((next(iter(phases["before"]), None), next(iter(phases["after"]), None)))
-            continue
-        joined = [(b, a) for b in phases["before"] for a in phases["after"] if a.run == b.run]
-        if not joined:
-            smells.append(Smell("capture-pair-unjoined", route, f"{name}: the before and after captures come from different runs"))
-            joined = [(phases["before"][0], phases["after"][0])]
-        pairs.append(joined[0])
     return pairs, smells
 
 
@@ -404,15 +479,15 @@ def signed_out_canvas_smells(
 ) -> tuple[Smell, ...]:
     """Every reason the signed-out canvas does not qualify, from its browser capture artifacts.
 
-    `artifacts` are the exact bytes of the `signed-out-capture/1` documents the browser runs wrote.
+    `artifacts` are the exact bytes of the `signed-out-capture/2` documents the browser runs wrote.
     `oracle` is the receiving host's evidence-oracle port: given a capture's SHA-256 digest
     (`capture_digest`), it returns the independent `signed-out-observation/1` of that capture, or
     None when it has none. `context` is the tenant's discovered context; its canvas markup names
     the classes read and, unless `route` is given, the route the captures must be of. `viewports`
     are the viewport sizes the qualification must run at; `min_domains` is how many domains the
     graphical islands in the first viewport must come from. Returns an empty tuple only when every
-    required viewport qualifies before and after the question; anything unreadable, unattested or
-    missing is a smell, never a pass.
+    submitted run at each required viewport qualifies before and after the question. Unreadable,
+    outdated, unattested and missing evidence all yield smells.
     """
     if not viewports:
         raise ValueError("the signed-out gate needs at least one viewport")
@@ -421,19 +496,28 @@ def signed_out_canvas_smells(
     markup = context.require_canvas()
     route = markup.route if route is None else route
     smells: list[Smell] = []
-    captures: list[_Capture] = []
-    for index, artifact in enumerate(artifacts):
+    captures: dict[str, _Capture] = {}
+    for artifact in artifacts:
+        if not isinstance(artifact, bytes):
+            smells.append(Smell("capture-malformed", route, "the artifact must be the captured bytes"))
+            continue
         try:
-            if not isinstance(artifact, bytes):
-                raise _Malformed("the artifact must be the captured bytes")
-            captures.append(_parse(artifact))
+            capture = _parse(artifact)
+            captures[capture.digest] = capture
+        except _Outdated as exc:
+            smells.append(Smell("capture-format-outdated", route, str(exc)))
         except _Malformed as exc:
-            smells.append(Smell("capture-malformed", route, f"artifact {index}: {exc}"))
-    pairs, pairing = _pairs(captures, viewports, route)
+            smells.append(Smell("capture-malformed", route, f"artifact {capture_digest(artifact)[:12]}: {exc}"))
+    if not captures and smells and all(s.code == "capture-format-outdated" for s in smells):
+        return ordered(smells)
+    pairs, pairing = _pairs(captures.values(), viewports, route)
     smells += pairing
     for before, after in pairs:
-        for capture in (before, after):
-            if capture is None:
+        before_lit = {frozenset(_lit(c, markup)) for c in before if not isinstance(c.queries, str)}
+        for capture in (*before, *after):
+            queries = capture.queries
+            if isinstance(queries, str):
+                smells.append(Smell("capture-malformed", route, f"{capture.label}: {queries}"))
                 continue
             if capture.route != route:
                 smells.append(Smell("capture-off-route", route, f"{capture.label}: captured {capture.route}, not {route}"))
@@ -442,9 +526,9 @@ def signed_out_canvas_smells(
             if capture.scrolled:
                 smells.append(Smell("not-first-viewport", route, f"{capture.label}: the page was scrolled before the capture"))
             smells += _canvas_smells(capture, route, markup, min_domains)
-            smells += _oracle_smells(capture, oracle, route, markup)
-        if before is not None:
-            smells += _before_smells(before, route, markup)
-        if after is not None:
-            smells += _after_smells(after, before, route, markup)
+            smells += _oracle_smells(capture, queries, oracle, route, markup)
+            if capture.phase == "before":
+                smells += _before_smells(capture, route, markup)
+            else:
+                smells += _after_smells(capture, queries, before_lit, route, markup)
     return ordered(smells)
