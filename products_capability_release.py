@@ -1,15 +1,24 @@
 """Classify a verified Products edition pair and serialize release candidates."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Context, Decimal, DecimalException, ROUND_HALF_EVEN, localcontext
+import json
 from typing import Literal, Protocol
 
 from managed_ai_information.store.domain_api import digest, encode, packet_id, sha
 
+from products_capability_release_gate import (
+    Candidate,
+    GateContext,
+    capability_release_smells as capability_release_smells,
+)
 from products_identity import CLAIM_MODALITIES, IdentityRelease, ResolvedClaim
+from products_page_reading import Smell
+
+RELEASE_KIND = "capability-release-unit"
 
 Change = Literal["introduced", "expanded", "changed-behaviour", "retired"]
 _CAPABILITY_ID = re.compile(r"[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+")
@@ -412,3 +421,82 @@ def derive_release_candidates(pair: VerifiedPair) -> CandidateBatch:
             candidates.append(ReleaseCandidate(origin, cru_id, body, sha(body)))
 
     return CandidateBatch(tuple(candidates), tuple(held))
+
+
+@dataclass(frozen=True, slots=True)
+class Held:
+    """Private producer diagnostic for a candidate held by schema or gate rules."""
+
+    capability_id: str
+    reason: str
+    smells: tuple[Smell, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseUnitBatch:
+    """Public accepted canonical bytes alongside private quarantined diagnostics."""
+
+    accepted: tuple[bytes, ...] = ()
+    held: tuple[Held, ...] = ()
+
+
+def qualify_release_candidate(candidate: Candidate) -> bytes | Held:
+    """Validate against the mounted CRU schema and enforce all release smells before encoding bytes."""
+    wire = candidate.wire
+    capability_id = wire.get("capability_id", "")
+    selection = candidate.context.system.domain_selection
+    if RELEASE_KIND not in selection.schemas:
+        return Held(capability_id, "mounted-release-schema-missing")
+
+    try:
+        selection.validate_record({"kind": RELEASE_KIND, "content": wire})
+    except ValueError:
+        return Held(capability_id, "mounted-release-schema-rejected")
+
+    smells = capability_release_smells(candidate)
+    if smells:
+        return Held(capability_id, "release-smells", smells)
+    return encode(wire)
+
+
+def derive_release_units(
+    source: VerifiedPair | Sequence[Candidate],
+    gate_contexts: Mapping[str, GateContext] | Callable[[ReleaseCandidate, dict], GateContext] | None = None,
+) -> ReleaseUnitBatch:
+    """Only public domain producer: enforces mounted schema and release smells before exporting bytes.
+
+    Accepts either a `VerifiedPair` (with `gate_contexts` mapping `capability_id -> GateContext`
+    or a resolver callable) or an explicit sequence of `Candidate` rows. Held rows never appear
+    in `accepted` bytes.
+    """
+    accepted: list[bytes] = []
+    held: list[Held] = []
+
+    if isinstance(source, Sequence):
+        candidates = source
+    else:
+        batch = derive_release_candidates(source)
+        for item in batch.held:
+            held.append(Held(item.capability_id or "", item.reason))
+        candidates = []
+        for cand in batch.candidates:
+            wire = json.loads(cand.body.decode("utf-8"))
+            cap_id = cand.origin.capability_id
+            ctx: GateContext | None = None
+            if callable(gate_contexts):
+                ctx = gate_contexts(cand, wire)
+            elif isinstance(gate_contexts, Mapping):
+                ctx = gate_contexts.get(cap_id)
+            if ctx is None:
+                held.append(Held(cap_id, "missing-gate-context"))
+                continue
+            candidates.append(Candidate(wire, ctx))
+
+    for candidate in candidates:
+        outcome = qualify_release_candidate(candidate)
+        if isinstance(outcome, Held):
+            held.append(outcome)
+        else:
+            accepted.append(outcome)
+
+    return ReleaseUnitBatch(tuple(accepted), tuple(held))
