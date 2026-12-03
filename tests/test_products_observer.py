@@ -79,6 +79,8 @@ class ProductsObserverTests(unittest.TestCase):
         ):
             shutil.copyfile(ROOT / name, self.package / name)
         shutil.copytree(ROOT / "practices", self.package / "practices")
+        if (ROOT / "schemas").is_dir():
+            shutil.copytree(ROOT / "schemas", self.package / "schemas")
 
     def read(self, occurrence="first"):
         return read_edition(
@@ -142,7 +144,9 @@ class ProductsObserverTests(unittest.TestCase):
 
     def test_published_package_has_ten_verified_members(self):
         edition = self.read()
-        self.assertEqual(len(edition.members), 10)
+        expected = len(self.read_json("catalogue.json")["sources"]) + 2
+        self.assertEqual(len(edition.members), expected)
+        self.assertGreaterEqual(len(edition.members), 12)
         self.assertIn(
             "workflow_records.json", [member["path"] for member in edition.manifest()]
         )
@@ -205,7 +209,10 @@ class ProductsObserverTests(unittest.TestCase):
 
     def test_predecessor_without_catalogue_pin_requires_independent_workflow_pin(self):
         catalogue = self.read_json("catalogue.json")
-        catalogue["sources"] = catalogue["sources"][:-1]
+        expected_members = len(catalogue["sources"]) + 2
+        catalogue["sources"] = [
+            s for s in catalogue["sources"] if s["path"] != "workflow_records.json"
+        ]
         self.reseal(catalogue)
         with self.assertRaisesRegex(ValueError, "exact catalogue pin"):
             self.read()
@@ -215,7 +222,7 @@ class ProductsObserverTests(unittest.TestCase):
             file_digest(self.package / "domain.json"),
             legacy_workflow_sha256=file_digest(self.package / "workflow_records.json"),
         )
-        self.assertEqual(len(predecessor.members), 10)
+        self.assertEqual(len(predecessor.members), expected_members)
 
     def test_install_publishes_one_batch_and_replays_it(self):
         store = self.root / "store"
@@ -798,7 +805,7 @@ class ProductsObserverTests(unittest.TestCase):
             value for key, value in journal.records.items() if key.startswith("intake-")
         )
         self.assertTrue(intake["dispatch"])
-        self.assertEqual(len(intake["delta"]), 10)
+        self.assertEqual(len(intake["delta"]), len(self.read().members))
 
     def test_obligation_and_observation_publish_once(self):
         current = self.read()

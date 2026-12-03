@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
   "source_root": ".",
@@ -85,6 +85,26 @@
       "exposure": "available",
       "bytes": 19876,
       "sha256": "a64f0c476b4a2c2b10aa76cc16c4432035e310b2b289629d12513279186ce0b9"
+    },
+    {
+      "id": "products/schemas/capability-release-unit.json",
+      "path": "schemas/capability-release-unit.json",
+      "title": "Capability Release Unit",
+      "kind": "schema",
+      "summary": "Closed wire schema for capability-release-unit/1.",
+      "exposure": "available",
+      "bytes": 8707,
+      "sha256": "d4f9bfc91d8497b5a5ece65975b10ae6e06fc5511442799fff90619e043cacdb"
+    },
+    {
+      "id": "products/schemas/capability-release-input.json",
+      "path": "schemas/capability-release-input.json",
+      "title": "Capability Release Input",
+      "kind": "schema",
+      "summary": "Closed wire schema for capability-release-input/1.",
+      "exposure": "available",
+      "bytes": 8821,
+      "sha256": "fd30bda45d53bb3f8a6e0cf6652f13e9b8703d5859cdc33396df120b5b8cf736"
     }
   ]
 }

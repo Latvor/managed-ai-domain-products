@@ -1,0 +1,401 @@
+{
+  "$id": "capability-release-input/1",
+  "title": "Capability Release Input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "product",
+    "from_edition_sha256",
+    "to_edition_sha256",
+    "prior_claims",
+    "current_claims",
+    "entries",
+    "published_at"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "capability-release-input/1"
+    },
+    "product": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "from_edition_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "to_edition_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "prior_claims": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
+        }
+      }
+    },
+    "current_claims": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "published_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{6})?Z$"
+    }
+  },
+  "$defs": {
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "namespace",
+        "record_id",
+        "edition",
+        "sha256"
+      ],
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "neighborhood_ids",
+        "station"
+      ],
+      "properties": {
+        "neighborhood_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        },
+        "station": {
+          "type": "string",
+          "const": "whats-changed"
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle_pin",
+        "frame_id",
+        "frame_sha256"
+      ],
+      "properties": {
+        "bundle_pin": {
+          "$ref": "#/$defs/pin"
+        },
+        "frame_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "frame_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "frames": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before_frame",
+        "after_frame",
+        "kind"
+      ],
+      "properties": {
+        "before_frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/frame"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after_frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/frame"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "specimen",
+            "historical"
+          ]
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent",
+        "action_class",
+        "requires_capability"
+      ],
+      "properties": {
+        "intent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "target"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        },
+        "action_class": {
+          "type": "string",
+          "enum": [
+            "read",
+            "staged-proposal"
+          ]
+        },
+        "requires_capability": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "relevance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "neighborhood_ids",
+        "intent_kinds",
+        "settings_keys"
+      ],
+      "properties": {
+        "neighborhood_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "intent_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "settings_keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "occurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "occurrence",
+        "sha256"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "occurrence": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability_id",
+        "change",
+        "claim_id",
+        "historical_claim_id",
+        "approved_copy",
+        "promotion_pin",
+        "served_route",
+        "route",
+        "attribution",
+        "canvas_anchor",
+        "before_after",
+        "try_it",
+        "relevance_keys",
+        "measure_pins"
+      ],
+      "properties": {
+        "capability_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "introduced",
+            "expanded",
+            "changed-behaviour",
+            "retired"
+          ]
+        },
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
+        },
+        "historical_claim_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approved_copy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "copy_id",
+            "node"
+          ],
+          "properties": {
+            "copy_id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            },
+            "node": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        },
+        "promotion_pin": {
+          "$ref": "#/$defs/pin"
+        },
+        "served_route": {
+          "$ref": "#/$defs/occurrence"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^/(?:[a-z0-9][a-z0-9-]*/)*$"
+        },
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "canvas_anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "before_after": {
+          "$ref": "#/$defs/frames"
+        },
+        "try_it": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/action"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relevance_keys": {
+          "$ref": "#/$defs/relevance"
+        },
+        "measure_pins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pin"
+          }
+        }
+      }
+    }
+  }
+}
