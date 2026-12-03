@@ -13,6 +13,7 @@ duplicated words and none of the tenant's retired chrome copy or retired terms.
 import re
 from collections.abc import Mapping, Sequence
 
+from products_claim_wording import TIMER
 from products_mounted_discovery import Finding, MountedDiscovery
 from products_page_reading import (
     Element,
@@ -48,7 +49,6 @@ PIXELS = re.compile(r"(?:width|height|inline-size|block-size|font-size)\s*:\s*(\
 # Plus and minus as drawn: ASCII, minus sign, fullwidth plus and en dash.
 ZOOM_GLYPHS = frozenset({"+", "-", "\N{MINUS SIGN}", "\N{FULLWIDTH PLUS SIGN}", "\N{EN DASH}"})
 ZOOM_NAME = re.compile(r"\bzoom\s+(?:in|out)\b", re.IGNORECASE)
-TIMER = re.compile(r"\d+\s*(?:s|sec|secs|seconds?|m|min|mins|minutes?)\b|\b\d{1,2}:\d{2}\b", re.IGNORECASE)
 MAX_ZOOM_PX = 40
 MAX_DOCKED_SHARE = 25
 

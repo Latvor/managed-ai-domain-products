@@ -40,7 +40,10 @@ def _syllables(word: str) -> int:
     return max(1, len(re.findall(r"[aeiouy]{1,2}", stem)))
 
 
-def _validate_summary(text: str) -> None:
+def validate_summary(text: str) -> None:
+    """Check the Products plain-language summary contract."""
+    if not isinstance(text, str):
+        raise ValueError("summary_for_people must be text")
     words = WORD_PATTERN.findall(text)
     if (
         not words or len(words) > 35 or len(text.splitlines()) != 1
@@ -134,7 +137,7 @@ def project_proof(system, family: str, source: dict, source_bytes: bytes, *, wri
     }
     system.domain_selection.validate_record({"kind": PROOF_KIND, "content": projection})
     if fields["summary_for_people"] is not None:
-        _validate_summary(fields["summary_for_people"])
+        validate_summary(fields["summary_for_people"])
     if (scope := fields["scope"]) is not None:
         remaining = scope["remaining"]
         if len(remaining) != len(set(remaining)) or scope["total"] != scope["done"] + len(remaining):
