@@ -320,7 +320,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
             self.assertNotIn("Traceback (most recent call last)", p_bad.stderr + p_bad.stdout)
 
     def test_pure_stdlib_and_zero_suppressions(self) -> None:
-        allowed_stdlib = {
+        allowed_imports = {
             "__future__",
             "argparse",
             "collections",
@@ -328,6 +328,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
             "json",
             "math",
             "pathlib",
+            "products_journey_growth_bounds",
             "sys",
             "typing",
         }
@@ -338,9 +339,9 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    self.assertIn(alias.name.split(".")[0], allowed_stdlib)
+                    self.assertIn(alias.name.split(".")[0], allowed_imports)
             elif isinstance(node, ast.ImportFrom) and node.module:
-                self.assertIn(node.module.split(".")[0], allowed_stdlib)
+                self.assertIn(node.module.split(".")[0], allowed_imports)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from products_journey_growth_bounds import evaluate_journey_growth_bounds
+
 sys.dont_write_bytecode = True
 
 JOURNEY_GRAPH_FORMAT = "products-journey-graph/1"
@@ -399,7 +401,16 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     )
     anomalies.extend(_detect_sibling_asymmetries(doc.get("sibling_flows")))
 
-    return {
+    growth_cost, growth_assessments, growth_anomalies = evaluate_journey_growth_bounds(
+        nodes,
+        reachable,
+        unit_cost_fn=step_unit_cost,
+        horizon_days=int(doc.get("horizon_days", 30)),
+        weight_by_growth=doc.get("weight_by_growth"),
+    )
+    anomalies.extend(growth_anomalies)
+
+    report: dict[str, Any] = {
         "anomalies": anomalies,
         "compass_rejoin_required": bool(rejoin_overlaps),
         "end_to_end_cost": e2e_cost,
@@ -415,6 +426,13 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         "total_daily_compounding_cost": round(total_daily, 4),
         "triad_contract": triad,
     }
+    if growth_cost is not None:
+        report["growth_bounds_schema"] = growth_cost["growth_bounds_schema"]
+        report["growth_compounding_cost"] = growth_cost
+        report["top_growth_cliff_step"] = growth_cost["top_growth_cliff_step"]
+    if growth_assessments:
+        report["growth_capacity_assessments"] = growth_assessments
+    return report
 
 
 def main(argv: Sequence[str] | None = None) -> int:
