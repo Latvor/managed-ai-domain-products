@@ -119,7 +119,6 @@ WELL_KNOWN_EXTERNAL_DOMAINS: frozenset[str] = frozenset(
         "cursor.sh",
         "anthropic.dev",
         "claude.ai",
-        "chatgpt.com",
         "x.com",
         "twitter.com",
         "linkedin.com",

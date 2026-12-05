@@ -55,14 +55,22 @@ def writing_names(fields):
 
 class SharedTextListContract(unittest.TestCase):
     def test_wrapper_normalization_and_public_policy(self):
+        # Products and Media bind the shared runtime validator itself. Writing
+        # carries its own reader without the runtime dependency, so it must
+        # match the shared validator value for value and message for message.
         consumers = (
-            (products, "aliases", product_aliases, ("b", "a", "b")),
-            (media, "retired_brands", media_brands, ("a", "b")),
-            (writing, "retired_names", writing_names, ("b", "a")),
+            (products, "aliases", product_aliases, ("b", "a", "b"), True),
+            (media, "retired_brands", media_brands, ("a", "b"), True),
+            (writing, "retired_names", writing_names, ("b", "a"), False),
         )
-        for module, key, discover, result in consumers:
+        for module, key, discover, result, binds_shared in consumers:
             with self.subTest(domain=module.__name__):
-                self.assertIs(module.mapping_text_list, mapping_text_list)
+                if binds_shared:
+                    self.assertIs(module.mapping_text_list, mapping_text_list)
+                else:
+                    self.assertIs(getattr(module, "mapping_text_list", mapping_text_list),
+                                  mapping_text_list)
+                    self.assert_matches_shared_validator(module, key)
                 self.assertEqual(discover({}), ())
                 self.assertEqual(discover({key: []}), ())
                 fields = {key: [" b ", "a\t", "b"]}
@@ -74,6 +82,23 @@ class SharedTextListContract(unittest.TestCase):
                     self.assertEqual(caught.exception.reason, "invalid-fact")
                     self.assertEqual(str(caught.exception),
                                      f"invalid-fact: fixture: {key} must be a list of non-empty text")
+
+    def assert_matches_shared_validator(self, module, key):
+        samples = ({}, {key: []}, {key: [" b ", "a\t", "b"]}, {key: ["x"]},
+                   {key: "a"}, {key: None}, {key: [" "]}, {key: ["b", 7]},
+                   {key: ("a",)}, {key: [""]})
+        for fields in samples:
+            with self.subTest(shared_sample=fields):
+                try:
+                    expected = mapping_text_list(fields, key)
+                except ValueError as shared_error:
+                    with self.assertRaises(module.TenantContextError) as caught:
+                        module._texts(fields, key, "fixture")
+                    self.assertEqual(caught.exception.reason, "invalid-fact")
+                    self.assertEqual(str(caught.exception),
+                                     f"invalid-fact: fixture: {shared_error}")
+                else:
+                    self.assertEqual(module._texts(fields, key, "fixture"), expected)
 
 
 if __name__ == "__main__":

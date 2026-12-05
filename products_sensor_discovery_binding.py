@@ -403,8 +403,11 @@ def to_domain_sdk_sensor_binding(
         "profiling_engine": dict(doc["profiling_engine"]),
         "schema": DOMAIN_SDK_SENSOR_BINDING_SCHEMA,
         "transducer_policy": {
+            "batch_policy": {
+                "default_size": tp["products_max_batch_size"],
+                "limit": tp["products_max_batch_size"],
+            },
             "code_max_batch_size": tp["code_max_batch_size"],
-            "general_max_batch_size": tp["products_max_batch_size"],
             "max_dimensions_per_prompt": tp["max_dimensions_per_prompt"],
             "mechanism": tp["mechanism"],
             "scout": scout,

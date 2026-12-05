@@ -123,8 +123,8 @@
       "kind": "procedure",
       "summary": "No-Middle-Truncation >12 KB chunking, Corollary 8.1 Nyquist q<=4 governance, flash Mechanism A floor, and Stage-3/5 recursive sensor-discovery binding to profiling.py sensor-discovery.",
       "exposure": "available",
-      "bytes": 4406,
-      "sha256": "9a542ae6847e0180069faa801a0ee2310e0bc0547c35004d1823aa41f7179768"
+      "bytes": 4571,
+      "sha256": "36c579b3f58de1df0e8bf6254fac10b3b68952fef658ac06e7edb694481c212f"
     },
     {
       "id": "products/schemas/products-sensor-binding.json",
