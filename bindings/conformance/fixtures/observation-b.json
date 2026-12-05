@@ -1,0 +1,21 @@
+{
+  "source_cut": {
+    "format": "products-claim-register-cut/1",
+    "cut": "examples/landing-competence",
+    "register": {
+      "namespace": "products-examples",
+      "key": "landing-competence/conversion-register-b.json",
+      "version": 1,
+      "sha256": "c93b8694647b14dddac4dede9edb6a433627a40684609ed6fb20718eb0f84a2c"
+    }
+  },
+  "expected": {
+    "observation": "b87b501577fe41427db0dfafb8b052443de569ddfe0b6086c198f056431d0f84",
+    "plan": "ad22a8fc427a116258555e4d3951b12a07d2a7809d3c15b7f1fb0d7affb146dc",
+    "proposal": "989e5dc41f8150ab08cea8b8222f64ec6fa857b1b26f10e455c4373dfb9a2765",
+    "outcome": "supports",
+    "verdict": "c820a90ec3aa0d264eceac7d6739923c7bb10305faae17e93f75ebf84154ba92",
+    "target": "qualified-claim-register",
+    "publication": "390605160177b3f953d9535ea8dcf329c0d18edad5ca372338d261b2d4439f31"
+  }
+}

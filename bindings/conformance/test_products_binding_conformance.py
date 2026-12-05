@@ -1,0 +1,313 @@
+"""Conformance vectors for the Products domain-binding/1 ports.
+
+The ports are resolved from ``binding.json`` by file location under a private
+package alias. Two real conversion registers from ``examples/landing-competence``
+are observed through a read-only record handle that serves only the pinned
+bytes. The vectors cover the SDK's ``validate-binding`` check, both real
+observations, stale-schema refusal, identical replay and the import boundary.
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import importlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pytest
+
+from managed_ai_domain_sdk import contracts as sdk_contracts
+from managed_ai_domain_sdk import ports as sdk_ports
+
+BINDINGS = Path(__file__).resolve().parents[1]
+ROOT = BINDINGS.parent
+EXAMPLES = ROOT / "examples"
+FIXTURES = Path(__file__).with_name("fixtures")
+OBSERVATIONS = ("observation-a", "observation-b")
+FORBIDDEN_ROOTS = ("coord_ecosystem", "managed_ai_information", "managed_ai_etl")
+
+
+def load_binding(alias):
+    """Resolve every port entry named by binding.json under a private package alias."""
+    spec = importlib.util.spec_from_file_location(
+        alias, BINDINGS / "__init__.py", submodule_search_locations=[str(BINDINGS)])
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[alias] = package
+    spec.loader.exec_module(package)
+    manifest = json.loads((BINDINGS / "binding.json").read_bytes())
+    entries = {}
+    for name, port in manifest["ports"].items():
+        path, symbol = sdk_contracts.parse_entry(port["entry"])
+        module = importlib.import_module(".".join((alias, *Path(path).with_suffix("").parts[1:])))
+        entries[name] = (module, getattr(module, symbol))
+    common = importlib.import_module(alias + "._common")
+    return manifest, entries, common
+
+
+MANIFEST, PORTS, COMMON = load_binding("products_binding_conformance")
+
+
+def fixture(name):
+    return json.loads((FIXTURES / (name + ".json")).read_bytes())
+
+
+def canonical(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+class PinnedRecords:
+    """Read-only record handle serving example files at version 1, plus explicit overrides."""
+
+    def __init__(self, namespace, overrides=None):
+        self.namespace = namespace
+        self.overrides = dict(overrides or {})
+
+    def read_record(self, namespace, key, version):
+        if (namespace, key, version) in self.overrides:
+            return self.overrides[(namespace, key, version)]
+        if namespace != self.namespace or version != 1:
+            return None
+        path = (EXAMPLES / key).resolve()
+        if EXAMPLES.resolve() not in path.parents or not path.is_file():
+            return None
+        return path.read_bytes()
+
+
+def records_for(recorded, overrides=None):
+    return PinnedRecords(recorded["source_cut"]["register"]["namespace"], overrides)
+
+
+def step_result(recorded, proposal, **changes):
+    register = recorded["source_cut"]["register"]
+    text = (EXAMPLES / register["key"]).read_bytes().decode("utf-8")
+    result = {
+        "format": "products-claim-step-result/1",
+        "proposal_digest": proposal.digest(),
+        "step_id": "wording-gate",
+        "status": "ok",
+        "register_text": text,
+    }
+    return result | changes
+
+
+def run_chain(recorded, ports=PORTS):
+    observation = ports["intake"][1](recorded["source_cut"], records_for(recorded))
+    proposal = ports["propose"][1](observation, None)
+    verdict = ports["evidence"][1](step_result(recorded, proposal), proposal, None)
+    publication = ports["publish"][1](verdict, None)
+    return observation, proposal, verdict, publication
+
+
+def test_sdk_validate_binding_passes_for_this_repository():
+    report = sdk_ports.validate_binding(ROOT)
+    assert report["errors"] == []
+    assert report["passed"] is True
+    assert report["domain"] == "products"
+    assert {name: port["status"] for name, port in report["ports"].items()} == dict.fromkeys(
+        sdk_contracts.PORT_NAMES, "supported")
+    assert sdk_contracts.validate_binding_document(MANIFEST)["ports"]["propose"]["compiler_backend"] \
+        == "profiling-wrapper/1"
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "managed_ai_domain_sdk", "validate-binding", str(ROOT)],
+        capture_output=True, text=True, encoding="utf-8", check=False)
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout)["passed"] is True
+
+
+def test_manifest_agrees_with_the_port_modules():
+    assert MANIFEST["domain"] == COMMON.DOMAIN
+    assert MANIFEST["edition"] == COMMON.EDITION
+    assert MANIFEST["conformance"] == "bindings/conformance/"
+    assert tuple(MANIFEST["ports"]) == sdk_contracts.PORT_NAMES
+    for name, port in MANIFEST["ports"].items():
+        module, entry = PORTS[name]
+        assert callable(entry)
+        assert port["contract"] == sdk_contracts.PORT_CONTRACTS[name] == module.CONTRACT
+    propose = MANIFEST["ports"]["propose"]
+    assert propose["compiler"] == COMMON.COMPILER
+    assert propose["capabilities"] == list(PORTS["propose"][0].CAPABILITIES)
+    assert MANIFEST["ports"]["evidence"]["predicates"] == list(PORTS["evidence"][0].PREDICATES)
+    assert MANIFEST["ports"]["publish"]["targets"] == list(PORTS["publish"][0].TARGETS.values())
+
+
+@pytest.mark.parametrize("name", OBSERVATIONS)
+def test_real_observation_reproduces_pinned_envelopes(name):
+    recorded = fixture(name)
+    register = recorded["source_cut"]["register"]
+    raw = (EXAMPLES / register["key"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == register["sha256"]
+
+    observation, proposal, verdict, publication = run_chain(recorded)
+    expected = recorded["expected"]
+    assert observation.complete is True
+    assert observation.digest() == expected["observation"]
+    assert proposal.digest() == expected["proposal"]
+    assert proposal.plan.plan_digest() == expected["plan"]
+    assert (verdict.outcome, verdict.digest()) == (expected["outcome"], expected["verdict"])
+    assert (publication.target, publication.digest()) == (expected["target"], expected["publication"])
+
+    assert proposal.observation_digest == observation.digest()
+    assert proposal.compiler == MANIFEST["ports"]["propose"]["compiler"]
+    assert [step.id for step in proposal.plan.steps] == ["read-register", "wording-gate"]
+    assert proposal.plan.families() == {"tool:"}
+    assert verdict.proposal_digest == proposal.digest()
+    assert verdict.evidence_refs[0] == f"{observation.pins[0].ref}#{register['sha256']}"
+    assert publication.verdict_digest == verdict.digest()
+
+
+def test_two_real_observations_yield_distinct_envelopes():
+    chains = [run_chain(fixture(name)) for name in OBSERVATIONS]
+    for index in range(4):
+        assert len({chain[index].digest() for chain in chains}) == 2
+    assert len({chain[1].plan.plan_digest() for chain in chains}) == 2
+    assert [chain[2].outcome for chain in chains] == ["contradicts", "supports"]
+    assert [chain[3].target for chain in chains] == ["claim-wording-findings", "qualified-claim-register"]
+
+
+def test_identical_input_replays_byte_equal():
+    _, fresh, _ = load_binding("products_binding_conformance_replay")
+    for name in OBSERVATIONS:
+        first = run_chain(fixture(name))
+        again = run_chain(fixture(name))
+        reloaded = run_chain(fixture(name), fresh)
+        wire = [[canonical(envelope.to_dict()) for envelope in chain] for chain in (first, again, reloaded)]
+        assert wire[0] == wire[1] == wire[2]
+
+
+def test_wire_forms_are_accepted_like_envelopes():
+    recorded = fixture("observation-b")
+    observation, proposal, verdict, publication = run_chain(recorded)
+    propose, verify, project = PORTS["propose"][1], PORTS["evidence"][1], PORTS["publish"][1]
+    assert propose(observation.to_dict()).digest() == proposal.digest()
+    assert verify(step_result(recorded, proposal), proposal.to_dict()).digest() == verdict.digest()
+    assert project(verdict.to_dict()).digest() == publication.digest()
+
+
+def test_stale_schemas_are_refused():
+    recorded = fixture("observation-a")
+    observe, propose = PORTS["intake"][1], PORTS["propose"][1]
+    verify, project = PORTS["evidence"][1], PORTS["publish"][1]
+    source = recorded["source_cut"]
+    stale = COMMON.StaleSchema
+
+    with pytest.raises(stale):
+        observe(source | {"format": "products-claim-register-cut/0"}, records_for(recorded))
+    register = json.loads((EXAMPLES / source["register"]["key"]).read_bytes())
+    old_bytes = json.dumps(register | {"format": "conversion-register/0"}).encode()
+    old_pin = source["register"] | {"sha256": hashlib.sha256(old_bytes).hexdigest()}
+    old_key = (old_pin["namespace"], old_pin["key"], old_pin["version"])
+    with pytest.raises(stale):
+        observe(source | {"register": old_pin}, records_for(recorded, {old_key: old_bytes}))
+
+    observation, proposal, verdict, _ = run_chain(recorded)
+    with pytest.raises(stale):
+        propose(observation.to_dict() | {"contract": "observation-envelope/0"})
+    old_plan = proposal.to_dict()
+    old_plan["plan"] = old_plan["plan"] | {"edition": "managed-ai-plan-ir/0"}
+    with pytest.raises(stale):
+        verify(step_result(recorded, proposal), old_plan)
+    with pytest.raises(stale):
+        verify(step_result(recorded, proposal), proposal.to_dict() | {"contract": "plan-proposal/0"})
+    with pytest.raises(stale):
+        verify(step_result(recorded, proposal, format="products-claim-step-result/0"), proposal)
+    with pytest.raises(stale):
+        project(verdict.to_dict() | {"contract": "evidence-verdict/0"})
+
+    errors, _ = sdk_contracts.binding_errors(MANIFEST | {"format": "domain-binding/0"})
+    assert errors and "format must be 'domain-binding/1'" in errors
+
+
+def test_unreadable_tampered_or_unanswered_inputs_are_refused():
+    recorded = fixture("observation-a")
+    observe, propose = PORTS["intake"][1], PORTS["propose"][1]
+    verify, project = PORTS["evidence"][1], PORTS["publish"][1]
+    source = recorded["source_cut"]
+    refusal = COMMON.BindingRefusal
+
+    missing = observe(source | {"register": source["register"] | {"version": 2}}, records_for(recorded))
+    assert missing.complete is False and missing.incomplete_reason
+    with pytest.raises(refusal, match="incomplete observation"):
+        propose(missing)
+    with pytest.raises(refusal, match="read_record"):
+        observe(source, None)
+    key = tuple(source["register"][field] for field in ("namespace", "key", "version"))
+    with pytest.raises(refusal, match="differ from their pin"):
+        observe(source, records_for(recorded, {key: b"{}"}))
+
+    _, proposal, _, _ = run_chain(recorded)
+    with pytest.raises(refusal, match="another proposal"):
+        verify(step_result(recorded, proposal, proposal_digest="0" * 64), proposal)
+    with pytest.raises(refusal, match="differs from the pinned input"):
+        verify(step_result(recorded, proposal, register_text="{}"), proposal)
+    with pytest.raises(refusal, match="wording-gate"):
+        verify(step_result(recorded, proposal, step_id="read-register"), proposal)
+    failed = verify(step_result(recorded, proposal, status="failed"), proposal)
+    assert failed.outcome == "insufficient" and failed.evidence_refs == ()
+    with pytest.raises(refusal, match="not publishable"):
+        project(failed)
+
+
+def _repo_module(name):
+    path = ROOT / (name + ".py")
+    return path if path.is_file() else None
+
+
+def _imports(path):
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield node, alias.name
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            yield node, node.module or ""
+    yield from ((node, None) for node in ast.walk(tree))
+
+
+def test_bindings_reach_no_platform_internals_or_import_paths():
+    """Walk bindings/ and every repository module it imports, transitively."""
+    stdlib = set(sys.stdlib_module_names) - {"site", "runpy"}
+    path_variable = "".join(("PYTHON", "PATH"))
+    sources = sorted(path for path in BINDINGS.rglob("*.py") if "__pycache__" not in path.parts)
+    queue, seen, violations, repo_modules = list(sources), set(), [], set()
+    while queue:
+        path = queue.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        relative = path.relative_to(ROOT).as_posix()
+        in_conformance = path.parent.name == "conformance"
+        for node, name in _imports(path):
+            if name is None:
+                if (isinstance(node, ast.Attribute) and node.attr == "path"
+                        and isinstance(node.value, ast.Name) and node.value.id == "sys"):
+                    violations.append(f"{relative}:{node.lineno} reads or mutates the import path")
+                if isinstance(node, ast.Constant) and node.value == path_variable:
+                    violations.append(f"{relative}:{node.lineno} names the import path variable")
+                continue
+            top = name.split(".", 1)[0]
+            if top in FORBIDDEN_ROOTS:
+                violations.append(f"{relative}:{node.lineno} imports {name}")
+            elif top == "managed_ai_domain_sdk":
+                continue
+            elif top in stdlib or (in_conformance and top == "pytest"):
+                continue
+            elif (module := _repo_module(top)) is not None:
+                repo_modules.add(top)
+                queue.append(module)
+            else:
+                violations.append(f"{relative}:{node.lineno} imports unknown module {name}")
+    assert violations == []
+    assert repo_modules == {"products_claim_gate", "products_claim_wording", "products_page_reading"}
+
+
+def test_binding_files_name_no_machine_location():
+    machine = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]{1,2}[A-Za-z]|[\\/](?:Users|home)[\\/][A-Za-z]")
+    for path in sorted(BINDINGS.rglob("*")):
+        if path.is_file() and path.suffix in {".py", ".json"} and "__pycache__" not in path.parts:
+            assert not machine.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)

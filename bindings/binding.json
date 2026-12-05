@@ -1,0 +1,55 @@
+{
+  "format": "domain-binding/1",
+  "domain": "products",
+  "edition": "1",
+  "sdk": "managed-ai-domain-sdk with domain-binding/1 contracts and envelopes",
+  "ports": {
+    "intake": {
+      "entry": "bindings/intake.py:observe",
+      "contract": "observation-envelope/1",
+      "effects": [
+        "read"
+      ]
+    },
+    "propose": {
+      "entry": "bindings/propose.py:propose",
+      "contract": "plan-proposal/1",
+      "compiler": "profiling-wrapper/1@schema-8bc71d240a0aac2f",
+      "capabilities": [
+        {
+          "op": "tool:products.claim-register.read",
+          "effect": "read"
+        },
+        {
+          "op": "tool:products.claim-wording.check",
+          "effect": "pure"
+        }
+      ],
+      "effects": [
+        "pure"
+      ]
+    },
+    "evidence": {
+      "entry": "bindings/evidence.py:verify",
+      "contract": "evidence-verdict/1",
+      "predicates": [
+        "claim-wording"
+      ],
+      "effects": [
+        "pure"
+      ]
+    },
+    "publish": {
+      "entry": "bindings/publish.py:project",
+      "contract": "publication-intent/1",
+      "targets": [
+        "qualified-claim-register",
+        "claim-wording-findings"
+      ],
+      "effects": [
+        "guarded-commit-by-receiver"
+      ]
+    }
+  },
+  "conformance": "bindings/conformance/"
+}
