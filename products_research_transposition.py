@@ -1,9 +1,9 @@
 """Transpose a pinned Research node into a Products hypothesis and check it against gate outputs.
 
 ``transpose_research_node`` reads one exactly pinned research record and returns a
-``products-research-hypothesis/1`` document that carries the pin unchanged, the research kind,
-the record's own words and its relations, plus the Products lens, routes and prediction rows the
-caller supplies. ``compare_hypothesis`` checks that document against the Smell, Finding,
+``products-research-hypothesis/2`` document that carries the pin unchanged, the research kind,
+the record's own words and its qualified relations, plus the Products lens, routes and prediction
+rows the caller supplies. ``compare_hypothesis`` checks that document against the Smell, Finding,
 resume-motif and coverage observations of one named build and reports ``drift``, ``held`` or
 ``insufficient-evidence`` for every prediction row and overall.
 
@@ -26,7 +26,7 @@ __all__ = (
     "compare_hypothesis",
 )
 
-HYPOTHESIS_FORMAT = "products-research-hypothesis/1"
+HYPOTHESIS_FORMAT = "products-research-hypothesis/2"
 REPORT_FORMAT = "products-research-hypothesis-report/1"
 NATIVE_FORMAT = "g60-agent-system/0.1"
 PIN_KEYS = ("edition", "namespace", "record_id", "sha256")
@@ -94,7 +94,16 @@ def _tuples(value: Any, width: int, message: str) -> list[tuple[str, ...]]:
     return rows
 
 
-def _relations(value: Any) -> list[list[str]]:
+def _qualify_target(target: str, namespace: str) -> str:
+    local = target.removeprefix("record:")
+    if 1 <= len(local) <= 120 and all(
+        ch.isascii() and (ch.isalnum() or ch in "_-") for ch in local
+    ):
+        return f"graph:{namespace}:{local}"
+    return target
+
+
+def _relations(value: Any, namespace: str) -> list[list[str]]:
     if not isinstance(value, list):
         raise ValueError("research relations are malformed")
     pairs = []
@@ -104,7 +113,7 @@ def _relations(value: Any) -> list[list[str]]:
         relation, target = item.get("relation"), item.get("target")
         if not isinstance(relation, str) or not isinstance(target, str):
             raise ValueError("research relations are malformed")
-        pairs.append([relation, target])
+        pairs.append([relation, _qualify_target(target, namespace)])
     return pairs
 
 
@@ -159,7 +168,7 @@ def transpose_research_node(
     kind = record.get("kind")
     if not isinstance(kind, str) or kind not in RESEARCH_KINDS:
         raise ValueError("research kind is not transposable")
-    relations = _relations(record.get("relations"))
+    relations = _relations(record.get("relations"), source["namespace"])
 
     if not isinstance(lens, str) or lens not in LENSES:
         raise ValueError("unknown Products lens")

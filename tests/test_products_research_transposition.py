@@ -145,16 +145,20 @@ class TransposeResearchNodeTests(unittest.TestCase):
         document = transpose()
         record = hero_record()
         self.assertEqual(record["sha256"], HERO_ENVELOPE_SHA256)
-        self.assertEqual(document["format"], "products-research-hypothesis/1")
+        self.assertEqual(document["format"], "products-research-hypothesis/2")
         self.assertEqual(document["source"], HERO_PIN)
         self.assertIsNot(document["source"], HERO_PIN)
         self.assertEqual(document["kind"], "observation")
         self.assertEqual(document["title"], record["content"]["title"])
         self.assertEqual(document["statement"], record["content"]["statement"])
         self.assertIsNone(document["question"])
+        ns = HERO_PIN["namespace"]
         self.assertEqual(document["relations"], [
-            [item["relation"], item["target"]] for item in record["relations"]
+            [item["relation"], f"graph:{ns}:{item['target']}"] for item in record["relations"]
         ])
+        from managed_ai_information.store.protocol.graph_targets import relation_target
+        for _rel, target in document["relations"]:
+            self.assertEqual(relation_target("products-target", target)[0], ns)
         self.assertEqual(
             (document["lens"], document["routes"], document["predicts"]), (LENS, ROUTES, PREDICTS)
         )
@@ -162,6 +166,45 @@ class TransposeResearchNodeTests(unittest.TestCase):
         self.assertEqual(document["sha256"], sha256(canonical_bytes(body)).hexdigest())
         # The canonical form is the information layer's encoding, so its digests agree.
         self.assertEqual(canonical_bytes(body), encode(body))
+
+    def test_relation_target_qualification_positive_and_negative_controls(self):
+        from managed_ai_information.store.protocol.graph_targets import relation_target
+        record = hero_record()
+        long_id = "a" * 121
+        record["relations"] = [
+            {"relation": "supports", "target": "record:abc"},
+            {"relation": "supports", "target": "plain_id-123"},
+            {
+                "relation": "aligns-with",
+                "target": "graph:oulipoly-business-strategy:decision-latvor-product-positioning",
+            },
+            {"relation": "evidenced-by", "target": "object:deadbeef/x.json"},
+            {"relation": "evidenced-by", "target": "dotted.name"},
+            {"relation": "evidenced-by", "target": "has space"},
+            {"relation": "evidenced-by", "target": long_id},
+        ]
+        raw = sealed(record)
+        ns = "custom-research-ns"
+        doc = transpose(
+            pin_for(raw, namespace=ns),
+            raw,
+            allowed_namespaces={ns},
+        )
+        self.assertEqual(doc["relations"], [
+            ["supports", f"graph:{ns}:abc"],
+            ["supports", f"graph:{ns}:plain_id-123"],
+            ["aligns-with", "graph:oulipoly-business-strategy:decision-latvor-product-positioning"],
+            ["evidenced-by", "object:deadbeef/x.json"],
+            ["evidenced-by", "dotted.name"],
+            ["evidenced-by", "has space"],
+            ["evidenced-by", long_id],
+        ])
+        self.assertEqual(relation_target("products-ns", doc["relations"][0][1]), (ns, "abc"))
+        self.assertEqual(relation_target("products-ns", doc["relations"][1][1]), (ns, "plain_id-123"))
+        self.assertEqual(
+            relation_target("products-ns", doc["relations"][2][1]),
+            ("oulipoly-business-strategy", "decision-latvor-product-positioning"),
+        )
 
     def test_a_question_record_carries_its_question_verbatim(self):
         record = hero_record()
@@ -391,6 +434,7 @@ class CompareHypothesisTests(unittest.TestCase):
         return {
             "compare requires a transposed hypothesis": [
                 {"hypothesis": stale}, {"hypothesis": []},
+                {"hypothesis": rehashed(format="products-research-hypothesis/1")},
                 {"hypothesis": rehashed(format="products-proof-projection")},
                 {"hypothesis": rehashed(source={"namespace": "x"})},
             ],
