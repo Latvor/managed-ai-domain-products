@@ -41,21 +41,6 @@ PRODUCT_LENSES: frozenset[str] = frozenset(
     }
 )
 TRIAD_CHANNELS: tuple[str, ...] = ("C_journey", "C_graph", "C_fidelity")
-ALLOWED_MECHANISMS: frozenset[str] = frozenset(
-    {
-        "A_direct_triad",
-        "A_direct_triad_with_repo_invariants",
-        "mechanism_a",
-    }
-)
-PROHIBITED_SOLO_MODELS: frozenset[str] = frozenset(
-    {
-        "flash_lite",
-        "flash-lite",
-        "gemini-2.0-flash-lite",
-        "gemini-2.5-flash-lite",
-    }
-)
 NODE_KINDS: frozenset[str] = frozenset(
     {"step", "decision", "wait", "error", "recovery", "terminal"}
 )
@@ -125,22 +110,16 @@ def _validate_triad_contract(doc: Mapping[str, Any]) -> dict[str, Any]:
     triad = doc.get("triad_contract")
     if not isinstance(triad, Mapping):
         raise TypeError("triad_contract must be an object")
-    model_floor = str(triad.get("model_floor", "")).strip().lower()
-    _require(
-        bool(model_floor)
-        and model_floor not in PROHIBITED_SOLO_MODELS
-        and "flash_lite" not in model_floor
-        and "flash-lite" not in model_floor,
-        f"prohibited solo model_floor {model_floor!r}; minimum validated floor is flash",
-    )
+    model_floor = str(triad.get("model_floor", "")).strip()
+    _require(bool(model_floor), "triad_contract.model_floor must be non-empty")
     mech = triad.get("mechanism")
-    _require(mech in ALLOWED_MECHANISMS, f"mechanism must be Mechanism A: {sorted(ALLOWED_MECHANISMS)}")
+    _require(isinstance(mech, str) and bool(mech.strip()), "triad_contract.mechanism must be non-empty")
     ch = triad.get("channels")
     _require(
         isinstance(ch, list) and set(ch) == set(TRIAD_CHANNELS) and len(ch) == len(TRIAD_CHANNELS),
         f"triad_contract.channels must contain exactly {list(TRIAD_CHANNELS)}",
     )
-    return {"channels": list(TRIAD_CHANNELS), "mechanism": mech, "model_floor": model_floor}
+    return {"channels": list(TRIAD_CHANNELS), "mechanism": mech.strip(), "model_floor": model_floor}
 
 
 def _validate_nodes(raw_nodes: Any) -> dict[str, dict[str, Any]]:

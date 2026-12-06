@@ -1,17 +1,14 @@
-"""Visual-first canvas chrome gate for a tenant's canvas and its Products extension.
+"""Tenant-parameterized canvas chrome observations for a tenant's canvas and its Products extension.
 
 Reads two captures of the rendered canvas, one connected and one offline, plus the registered
-`DomainCanvasExtension` documents. The canvas markup is the tenant's own: its
-`products-canvas-markup` record (`products_tenant_context`) names the classes of the canvas root,
-stage, map layer, intent float, zoom group, connectivity indicator and header, and the route that
-serves the canvas. The canvas passes when the intent bar floats with no words of its own,
-connectivity says nothing while it works and turns the stage greyscale with a retry timer when it
-does not, explanations wait behind a `?` control and object hover cards, and the chrome carries no
-duplicated words and none of the tenant's retired chrome copy or retired terms.
+`DomainCanvasExtension` documents. All UI taste thresholds (zoom size, docked share, online
+status copy) are tenant-parameterized through `CanvasObservationPolicy` rather than frozen as
+single-tenant hard gates, and `observe_canvas_chrome` emits a typed non-gating observation.
 """
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from products_claim_wording import TIMER
 from products_mounted_discovery import Finding, MountedDiscovery
@@ -34,8 +31,7 @@ from products_page_reading import (
 from products_tenant_context import CanvasMarkup, TenantContext
 
 DOMAIN_CANVAS_EXTENSION_PROFILE = "domain-canvas-extension/1"
-# Words about a connection that works; the chrome says none of them while connected. Single
-# words are read in the header only, where they can only be about the connection.
+# Default online/header copy lists; override per tenant via CanvasObservationPolicy.
 ONLINE_NOISE = (("live", "connection"), ("up", "to", "date"), ("in", "sync"), ("all", "caught", "up"))
 HEADER_NOISE = (("connected",), ("online",), ("synced",), ("live",))
 DOCKED_CLASS = re.compile(
@@ -51,6 +47,18 @@ ZOOM_GLYPHS = frozenset({"+", "-", "\N{MINUS SIGN}", "\N{FULLWIDTH PLUS SIGN}", 
 ZOOM_NAME = re.compile(r"\bzoom\s+(?:in|out)\b", re.IGNORECASE)
 MAX_ZOOM_PX = 40
 MAX_DOCKED_SHARE = 25
+
+
+@dataclass(frozen=True)
+class CanvasObservationPolicy:
+    """Tenant-parameterized thresholds for canvas chrome observations."""
+
+    max_zoom_px: float = MAX_ZOOM_PX
+    max_docked_share: float = MAX_DOCKED_SHARE
+    online_noise: tuple[tuple[str, ...], ...] = ONLINE_NOISE
+    header_noise: tuple[tuple[str, ...], ...] = HEADER_NOISE
+    require_guide_trigger: bool = True
+    require_quiet_intent_bar: bool = True
 
 
 def _first(document: Element, name: str) -> Element | None:
@@ -73,11 +81,11 @@ def _composers(document: Element, markup: CanvasMarkup) -> list[Element]:
     ]
 
 
-def _docked(element: Element) -> bool:
+def _docked(element: Element, max_docked_share: float = MAX_DOCKED_SHARE) -> bool:
     if element.attrs.get("data-dock", "").lower() == "bottom" or any(DOCKED_CLASS.search(c) for c in element.classes):
         return True
     sizes = DOCKED_SIZE.findall(element.attrs.get("style", "").lower())
-    return any(MAX_DOCKED_SHARE < float(s) < 100 for s in sizes)
+    return any(max_docked_share < float(s) < 100 for s in sizes)
 
 
 def _band(composer: Element, markup: CanvasMarkup) -> list[Element]:
@@ -92,31 +100,36 @@ def _band(composer: Element, markup: CanvasMarkup) -> list[Element]:
     return chain
 
 
-def _intent_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _intent_smells(
+    document: Element, route: str, markup: CanvasMarkup, policy: CanvasObservationPolicy
+) -> list[Smell]:
     floats = with_class(document, markup.intent_float)
     composers = _composers(document, markup)
     smells = []
     for composer in composers:
         if not any(within(composer, f) for f in floats):
             smells.append(Smell("static-composer-half", route, "the intent field sits outside the floating bar"))
-        docked = [e for e in _band(composer, markup) if _docked(e)]
+        docked = [e for e in _band(composer, markup) if _docked(e, policy.max_docked_share)]
         if docked:
             smells.append(Smell("static-composer-half", route, f"the intent field is docked in a <{docked[0].tag}> band"))
     if not any(within(c, f) for c in composers for f in floats):
         smells.append(Smell("intent-bar-missing", route, "no intent field floats over the canvas"))
-    for bar in floats:
-        quiet = [e for e in walk(bar) if e.tag in {"svg", "textarea"}]
-        words = text_of(bar, skip=quiet)
-        labels = [e for e in visible_elements(bar) if e.tag == "label"]
-        if re.search(r"[^\W\d_]", words) or labels:
-            smells.append(Smell("intent-bar-label", route, f"the floating bar draws words: {words or 'a label'}"))
+    if policy.require_quiet_intent_bar:
+        for bar in floats:
+            quiet = [e for e in walk(bar) if e.tag in {"svg", "textarea"}]
+            words = text_of(bar, skip=quiet)
+            labels = [e for e in visible_elements(bar) if e.tag == "label"]
+            if re.search(r"[^\W\d_]", words) or labels:
+                smells.append(Smell("intent-bar-label", route, f"the floating bar draws words: {words or 'a label'}"))
     return smells
 
 
-def _guide_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _guide_smells(
+    document: Element, route: str, markup: CanvasMarkup, policy: CanvasObservationPolicy
+) -> list[Smell]:
     triggers = [e for e in walk(document) if is_control(e) and text_of(e, drawn_only=False) == "?"]
     expanded = any(t.attrs.get("aria-expanded") == "true" for t in triggers)
-    smells = [] if triggers else [Smell("guide-trigger-missing", route, "no ? control opens the guide")]
+    smells = [] if (triggers or not policy.require_guide_trigger) else [Smell("guide-trigger-missing", route, "no ? control opens the guide")]
     walls = [
         e for e in visible_elements(document, _chrome_skip(document, markup))
         if e.tag != "legend" and not is_control(e) and any(LEGEND_CLASS.search(c) for c in e.classes)
@@ -127,7 +140,9 @@ def _guide_smells(document: Element, route: str, markup: CanvasMarkup) -> list[S
     return smells
 
 
-def _zoom_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _zoom_smells(
+    document: Element, route: str, markup: CanvasMarkup, policy: CanvasObservationPolicy
+) -> list[Smell]:
     smells = []
     groups = with_class(document, markup.zoom)
     for control in (e for e in walk(document) if is_control(e)):
@@ -137,7 +152,7 @@ def _zoom_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Sm
         if not any(within(control, g) for g in groups):
             smells.append(Smell("zoom-not-floating", route, f"zoom control {glyph!r} sits outside the floating zoom group"))
         sizes = [float(p) for e in walk(control) for p in PIXELS.findall(e.attrs.get("style", "").lower())]
-        if glyph not in ZOOM_GLYPHS or any(s > MAX_ZOOM_PX for s in sizes) or any(GIANT_CLASS.search(c) for c in control.classes):
+        if glyph not in ZOOM_GLYPHS or any(s > policy.max_zoom_px for s in sizes) or any(GIANT_CLASS.search(c) for c in control.classes):
             smells.append(Smell("zoom-oversized", route, f"zoom control {glyph!r} is larger than a compact icon"))
     return smells
 
@@ -167,7 +182,9 @@ def _choices(element: Element) -> list[Element] | None:
     return [e for e in walk(element) if e.role == item_role or (item_role == "radio" and e.attrs.get("type") == "radio")]
 
 
-def _online_smells(document: Element, route: str, markup: CanvasMarkup) -> list[Smell]:
+def _online_smells(
+    document: Element, route: str, markup: CanvasMarkup, policy: CanvasObservationPolicy
+) -> list[Smell]:
     smells = []
     canvas = _first(document, markup.root)
     if canvas is None:
@@ -177,8 +194,8 @@ def _online_smells(document: Element, route: str, markup: CanvasMarkup) -> list[
     indicator = [e for e in with_class(document, markup.connectivity) if drawn(e)]
     if indicator:
         smells.append(Smell("online-connection-noise", route, f"connected canvas shows {text_of(indicator[0]) or 'an indicator'}"))
-    noise = phrase_hits(copy_of(document, _chrome_skip(document, markup)), ONLINE_NOISE)
-    noise += [p for h in with_class(document, markup.header) for p in phrase_hits(copy_of(h), HEADER_NOISE)]
+    noise = phrase_hits(copy_of(document, _chrome_skip(document, markup)), policy.online_noise)
+    noise += [p for h in with_class(document, markup.header) for p in phrase_hits(copy_of(h), policy.header_noise)]
     for phrase in noise:
         smells.append(Smell("online-connection-noise", route, f"connected chrome says {phrase!r}"))
     return smells
@@ -246,43 +263,65 @@ def canvas_chrome_smells(
     online: str, offline: str, extensions: Sequence[Mapping], *,
     context: TenantContext | None = None, domain: str = "products", route: str | None = None,
     mounted: tuple[MountedDiscovery, MountedDiscovery] | None = None, product: str | None = None,
+    policy: CanvasObservationPolicy | None = None,
 ) -> tuple[Smell | Finding, ...]:
-    """Every chrome smell in a connected and an offline capture of the canvas.
-
-    `extensions` holds the registered `DomainCanvasExtension` documents; `domain` names the one
-    this gate requires. `context` is the tenant's discovered context; its canvas markup names the
-    classes read and, unless `route` is given, the route smells are reported under. Returns an
-    empty tuple when the canvas passes every check.
-    """
+    """Emit tenant-parameterized non-gating chrome observations for connected and offline captures."""
+    eff = policy or CanvasObservationPolicy()
     if mounted is not None:
         if route is None or product is None:
             raise ValueError("mounted canvas qualification needs its capture route and product ID")
         return (
-            *_mounted_canvas(online, route, mounted[0], product, disconnected=False),
-            *_mounted_canvas(offline, route, mounted[1], product, disconnected=True),
+            *_mounted_canvas(online, route, mounted[0], product, disconnected=False, policy=eff),
+            *_mounted_canvas(offline, route, mounted[1], product, disconnected=True, policy=eff),
             *ordered(extension_smells(extensions, domain, route)),
         )
     if context is None:
-        raise ValueError("canvas gate needs mounted capture readers or a legacy context")
+        raise ValueError("canvas observation needs mounted capture readers or a tenant context")
     markup = context.require_canvas()
     route = markup.route if route is None else route
     connected, disconnected = read_page(online), read_page(offline)
     smells = [
-        *_online_smells(connected, route, markup), *_offline_smells(disconnected, route, markup),
+        *_online_smells(connected, route, markup, eff), *_offline_smells(disconnected, route, markup),
         *extension_smells(extensions, domain, route, context),
     ]
     for document in (connected, disconnected):
-        smells += _intent_smells(document, route, markup)
-        smells += _guide_smells(document, route, markup)
-        smells += _zoom_smells(document, route, markup)
+        smells += _intent_smells(document, route, markup, eff)
+        smells += _guide_smells(document, route, markup, eff)
+        smells += _zoom_smells(document, route, markup, eff)
         smells += _chrome_label_smells(document, route, markup)
         for phrase in phrase_hits(copy_of(document), _retired_copy(context)):
             smells.append(Smell("retired-chrome-copy", route, f"the canvas says {phrase!r}"))
     return ordered(smells)
 
 
+def observe_canvas_chrome(
+    online: str, offline: str, extensions: Sequence[Mapping], *,
+    context: TenantContext | None = None, domain: str = "products", route: str | None = None,
+    mounted: tuple[MountedDiscovery, MountedDiscovery] | None = None, product: str | None = None,
+    policy: CanvasObservationPolicy | None = None,
+) -> dict[str, object]:
+    """Emit a typed non-gating observation envelope for canvas chrome."""
+    findings = canvas_chrome_smells(
+        online, offline, extensions,
+        context=context, domain=domain, route=route, mounted=mounted, product=product, policy=policy,
+    )
+    return {
+        "domain": domain,
+        "mode": "observation",
+        "observation_count": len(findings),
+        "observations": [
+            {"code": item.code, "route": item.route, "detail": item.detail}
+            if isinstance(item, Smell)
+            else {"kind": getattr(item, "kind", "finding"), "detail": str(item)}
+            for item in findings
+        ],
+        "schema": "products-canvas-chrome-observation/1",
+    }
+
+
 def _mounted_canvas(
     body: str, route: str, mounted: MountedDiscovery, product: str, *, disconnected: bool,
+    policy: CanvasObservationPolicy = CanvasObservationPolicy(),
 ) -> tuple[Finding, ...]:
     selected = mounted.component(body, route, product, "presents-canvas")
     if isinstance(selected, Finding):
@@ -295,10 +334,11 @@ def _mounted_canvas(
     except (AttributeError, KeyError, TypeError, ValueError):
         return (selected.finding("insufficient-evidence", "unresolved-canvas-markup", product),)
     document = read_page(body)
-    network_smells = _offline_smells if disconnected else _online_smells
     structural = ordered([
-        *network_smells(document, route, markup), *_intent_smells(document, route, markup),
-        *_guide_smells(document, route, markup), *_zoom_smells(document, route, markup),
+        *(_offline_smells(document, route, markup) if disconnected else _online_smells(document, route, markup, policy)),
+        *_intent_smells(document, route, markup, policy),
+        *_guide_smells(document, route, markup, policy),
+        *_zoom_smells(document, route, markup, policy),
         *_chrome_label_smells(document, route, markup),
     ])
     return (

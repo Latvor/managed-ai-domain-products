@@ -146,7 +146,6 @@ class ProductsUxSurfaceSensorsTests(unittest.TestCase):
                 "registry_format": "sensor-registry/1",
                 "operations": [
                     "plan-delta",
-                    "nyquist-gate",
                     "harvest-collisions",
                     "register-sensor",
                 ],
@@ -157,15 +156,14 @@ class ProductsUxSurfaceSensorsTests(unittest.TestCase):
                 "overlap_bytes": 1024,
             },
             "transducer_policy": {
-                "model_floor": "gpt-6.2-sol",
-                "mechanism": "A_direct_triad_with_repo_invariants",
-                "max_dimensions_per_prompt": 6,
+                "model_floor": "observer-a",
+                "mechanism": "direct",
                 "products_max_batch_size": 10,
                 "code_max_batch_size": 5,
                 "scout": {
-                    "scout_tier": "tier2_calibrated_scout",
-                    "model_id": "gpt-6.2-sol",
-                    "effort": "low",
+                    "scout_tier": "observer",
+                    "model_id": "observer-a",
+                    "effort": "standard",
                     "calibration_receipt_sha": "c" * 64,
                 },
             },
@@ -173,8 +171,7 @@ class ProductsUxSurfaceSensorsTests(unittest.TestCase):
                 *binding.BUILTIN_TIER0_UX_SURFACE_SENSORS,
                 {
                     "sensor_id": "c_fidelity_open_residual",
-                    "tier": "tier1_transducer",
-                    "q_levels": 4,
+                    "tier": "observational",
                     "open_residual": True,
                     "covered_surfaces": [],
                 },
@@ -182,7 +179,7 @@ class ProductsUxSurfaceSensorsTests(unittest.TestCase):
         }
         res = binding.validate_sensor_binding(doc)
         self.assertTrue(res["valid"])
-        self.assertEqual(res["tier0_count"], 2)
+        self.assertEqual(res["channel_tiers"]["deterministic"], 2)
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

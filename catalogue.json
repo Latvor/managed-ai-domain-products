@@ -93,8 +93,8 @@
       "kind": "workflow-records",
       "summary": "Typed workflow families, steps, roles, procedures and measurement dimensions. Progress and source-passage acceptance extend existing workflow families.",
       "exposure": "available",
-      "bytes": 28840,
-      "sha256": "d141466832b3827004272a8150a02e23311110c5af2c5cee6346b48875f844b8"
+      "bytes": 28182,
+      "sha256": "7c807a1de1d70d0f33951f52dd12c928b5e2d263ea62e0dc0aa3bfe3bbc753d3"
     },
     {
       "id": "products/schemas/capability-release-unit.json",
@@ -133,8 +133,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-sensor-binding/1.",
       "exposure": "available",
-      "bytes": 4719,
-      "sha256": "a45858b32ff5e9f64a893c60f0474fddd2291a5871eb91d67ae6c76caaad2528"
+      "bytes": 3776,
+      "sha256": "1abd7932ff901e9ac30391df7722cdd9874be052db8d31bc457a50e95a8cd0ab"
     },
     {
       "id": "products/practices/continuous-journey-probing-and-cost-profiling.md",

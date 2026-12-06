@@ -1,21 +1,14 @@
-"""Big-picture scale gate for a tenant's workshop canvas and the pages that present it.
+"""Tenant-parameterized big-picture scale observations for a tenant's workshop canvas.
 
-Reads captures in the tenant's canvas markup, whose classes (canvas root, stage, map layer,
-island, intent float, header) its `products-canvas-markup` record names
-(`products_tenant_context`), with the attributes this gate defines: the canvas root's `data-zoom` names the semantic zoom level it draws (`L0` multi-workspace islands,
-`L1` domain capabilities, `L2` and `L3` detail); each island carries `data-island` (its key) and
-`data-workspace`; an island the intent bar points at carries `data-guided="true"`; the intent
-field names the stage it guides with `aria-controls`, and the stage may list the guided island
-keys in `data-guides`.
-
-The overview at rest is the big picture: a canvas at L0 or L1 with islands from more than one
-workspace, never one task graph. A question asked in the intent bar keeps that level, lights a
-strict subset of islands, each of which drills down in one step, and answers by showing rather
-than by adding a wall of words. Pages that present the workshop show at least as much as they tell.
+Reads captures in the tenant's canvas markup (`products-canvas-markup` in `products_tenant_context`).
+Zoom level defaults and show-versus-tell word budgets are tenant-parameterized via
+`WorkshopObservationPolicy` rather than frozen as single-tenant hard gates, and
+`observe_workshop_scale` emits a typed non-gating observation.
 """
 
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from products_page_reading import (
     Element,
@@ -32,7 +25,13 @@ from products_page_reading import (
 )
 from products_tenant_context import CanvasMarkup, TenantContext
 
-__all__ = ("BIG_PICTURE_LEVELS", "show_tell_smells", "workshop_scale_smells")
+__all__ = (
+    "BIG_PICTURE_LEVELS",
+    "WorkshopObservationPolicy",
+    "observe_workshop_scale",
+    "show_tell_smells",
+    "workshop_scale_smells",
+)
 BIG_PICTURE_LEVELS = frozenset({"L0", "L1"})
 ZOOM_LEVELS = frozenset({"L0", "L1", "L2", "L3"})
 # Task-level marks: a canvas drawing these at rest has regressed to one task graph.
@@ -46,6 +45,17 @@ WORD = re.compile(r"[^\W\d_][\w'’-]*")
 MAX_GUIDE_WORDS = 24
 MAX_SECTION_TELL = 80
 MAX_TELL_PER_SHOW = 150
+
+
+@dataclass(frozen=True)
+class WorkshopObservationPolicy:
+    """Tenant-parameterized scale and show-versus-tell thresholds."""
+
+    big_picture_levels: frozenset[str] = BIG_PICTURE_LEVELS
+    zoom_levels: frozenset[str] = ZOOM_LEVELS
+    max_guide_words: int = MAX_GUIDE_WORDS
+    max_section_tell: int = MAX_SECTION_TELL
+    max_tell_per_show: int = MAX_TELL_PER_SHOW
 
 
 def _words(text: str) -> int:
@@ -65,12 +75,14 @@ def _islands(document: Element, markup: CanvasMarkup) -> list[Element]:
     ]
 
 
-def _level_smells(canvas: Element, route: str, moment: str) -> list[Smell]:
+def _level_smells(
+    canvas: Element, route: str, moment: str, policy: WorkshopObservationPolicy
+) -> list[Smell]:
     level = canvas.attrs.get("data-zoom", "").upper()
-    if level not in ZOOM_LEVELS:
+    if level not in policy.zoom_levels:
         return [Smell("zoom-level-unmarked", route, f"the {moment} canvas names no zoom level")]
-    if level not in BIG_PICTURE_LEVELS:
-        return [Smell("big-picture-lost", route, f"the {moment} canvas is at {level}, not L0 or L1")]
+    if level not in policy.big_picture_levels:
+        return [Smell("big-picture-lost", route, f"the {moment} canvas is at {level}, not {sorted(policy.big_picture_levels)}")]
     return []
 
 
@@ -81,11 +93,13 @@ def _task_marks(document: Element, markup: CanvasMarkup) -> list[Element]:
     ]
 
 
-def _overview_smells(document: Element, route: str, min_workspaces: int, markup: CanvasMarkup) -> list[Smell]:
+def _overview_smells(
+    document: Element, route: str, min_workspaces: int, markup: CanvasMarkup, policy: WorkshopObservationPolicy
+) -> list[Smell]:
     canvas = _canvas(document, markup)
     if canvas is None:
         return [Smell("canvas-root-missing", route, f"the overview capture has no .{markup.root} canvas")]
-    smells = _level_smells(canvas, route, "overview")
+    smells = _level_smells(canvas, route, "overview", policy)
     if canvas.attrs.get("data-view", "canvas") != "canvas":
         smells.append(Smell("overview-not-canvas", route, f"the overview opens as a {canvas.attrs['data-view']}"))
     islands = _islands(document, markup)
@@ -122,11 +136,13 @@ def _binding_smells(document: Element, route: str, markup: CanvasMarkup) -> list
     return []
 
 
-def _guide_smells(document: Element, route: str, overview_words: int, markup: CanvasMarkup) -> list[Smell]:
+def _guide_smells(
+    document: Element, route: str, overview_words: int, markup: CanvasMarkup, policy: WorkshopObservationPolicy
+) -> list[Smell]:
     canvas = _canvas(document, markup)
     if canvas is None:
         return [Smell("canvas-root-missing", route, f"the guided capture has no .{markup.root} canvas")]
-    smells = _level_smells(canvas, route, "guided")
+    smells = _level_smells(canvas, route, "guided", policy)
     islands = _islands(document, markup)
     guided = [i for i in islands if i.attrs.get("data-guided") == "true"]
     if not guided:
@@ -141,32 +157,44 @@ def _guide_smells(document: Element, route: str, overview_words: int, markup: Ca
     if listed and listed != lit:
         smells.append(Smell("guide-binding-mismatch", route, f"the stage guides {sorted(listed)}, the canvas lights {sorted(lit)}"))
     added = _chrome_words(document, markup) - overview_words
-    if added > MAX_GUIDE_WORDS:
+    if added > policy.max_guide_words:
         smells.append(Smell("guide-told-not-shown", route, f"the answer adds {added} words of chrome instead of showing"))
     return smells
 
 
 def workshop_scale_smells(
     overview: str, guided: str | None = None, *, context: TenantContext, route: str | None = None,
-    min_workspaces: int = 2,
+    min_workspaces: int = 2, policy: WorkshopObservationPolicy | None = None,
 ) -> tuple[Smell, ...]:
-    """Every big-picture smell in a capture of the canvas at rest and one after an intent question.
-
-    `overview` is the canvas as it first opens; `guided` is the same canvas after a question such
-    as "why is it held up?" was sent from the intent bar. `context` is the tenant's discovered
-    context; its canvas markup names the classes read and, unless `route` is given, the route
-    smells are reported under. `min_workspaces` is how many workspaces the overview's islands must
-    come from. Returns an empty tuple when both captures pass.
-    """
+    """Emit tenant-parameterized non-gating big-picture observations for canvas captures."""
+    eff = policy or WorkshopObservationPolicy()
     markup = context.require_canvas()
     route = markup.route if route is None else route
     at_rest = read_page(overview)
-    smells = _overview_smells(at_rest, route, min_workspaces, markup) + _binding_smells(at_rest, route, markup)
+    smells = _overview_smells(at_rest, route, min_workspaces, markup, eff) + _binding_smells(at_rest, route, markup)
     if guided is not None:
         asked = read_page(guided)
         smells += _binding_smells(asked, route, markup)
-        smells += _guide_smells(asked, route, _chrome_words(at_rest, markup), markup)
+        smells += _guide_smells(asked, route, _chrome_words(at_rest, markup), markup, eff)
     return ordered(smells)
+
+
+def observe_workshop_scale(
+    overview: str, guided: str | None = None, *, context: TenantContext, route: str | None = None,
+    min_workspaces: int = 2, policy: WorkshopObservationPolicy | None = None,
+) -> dict[str, object]:
+    """Emit a typed non-gating observation envelope for workshop canvas scale."""
+    findings = workshop_scale_smells(
+        overview, guided, context=context, route=route, min_workspaces=min_workspaces, policy=policy
+    )
+    return {
+        "mode": "observation",
+        "observation_count": len(findings),
+        "observations": [
+            {"code": item.code, "route": item.route, "detail": item.detail} for item in findings
+        ],
+        "schema": "products-workshop-scale-observation/1",
+    }
 
 
 def _shows(node: Element, show_classes: frozenset[str]) -> list[Element]:
@@ -179,7 +207,9 @@ def _shows(node: Element, show_classes: frozenset[str]) -> list[Element]:
     return [e for e in found if not any(within(e, other) for other in found if other is not e)]
 
 
-def _section_smells(main: Element, route: str, show_classes: frozenset[str]) -> list[Smell]:
+def _section_smells(
+    main: Element, route: str, show_classes: frozenset[str], policy: WorkshopObservationPolicy
+) -> list[Smell]:
     smells = []
     sections = [e for e in walk(main) if e.tag in {"section", "article"}]
     for section in sections:
@@ -187,20 +217,18 @@ def _section_smells(main: Element, route: str, show_classes: frozenset[str]) -> 
             continue
         shown = _shows(section, show_classes)
         told = _words(text_of(section, skip=shown))
-        if told > MAX_SECTION_TELL and not shown:
+        if told > policy.max_section_tell and not shown:
             heading = next((text_of(h) for h in walk(section) if h.tag in {"h1", "h2", "h3"}), "a section")
             smells.append(Smell("tell-without-show", route, f"{heading[:60]!r} tells {told} words and shows nothing"))
     return smells
 
 
-def show_tell_smells(pages: Mapping[str, str], *, context: TenantContext | None = None) -> tuple[Smell, ...]:
-    """Show-versus-tell balance on each captured page that presents the workshop.
-
-    Every page shows the work at least once, no innermost section tells more than
-    `MAX_SECTION_TELL` words without showing anything, and the page tells no more than
-    `MAX_TELL_PER_SHOW` words for each thing it shows. With a `context` that names canvas markup,
-    an embedded live canvas counts as shown. Returns an empty tuple when every page passes.
-    """
+def show_tell_smells(
+    pages: Mapping[str, str], *, context: TenantContext | None = None,
+    policy: WorkshopObservationPolicy | None = None,
+) -> tuple[Smell, ...]:
+    """Emit tenant-parameterized show-versus-tell balance observations for workshop pages."""
+    eff = policy or WorkshopObservationPolicy()
     show_classes = SHOW_CLASSES
     if context is not None and context.canvas is not None:
         show_classes = show_classes | {context.canvas.root}
@@ -212,7 +240,7 @@ def show_tell_smells(pages: Mapping[str, str], *, context: TenantContext | None 
         told = _words(text_of(main, skip=shows))
         if not shows:
             smells.append(Smell("show-missing", route, f"tells {told} words and shows nothing"))
-        elif told > MAX_TELL_PER_SHOW * len(shows):
+        elif told > eff.max_tell_per_show * len(shows):
             smells.append(Smell("tell-heavy-page", route, f"tells {told} words for {len(shows)} things shown"))
-        smells += _section_smells(main, route, show_classes)
+        smells += _section_smells(main, route, show_classes, eff)
     return ordered(smells)

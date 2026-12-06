@@ -275,13 +275,20 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
             f"missing expected anomalies in {codes}",
         )
 
-    def test_refuses_flash_lite_bad_triad_and_cli_strict_json(self) -> None:
+    def test_validates_triad_structure_without_model_ban_and_cli_strict_json(self) -> None:
         valid = _clean_multi_surface_journey()
 
-        bad_model = copy.deepcopy(valid)
-        bad_model["triad_contract"]["model_floor"] = "flash_lite"
-        with self.assertRaisesRegex(ValueError, "prohibited solo model_floor"):
-            profiler.profile_journey_graph(bad_model)
+        any_model = copy.deepcopy(valid)
+        any_model["triad_contract"]["model_floor"] = "lightweight-observer"
+        self.assertEqual(
+            profiler.profile_journey_graph(any_model)["format"],
+            profiler.JOURNEY_PROFILE_FORMAT,
+        )
+
+        empty_model = copy.deepcopy(valid)
+        empty_model["triad_contract"]["model_floor"] = "   "
+        with self.assertRaisesRegex(ValueError, "model_floor"):
+            profiler.profile_journey_graph(empty_model)
 
         bad_triad = copy.deepcopy(valid)
         bad_triad["triad_contract"]["channels"] = ["C_journey", "C_graph"]

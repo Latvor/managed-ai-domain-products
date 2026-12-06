@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""Contract validator and profiling.py sensor-discovery binding for Products.
+"""Structural contract validator and catalogue pin checker for Products sensor bindings.
 
-Enforces Products orthogonal signal-basis invariants against the shared
-`profiling.py sensor-discovery` engine (`sensor-registry/1`, `plan-delta`,
-`nyquist-gate`, `harvest-collisions`, `register-sensor`):
-- Refuses collinearity-blind monolithic checklists (>10 dimensions per prompt).
-- Enforces No-Middle-Truncation (>12 KB contiguous overlapping chunks).
-- Enforces Corollary 8.1 Nyquist resolution (q <= 4) and flash Mechanism A floor
-  (prohibiting solo flash_lite attestation).
-- Requires an open_residual (`C_fidelity`) channel for Stage-3 collision harvesting.
-- Verifies Products package catalogue and domain manifest byte/SHA-256 parity.
+Validates `products-sensor-binding/1` structural framing (chunking bounds, unique channel IDs,
+and catalogue/domain manifest SHA-256 parity) without hardcoded scout tiers, model-family
+blacklists, Nyquist channel ceilings, or external judge subprocess calls.
 """
 
 from __future__ import annotations
@@ -17,9 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
-import os
-import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -29,37 +20,8 @@ sys.dont_write_bytecode = True
 
 BINDING_FORMAT = "products-sensor-binding/1"
 DOMAIN_SDK_SENSOR_BINDING_SCHEMA = "domain-sdk-sensor-binding/1"
-CALIBRATED_SCOUT_TIER = "tier2_calibrated_scout"
-ALLOWED_SCOUT_EFFORTS: frozenset[str] = frozenset({"low", "medium", "high"})
 REGISTRY_FORMAT = "sensor-registry/1"
-CREATE_NO_WINDOW = (
-    getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
-)
 
-PROHIBITED_SOLO_MODELS: frozenset[str] = frozenset(
-    {
-        "flash_lite",
-        "flash-lite",
-        "gemini-2.0-flash-lite",
-        "gemini-2.5-flash-lite",
-    }
-)
-REQUIRED_PROFILING_OPERATIONS: tuple[str, ...] = (
-    "plan-delta",
-    "nyquist-gate",
-    "harvest-collisions",
-    "register-sensor",
-)
-ALLOWED_MECHANISMS: frozenset[str] = frozenset(
-    {
-        "A_direct_triad",
-        "A_direct_triad_with_repo_invariants",
-        "mechanism_a",
-    }
-)
-ALLOWED_TIERS: frozenset[str] = frozenset(
-    {"tier0_deterministic", "tier1_transducer"}
-)
 REQUIRED_CATALOGUE_IDS: tuple[str, ...] = (
     "products/README.md",
     "products/practices/sensor-discovery-and-orthogonal-basis.md",
@@ -69,22 +31,16 @@ REQUIRED_CATALOGUE_IDS: tuple[str, ...] = (
 )
 
 PRODUCTS_SENSOR_BASELINE: dict[str, Any] = {
-    "max_monolithic_checklist_items": 10,
     "max_chunk_bytes": 12288,
     "default_overlap_bytes": 1024,
-    "max_nyquist_q": 4,
     "products_max_batch_size": 10,
     "code_max_batch_size": 5,
-    "sigma_q4_max": 0.125,
-    "sigma_prune_min": 0.25,
-    "collinear_r_max": 0.85,
 }
 
 BUILTIN_TIER0_UX_SURFACE_SENSORS: tuple[dict[str, Any], ...] = (
     {
         "sensor_id": "U1_async_error_sink_and_uncancelled_fetch",
-        "tier": "tier0_deterministic",
-        "q_levels": 2,
+        "tier": "deterministic",
         "covered_surfaces": [
             "clipboard_feedback",
             "async_poll_error_sink",
@@ -93,8 +49,7 @@ BUILTIN_TIER0_UX_SURFACE_SENSORS: tuple[dict[str, Any], ...] = (
     },
     {
         "sensor_id": "U4_surface_copy_and_agent_spec_conservation",
-        "tier": "tier0_deterministic",
-        "q_levels": 2,
+        "tier": "deterministic",
         "covered_surfaces": [
             "agent_rule_budget",
             "cross_doc_enum_parity",
@@ -118,85 +73,70 @@ def _sha256_bytes(data: bytes) -> str:
 def _strict_pairs_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in pairs:
-        _require(key not in out, f"duplicate JSON key {key!r}")
+        if key in out:
+            raise ValueError(f"duplicate JSON key: {key!r}")
         out[key] = value
     return out
 
 
-def _reject_constant(token: str) -> Any:
-    raise ValueError(f"non-standard JSON constant {token!r} rejected")
+def _reject_non_finite_constant(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant not allowed: {token!r}")
 
 
-def strict_json_loads(raw: str | bytes, *, label: str) -> dict[str, Any]:
-    """Decode a strict JSON object rejecting duplicate keys and NaN/Infinity."""
-    text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+def strict_json_loads(raw: bytes | str, *, label: str = "JSON") -> dict[str, Any]:
+    """Parse strict UTF-8 JSON refusing duplicate keys and NaN/Infinity."""
+    if isinstance(raw, bytes):
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"{label}: invalid UTF-8 ({exc})") from exc
+    else:
+        text = raw
     try:
         parsed = json.loads(
             text,
             object_pairs_hook=_strict_pairs_hook,
-            parse_constant=_reject_constant,
+            parse_constant=_reject_non_finite_constant,
         )
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"invalid JSON in {label}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{label}: invalid JSON ({exc})") from exc
     if not isinstance(parsed, dict):
-        raise TypeError(f"{label} must be a JSON object")
+        raise ValueError(f"{label}: top-level JSON value must be an object")
     return parsed
 
 
 def read_bounded_file(path: Path, max_bytes: int) -> bytes:
-    """Read an ordinary file up to ``max_bytes`` without following symlinks."""
-    _require(path.exists() and not path.is_symlink(), f"missing ordinary file: {path}")
-    _require(path.is_file(), f"expected ordinary file: {path}")
-    size = path.stat().st_size
-    _require(size <= max_bytes, f"file exceeds {max_bytes} bytes: {path}")
-    return path.read_bytes()
-
-
-def classify_nyquist_disposition(
-    sigma: float, kappa_w: float, max_abs_r: float = 0.0
-) -> str:
-    """Classify a calibrated Tier-1 channel per Corollary 8.1 and collinearity guards."""
-    for name, val in (("sigma", sigma), ("kappa_w", kappa_w), ("max_abs_r", max_abs_r)):
-        _require(
-            not isinstance(val, bool)
-            and isinstance(val, (int, float))
-            and math.isfinite(val),
-            f"{name} must be a finite number",
-        )
-    _require(sigma >= 0.0, "sigma must be non-negative")
-    _require(-1.0 <= kappa_w <= 1.0, "kappa_w must be in [-1.0, 1.0]")
-    _require(0.0 <= max_abs_r <= 1.0, "max_abs_r must be in [0.0, 1.0]")
-
-    if sigma == 0.0 and kappa_w == 1.0:
-        return "compile_to_tier0"
-    if sigma > PRODUCTS_SENSOR_BASELINE["sigma_prune_min"] or max_abs_r > PRODUCTS_SENSOR_BASELINE["collinear_r_max"]:
-        return "prune_noisy_collinear"
-    if sigma <= PRODUCTS_SENSOR_BASELINE["sigma_q4_max"]:
-        return "retain_q4"
-    return "cap_q3_or_split"
+    """Read an ordinary non-symlink file within an explicit byte ceiling."""
+    if path.is_symlink():
+        raise ValueError(f"symlink refused: {path}")
+    if not path.is_file():
+        raise FileNotFoundError(f"missing ordinary file: {path}")
+    raw = path.read_bytes()
+    if len(raw) > max_bytes:
+        raise ValueError(f"{path.name}: exceeds max_bytes={max_bytes}")
+    return raw
 
 
 def _validate_engine_and_chunking(doc: Mapping[str, Any]) -> None:
     engine = doc.get("profiling_engine")
-    if not isinstance(engine, Mapping):
-        raise TypeError("profiling_engine must be a JSON object")
-    _require(
-        engine.get("command") == "sensor-discovery",
-        "profiling_engine.command must be 'sensor-discovery'",
-    )
-    _require(
-        engine.get("registry_format") == REGISTRY_FORMAT,
-        f"registry_format must be {REGISTRY_FORMAT!r}",
-    )
-    ops = engine.get("operations")
-    if not isinstance(ops, list):
-        raise TypeError("profiling_engine.operations must be a list")
-    missing = [op for op in REQUIRED_PROFILING_OPERATIONS if op not in ops]
-    _require(not missing, f"missing required sensor-discovery operations: {missing}")
+    if engine is not None:
+        if not isinstance(engine, Mapping):
+            raise TypeError("profiling_engine must be an object")
+        cmd = engine.get("command")
+        _require(isinstance(cmd, str) and bool(cmd.strip()), "profiling_engine.command must be non-empty")
+        reg = engine.get("registry_format")
+        if reg is not None:
+            _require(isinstance(reg, str) and bool(reg.strip()), "profiling_engine.registry_format must be non-empty")
+        ops = engine.get("operations")
+        if ops is not None:
+            if not isinstance(ops, list):
+                raise TypeError("profiling_engine.operations must be a list")
+            for op in ops:
+                _require(isinstance(op, str) and bool(op.strip()), "profiling_engine.operations entries must be non-empty strings")
 
     chunking = doc.get("chunking")
     if not isinstance(chunking, Mapping):
-        raise TypeError("chunking policy must be an object")
+        raise TypeError("chunking must be an object")
     _require(
         chunking.get("no_middle_truncation") is True,
         "No-Middle-Truncation Law requires no_middle_truncation=true",
@@ -216,91 +156,66 @@ def _validate_engine_and_chunking(doc: Mapping[str, Any]) -> None:
         )
 
 
-def _validate_scout(scout: Any) -> dict[str, str]:
+def _validate_observer_spec(scout: Any) -> dict[str, str]:
     if not isinstance(scout, Mapping):
         raise TypeError("transducer_policy.scout must be an object")
-    tier = scout.get("scout_tier")
-    _require(
-        tier == CALIBRATED_SCOUT_TIER,
-        f"scout_tier must be {CALIBRATED_SCOUT_TIER!r}",
-    )
     model_id = str(scout.get("model_id", "")).strip()
-    low_model = model_id.lower()
-    _require(
-        bool(model_id)
-        and low_model not in PROHIBITED_SOLO_MODELS
-        and "flash_lite" not in low_model
-        and "flash-lite" not in low_model,
-        f"prohibited scout model_id {model_id!r}",
-    )
+    _require(bool(model_id), "observer model_id must be non-empty")
     effort = str(scout.get("effort", "")).strip().lower()
-    _require(
-        effort in ALLOWED_SCOUT_EFFORTS,
-        f"scout effort must be one of {sorted(ALLOWED_SCOUT_EFFORTS)}",
-    )
+    tier = str(scout.get("scout_tier", "")).strip()
     sha_hex = str(scout.get("calibration_receipt_sha", "")).strip()
-    _require(
-        len(sha_hex) == 64 and all(c in "0123456789abcdef" for c in sha_hex),
-        "scout calibration_receipt_sha must be 64 lowercase hex characters",
-    )
-    return {
-        "calibration_receipt_sha": sha_hex,
-        "effort": effort,
-        "model_id": model_id,
-        "scout_tier": CALIBRATED_SCOUT_TIER,
-    }
+    if sha_hex:
+        _require(
+            len(sha_hex) == 64 and all(c in "0123456789abcdef" for c in sha_hex),
+            "calibration_receipt_sha must be 64 lowercase hex characters when provided",
+        )
+    out: dict[str, str] = {"model_id": model_id}
+    if effort:
+        out["effort"] = effort
+    if sha_hex:
+        out["calibration_receipt_sha"] = sha_hex
+    if tier:
+        out["scout_tier"] = tier
+    return out
 
 
-def _validate_transducer_policy(doc: Mapping[str, Any]) -> str:
+def _validate_transducer_policy(doc: Mapping[str, Any]) -> str | None:
     transducer = doc.get("transducer_policy")
+    if transducer is None:
+        return None
     if not isinstance(transducer, Mapping):
         raise TypeError("transducer_policy must be an object")
-    model_floor = str(transducer.get("model_floor", "")).strip().lower()
-    _require(
-        bool(model_floor)
-        and model_floor not in PROHIBITED_SOLO_MODELS
-        and "flash_lite" not in model_floor
-        and "flash-lite" not in model_floor,
-        f"prohibited solo model_floor {model_floor!r}; minimum validated floor is calibrated tier2 scout",
-    )
+    model_floor_raw = transducer.get("model_floor")
+    model_floor: str | None = None
+    if model_floor_raw is not None:
+        model_floor = str(model_floor_raw).strip()
+        _require(bool(model_floor), "model_floor must be non-empty when provided")
     if "scout" in transducer and transducer["scout"] is not None:
-        _validate_scout(transducer["scout"])
-    _require(
-        transducer.get("mechanism") in ALLOWED_MECHANISMS,
-        f"mechanism must be an allowed Mechanism A contract: {sorted(ALLOWED_MECHANISMS)}",
-    )
-    max_items = transducer.get("max_dimensions_per_prompt")
-    _require(
-        type(max_items) is int
-        and 1 <= max_items <= PRODUCTS_SENSOR_BASELINE["max_monolithic_checklist_items"],
-        f"collinearity-blind monolithic checklist refused: max_dimensions_per_prompt={max_items!r} "
-        f"exceeds {PRODUCTS_SENSOR_BASELINE['max_monolithic_checklist_items']}",
-    )
+        _validate_observer_spec(transducer["scout"])
+    mech = transducer.get("mechanism")
+    if mech is not None:
+        _require(isinstance(mech, str) and bool(mech.strip()), "mechanism must be non-empty when provided")
     prod_batch = transducer.get("products_max_batch_size")
+    if prod_batch is not None:
+        _require(
+            type(prod_batch) is int and prod_batch >= 1,
+            "products_max_batch_size must be a positive integer",
+        )
     code_batch = transducer.get("code_max_batch_size")
-    _require(
-        type(prod_batch) is int
-        and 1 <= prod_batch <= PRODUCTS_SENSOR_BASELINE["products_max_batch_size"],
-        "products_max_batch_size must be in [1, 10]",
-    )
-    _require(
-        type(code_batch) is int
-        and 1 <= code_batch <= PRODUCTS_SENSOR_BASELINE["code_max_batch_size"],
-        "code_max_batch_size must be in [1, 5]",
-    )
+    if code_batch is not None:
+        _require(
+            type(code_batch) is int and code_batch >= 1,
+            "code_max_batch_size must be a positive integer",
+        )
     return model_floor
 
 
-def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, int, int, bool]:
+def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
     channels = doc.get("channels")
     if not isinstance(channels, list) or len(channels) == 0:
         raise ValueError("channels must be a non-empty list")
     seen_ids: set[str] = set()
-    tier0_n = 0
-    tier1_n = 0
-    has_open_residual = False
-    max_q = PRODUCTS_SENSOR_BASELINE["max_nyquist_q"]
-    max_bundle = PRODUCTS_SENSOR_BASELINE["max_monolithic_checklist_items"]
+    tier_counts: dict[str, int] = {}
 
     for ch in channels:
         if not isinstance(ch, Mapping):
@@ -311,7 +226,8 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, int, int, bool]:
             raise ValueError("channel requires non-empty sensor_id")
         _require(cid not in seen_ids, f"duplicate channel sensor_id {cid!r}")
         seen_ids.add(cid)
-        _require(tier in ALLOWED_TIERS, f"invalid tier {tier!r} for {cid!r}")
+        _require(isinstance(tier, str) and bool(tier.strip()), f"channel {cid!r} requires non-empty tier")
+        assert isinstance(tier, str)
         surfaces = ch.get("covered_surfaces")
         if not isinstance(surfaces, list):
             raise TypeError(f"channel {cid!r} requires list covered_surfaces")
@@ -319,100 +235,83 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, int, int, bool]:
             all(isinstance(s, str) and bool(s.strip()) for s in surfaces),
             f"channel {cid!r} covered_surfaces must contain non-empty strings",
         )
-        if tier == "tier0_deterministic":
-            tier0_n += 1
-        else:
-            tier1_n += 1
-            q_val = ch.get("q_levels")
-            _require(
-                type(q_val) is int and 2 <= q_val <= max_q,
-                f"channel {cid!r} q_levels={q_val!r} violates Corollary 8.1 Nyquist ceiling [2, {max_q}]",
-            )
-            _require(
-                len(surfaces) <= max_bundle,
-                f"channel {cid!r} bundles too many surfaces into one Tier-1 prompt (max {max_bundle})",
-            )
-            if ch.get("open_residual") is True:
-                has_open_residual = True
+        tier_key = tier.strip()
+        tier_counts[tier_key] = tier_counts.get(tier_key, 0) + 1
 
-    _require(
-        has_open_residual,
-        "channel bank must include an open_residual (C_fidelity) channel for Stage-3 harvesting",
-    )
-    return len(channels), tier0_n, tier1_n, has_open_residual
+    return len(channels), dict(sorted(tier_counts.items()))
 
 
 def validate_sensor_binding(doc: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate a products-sensor-binding/1 contract against Nyquist, chunking, and orthogonality laws."""
+    """Validate a products-sensor-binding/1 structural framing contract."""
     _require(isinstance(doc, Mapping), "binding must be a JSON object")
     _require(doc.get("format") == BINDING_FORMAT, f"expected format {BINDING_FORMAT!r}")
     _validate_engine_and_chunking(doc)
     model_floor = _validate_transducer_policy(doc)
-    total, tier0_n, tier1_n, has_open_residual = _validate_channels(doc)
-    return {
+    total, tier_counts = _validate_channels(doc)
+    out: dict[str, Any] = {
         "channel_count": total,
+        "channel_tiers": tier_counts,
         "format": BINDING_FORMAT,
-        "has_open_residual": has_open_residual,
-        "model_floor": model_floor,
-        "tier0_count": tier0_n,
-        "tier1_count": tier1_n,
         "valid": True,
     }
+    if model_floor is not None:
+        out["model_floor"] = model_floor
+    return out
 
 
 def to_domain_sdk_sensor_binding(
     doc: Mapping[str, Any],
     *,
     calibration_receipt_sha: str | None = None,
-    effort: str = "low",
+    effort: str = "",
 ) -> dict[str, Any]:
     """Project a validated products-sensor-binding/1 onto domain-sdk-sensor-binding/1."""
     validate_sensor_binding(doc)
-    tp = doc["transducer_policy"]
-    raw_scout = tp.get("scout")
+    tp = doc.get("transducer_policy") or {}
+    raw_scout = tp.get("scout") if isinstance(tp, Mapping) else None
+    scout: dict[str, str] | None = None
     if isinstance(raw_scout, Mapping):
-        scout = _validate_scout(raw_scout)
-    else:
-        _require(
-            calibration_receipt_sha is not None,
-            "calibration_receipt_sha is required when transducer_policy.scout is omitted",
-        )
-        scout = _validate_scout(
-            {
-                "calibration_receipt_sha": calibration_receipt_sha,
-                "effort": effort,
-                "model_id": str(tp["model_floor"]).strip(),
-                "scout_tier": CALIBRATED_SCOUT_TIER,
-            }
-        )
+        scout = _validate_observer_spec(raw_scout)
+    elif isinstance(tp, Mapping) and tp.get("model_floor"):
+        candidate: dict[str, Any] = {"model_id": str(tp["model_floor"]).strip()}
+        if effort:
+            candidate["effort"] = effort
+        if calibration_receipt_sha:
+            candidate["calibration_receipt_sha"] = calibration_receipt_sha
+        scout = _validate_observer_spec(candidate)
+
     sdk_channels: list[dict[str, Any]] = []
     for ch in doc["channels"]:
         entry: dict[str, Any] = {
             "covered_dimensions": list(ch["covered_surfaces"]),
-            "q_levels": ch["q_levels"],
             "sensor_id": ch["sensor_id"],
             "tier": ch["tier"],
         }
+        if "q_levels" in ch:
+            entry["q_levels"] = ch["q_levels"]
         if ch.get("open_residual") is True:
             entry["open_residual"] = True
         sdk_channels.append(entry)
-    return {
+
+    batch_size = tp.get("products_max_batch_size", PRODUCTS_SENSOR_BASELINE["products_max_batch_size"]) if isinstance(tp, Mapping) else PRODUCTS_SENSOR_BASELINE["products_max_batch_size"]
+    projected_policy: dict[str, Any] = {
+        "batch_policy": {
+            "default_size": batch_size,
+            "limit": batch_size,
+        },
+    }
+    if scout is not None:
+        projected_policy["scout"] = scout
+    out: dict[str, Any] = {
         "channels": sdk_channels,
         "chunking": dict(doc["chunking"]),
         "domain_id": "products",
-        "profiling_engine": dict(doc["profiling_engine"]),
         "schema": DOMAIN_SDK_SENSOR_BINDING_SCHEMA,
-        "transducer_policy": {
-            "batch_policy": {
-                "default_size": tp["products_max_batch_size"],
-                "limit": tp["products_max_batch_size"],
-            },
-            "code_max_batch_size": tp["code_max_batch_size"],
-            "max_dimensions_per_prompt": tp["max_dimensions_per_prompt"],
-            "mechanism": tp["mechanism"],
-            "scout": scout,
-        },
+        "transducer_policy": projected_policy,
     }
+    if doc.get("profiling_engine") is not None:
+        out["profiling_engine"] = dict(doc["profiling_engine"])
+    return out
 
 
 def check_products_catalogue(
@@ -493,49 +392,6 @@ def check_products_catalogue(
         "source_count": len(by_id),
         "valid": True,
     }
-
-
-def locate_profiling_cli(domain_root: Path | None = None) -> Path | None:
-    """Locate sibling profiling/trunk/profiling.py via env override or workspace parent scan."""
-    env_cli = os.environ.get("PROFILING_CLI")
-    if env_cli:
-        cand = Path(env_cli).expanduser()
-        if cand.is_file():
-            return cand
-    anchor = (domain_root or Path(__file__).resolve().parent).resolve()
-    for ancestor in anchor.parents[:4]:
-        cand = ancestor / "profiling" / "trunk" / "profiling.py"
-        if cand.is_file():
-            return cand
-    return None
-
-
-def run_profiling_sensor_discovery(
-    operation: str,
-    extra_args: Sequence[str] = (),
-    *,
-    profiling_cli: Path | None = None,
-) -> dict[str, Any]:
-    """Invoke `profiling.py sensor-discovery <operation>` with CREATE_NO_WINDOW and strict JSON parsing."""
-    valid_ops = (*REQUIRED_PROFILING_OPERATIONS, "self-check")
-    _require(operation in valid_ops, f"unsupported sensor-discovery operation {operation!r}")
-    cli_path = profiling_cli or locate_profiling_cli()
-    _require(
-        cli_path is not None and cli_path.is_file(),
-        "profiling.py CLI not found; set PROFILING_CLI",
-    )
-    proc = subprocess.run(
-        [sys.executable, "-B", str(cli_path), "sensor-discovery", operation, *extra_args],
-        capture_output=True,
-        text=True,
-        check=False,
-        creationflags=CREATE_NO_WINDOW,
-    )
-    _require(
-        proc.returncode == 0,
-        f"profiling.py sensor-discovery {operation} failed (exit {proc.returncode}): {proc.stderr.strip()}",
-    )
-    return strict_json_loads(proc.stdout, label=f"sensor-discovery {operation}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

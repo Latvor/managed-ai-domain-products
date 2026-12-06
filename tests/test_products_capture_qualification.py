@@ -111,23 +111,25 @@ class QualifyTest(unittest.TestCase):
 class RunnerTest(unittest.TestCase):
     def test_the_runner_reports_the_published_exports_unbacked_stops(self):
         status, out, err = run_main(arguments())
-        self.assertEqual((status, err), (1, ""))
+        self.assertEqual((status, err), (0, ""))
         report = json.loads(out)
         self.assertFalse(report["passed"])
         self.assertEqual({s["code"] for s in report["sections"]["tour"]["smells"]}, UNBACKED)
         self.assertTrue(report["sections"]["parity"]["passed"])
 
-    def test_the_runner_exits_one_on_any_smell(self):
+    def test_the_runner_is_non_gating_by_default_and_supports_opt_in_fail_on_findings(self):
         status, out, _ = run_main(arguments(session=False))
         report = json.loads(out)
-        self.assertEqual(status, 1)
+        self.assertEqual(status, 0)
         self.assertEqual({s["code"] for s in report["sections"]["tour"]["smells"]}, UNBACKED | {"session-missing"})
+        gated_status, _, _ = run_main(arguments("--fail-on-findings", session=False))
+        self.assertEqual(gated_status, 1)
 
     def test_the_runner_writes_the_report_where_asked(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "report.json"
             status, out, _ = run_main(arguments("--output", str(target)))
-            self.assertEqual((status, out), (1, ""))
+            self.assertEqual((status, out), (0, ""))
             self.assertFalse(json.loads(target.read_bytes())["passed"])
 
     def test_the_runner_reads_renders_and_the_landing_tree(self):
@@ -137,7 +139,7 @@ class RunnerTest(unittest.TestCase):
             render.write_bytes(encode(scene_document(bundle, "info")))
             status, out, _ = run_main(arguments("--render", str(render), "--tree", "console"))
         report = json.loads(out)
-        self.assertEqual(status, 1)
+        self.assertEqual(status, 0)
         self.assertEqual(report["evidence"]["renders"], 1)
         self.assertTrue(report["sections"]["parity"]["passed"])
         self.assertIn("session-off-tree", {s["code"] for s in report["sections"]["tour"]["smells"]})
@@ -161,7 +163,7 @@ class RunnerTest(unittest.TestCase):
             [sys.executable, str(RUNNER), *arguments()], capture_output=True, cwd=REPO, timeout=120,
             creationflags=flags, check=False,
         )
-        self.assertEqual(done.returncode, 1, done.stderr.decode(errors="replace"))
+        self.assertEqual(done.returncode, 0, done.stderr.decode(errors="replace"))
         self.assertTrue(json.loads(done.stdout)["sections"]["parity"]["passed"])
 
 

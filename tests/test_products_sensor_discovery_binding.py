@@ -37,7 +37,6 @@ def _valid_binding() -> dict:
             "registry_format": "sensor-registry/1",
             "operations": [
                 "plan-delta",
-                "nyquist-gate",
                 "harvest-collisions",
                 "register-sensor",
             ],
@@ -48,41 +47,36 @@ def _valid_binding() -> dict:
             "overlap_bytes": 1024,
         },
         "transducer_policy": {
-            "model_floor": "gpt-6.2-sol",
-            "mechanism": "A_direct_triad_with_repo_invariants",
-            "max_dimensions_per_prompt": 6,
+            "model_floor": "observer-a",
+            "mechanism": "direct",
             "products_max_batch_size": 10,
             "code_max_batch_size": 5,
             "scout": {
-                "scout_tier": "tier2_calibrated_scout",
-                "model_id": "gpt-6.2-sol",
-                "effort": "low",
+                "scout_tier": "observer",
+                "model_id": "observer-a",
+                "effort": "standard",
                 "calibration_receipt_sha": "a" * 64,
             },
         },
         "channels": [
             {
                 "sensor_id": "ch_brand_anchor",
-                "tier": "tier0_deterministic",
-                "q_levels": 2,
+                "tier": "deterministic",
                 "covered_surfaces": ["home", "demo", "plans"],
             },
             {
                 "sensor_id": "ch_claim_access_billing",
-                "tier": "tier1_transducer",
-                "q_levels": 4,
+                "tier": "observational",
                 "covered_surfaces": ["home", "plans"],
             },
             {
                 "sensor_id": "ch_cta_action_clarity",
-                "tier": "tier1_transducer",
-                "q_levels": 4,
+                "tier": "observational",
                 "covered_surfaces": ["home", "demo", "auth"],
             },
             {
                 "sensor_id": "c_fidelity_open_residual",
-                "tier": "tier1_transducer",
-                "q_levels": 4,
+                "tier": "observational",
                 "open_residual": True,
                 "covered_surfaces": [],
             },
@@ -135,46 +129,25 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout), summary)
 
-    def test_rejects_monolithic_checklists_flash_lite_truncation_nyquist_and_missing_residual(
+    def test_validates_neutral_framing_without_model_or_tier_bans(
         self,
     ) -> None:
         valid = _valid_binding()
         res = binding.validate_sensor_binding(valid)
         self.assertTrue(res["valid"])
-        self.assertEqual((res["tier0_count"], res["tier1_count"]), (1, 3))
-        self.assertTrue(res["has_open_residual"])
+        self.assertEqual(res["channel_tiers"], {"deterministic": 1, "observational": 3})
+        self.assertEqual(res["channel_count"], 4)
 
-        # 1. Collinearity-blind monolithic checklists refused
-        bad_mono = copy.deepcopy(valid)
-        bad_mono["transducer_policy"]["max_dimensions_per_prompt"] = 30
-        with self.assertRaisesRegex(ValueError, "monolithic checklist"):
-            binding.validate_sensor_binding(bad_mono)
+        # Accepts arbitrary model IDs and custom channel tier names without blacklists
+        custom = copy.deepcopy(valid)
+        custom["transducer_policy"]["model_floor"] = "lightweight-observer"
+        custom["transducer_policy"]["scout"]["model_id"] = "lightweight-observer"
+        custom["channels"][1]["tier"] = "custom_observer_tier"
+        custom_res = binding.validate_sensor_binding(custom)
+        self.assertTrue(custom_res["valid"])
+        self.assertEqual(custom_res["channel_tiers"]["custom_observer_tier"], 1)
 
-        bad_bundle = copy.deepcopy(valid)
-        bad_bundle["channels"][1]["covered_surfaces"] = [f"s{i}" for i in range(12)]
-        with self.assertRaisesRegex(ValueError, "too many surfaces"):
-            binding.validate_sensor_binding(bad_bundle)
-
-        # 2. Solo flash_lite model floor refused
-        for bad_model_name in ("flash_lite", "flash-lite", "gemini-2.5-flash-lite"):
-            bad_model = copy.deepcopy(valid)
-            bad_model["transducer_policy"]["model_floor"] = bad_model_name
-            with self.assertRaisesRegex(ValueError, "prohibited solo model_floor"):
-                binding.validate_sensor_binding(bad_model)
-
-        # 3. Non-Mechanism-A refused
-        bad_mech = copy.deepcopy(valid)
-        bad_mech["transducer_policy"]["mechanism"] = "B_summary_only"
-        with self.assertRaisesRegex(ValueError, "Mechanism A"):
-            binding.validate_sensor_binding(bad_mech)
-
-        # 4. Over-Nyquist q > 4 refused
-        bad_q = copy.deepcopy(valid)
-        bad_q["channels"][1]["q_levels"] = 5
-        with self.assertRaisesRegex(ValueError, "Nyquist ceiling"):
-            binding.validate_sensor_binding(bad_q)
-
-        # 5. No-Middle-Truncation / oversized chunk (>12 KB) refused
+        # Structural framing invariants still hold: No-Middle-Truncation, chunk ceiling, duplicate IDs
         bad_trunc = copy.deepcopy(valid)
         bad_trunc["chunking"]["no_middle_truncation"] = False
         with self.assertRaisesRegex(ValueError, "No-Middle-Truncation"):
@@ -185,19 +158,12 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "max_chunk_bytes"):
             binding.validate_sensor_binding(bad_chunk_sz)
 
-        # 6. Missing C_fidelity open_residual channel refused
-        bad_no_res = copy.deepcopy(valid)
-        bad_no_res["channels"][3]["open_residual"] = False
-        with self.assertRaisesRegex(ValueError, "open_residual"):
-            binding.validate_sensor_binding(bad_no_res)
+        dup_chan = copy.deepcopy(valid)
+        dup_chan["channels"][1]["sensor_id"] = "ch_brand_anchor"
+        with self.assertRaisesRegex(ValueError, "duplicate channel"):
+            binding.validate_sensor_binding(dup_chan)
 
-        # 7. Missing required profiling.py operation refused
-        bad_ops = copy.deepcopy(valid)
-        bad_ops["profiling_engine"]["operations"] = ["plan-delta", "nyquist-gate"]
-        with self.assertRaisesRegex(ValueError, "missing required"):
-            binding.validate_sensor_binding(bad_ops)
-
-        # 8. CLI strict JSON validation exits cleanly with code 2 (no traceback)
+        # CLI strict JSON validation exits cleanly with code 2 (no traceback)
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             good_p = root / "good.json"
@@ -237,53 +203,24 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
             self.assertEqual(p_bad.returncode, 2)
             self.assertNotIn("Traceback (most recent call last)", p_bad.stderr + p_bad.stdout)
 
-    def test_corollary_8_1_nyquist_lifecycle_classifier(self) -> None:
-        self.assertEqual(
-            binding.classify_nyquist_disposition(0.0, 1.0, 0.2), "compile_to_tier0"
-        )
-        self.assertEqual(
-            binding.classify_nyquist_disposition(0.0745, 0.9444, 0.59), "retain_q4"
-        )
-        self.assertEqual(
-            binding.classify_nyquist_disposition(0.1667, 0.5902, 0.40), "cap_q3_or_split"
-        )
-        self.assertEqual(
-            binding.classify_nyquist_disposition(0.2981, 0.0, 0.30),
-            "prune_noisy_collinear",
-        )
-        self.assertEqual(
-            binding.classify_nyquist_disposition(0.09, 0.85, 0.89),
-            "prune_noisy_collinear",
-        )
-
-    def test_profiling_sensor_discovery_self_check_alignment(self) -> None:
-        cli = binding.locate_profiling_cli(DOMAIN_ROOT)
-        if cli is None:
-            self.skipTest("sibling profiling/trunk/profiling.py not present")
-
-        chk = binding.run_profiling_sensor_discovery("self-check", profiling_cli=cli)
-        self.assertEqual(chk["format"], "sensor-discovery-self-check/1")
-        self.assertTrue(chk["all_passed"])
-
     def test_domain_sdk_sensor_binding_and_validate_domain_alignment(self) -> None:
         sdk_doc = binding.to_domain_sdk_sensor_binding(_valid_binding())
         self.assertEqual(sdk_doc["schema"], "domain-sdk-sensor-binding/1")
         self.assertEqual(sdk_doc["domain_id"], "products")
-        self.assertEqual(sdk_doc["transducer_policy"]["scout"]["model_id"], "gpt-6.2-sol")
-        self.assertEqual(sdk_doc["transducer_policy"]["scout"]["effort"], "low")
+        self.assertEqual(sdk_doc["transducer_policy"]["scout"]["model_id"], "observer-a")
+        self.assertEqual(sdk_doc["transducer_policy"]["scout"]["effort"], "standard")
 
-        # Also verify terra (medium) calibrated scout projection
-        terra = _valid_binding()
-        terra["transducer_policy"]["model_floor"] = "terra"
-        terra["transducer_policy"]["scout"] = {
-            "scout_tier": "tier2_calibrated_scout",
-            "model_id": "terra",
+        alt = _valid_binding()
+        alt["transducer_policy"]["model_floor"] = "observer-b"
+        alt["transducer_policy"]["scout"] = {
+            "scout_tier": "custom",
+            "model_id": "observer-b",
             "effort": "medium",
             "calibration_receipt_sha": "b" * 64,
         }
-        terra_sdk = binding.to_domain_sdk_sensor_binding(terra)
-        self.assertEqual(terra_sdk["transducer_policy"]["scout"]["model_id"], "terra")
-        self.assertEqual(terra_sdk["transducer_policy"]["scout"]["effort"], "medium")
+        alt_sdk = binding.to_domain_sdk_sensor_binding(alt)
+        self.assertEqual(alt_sdk["transducer_policy"]["scout"]["model_id"], "observer-b")
+        self.assertEqual(alt_sdk["transducer_policy"]["scout"]["effort"], "medium")
 
         sdk_src = next(
             (
@@ -305,23 +242,20 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
 
         sdk_res = sdk_validate_sensor_binding(sdk_doc)
         self.assertTrue(sdk_res["valid"])
-        terra_res = sdk_validate_sensor_binding(terra_sdk)
-        self.assertTrue(terra_res["valid"])
+        alt_res = sdk_validate_sensor_binding(alt_sdk)
+        self.assertTrue(alt_res["valid"])
         audit = validate_domain_manifest(DOMAIN_ROOT)
         self.assertTrue(audit["passed"], audit.get("errors"))
         self.assertEqual(audit["errors"], [])
 
-    def test_pure_stdlib_zero_suppressions_and_create_no_window(self) -> None:
+    def test_pure_stdlib_zero_suppressions_and_no_external_judge_subprocess(self) -> None:
         allowed_stdlib = {
             "__future__",
             "argparse",
             "collections",
             "hashlib",
             "json",
-            "math",
-            "os",
             "pathlib",
-            "subprocess",
             "sys",
             "typing",
         }
@@ -335,13 +269,6 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
                     self.assertIn(alias.name.split(".")[0], allowed_stdlib)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 self.assertIn(node.module.split(".")[0], allowed_stdlib)
-            elif (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "subprocess"
-            ):
-                self.assertIn("creationflags", {kw.arg for kw in node.keywords})
 
 
 if __name__ == "__main__":

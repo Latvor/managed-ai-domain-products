@@ -23,7 +23,7 @@
       "content": {
         "name": "Product Vision and Direction",
         "metric_kind": "product-vision-and-direction",
-        "acceptance_rule": "Pin the direction, disposition, and measured user decision, with an owner for every remainder. For the agent-coding progress view, put the goal, change in usable work and next decision in front. Reject a default task inventory. An accessible table opened for detail can pass."
+        "acceptance_rule": "Observe pinned direction, disposition, measured user decision, and owner attribution for remainders; report goal, usable work delta, and next decision as typed tenant-parameterized observations without casting vetoes."
       }
     },
     {
@@ -134,7 +134,7 @@
       "content": {
         "name": "Product Builds and Rounds",
         "metric_kind": "product-builds-and-rounds",
-        "acceptance_rule": "Return a rebuildable frozen candidate, named inputs and before-and-after evidence on the commissioned work. For a progress journey, compare the same goal, work scope, usable outcome and unit across observations. Report task counts separately. Point to the artifact, next intervention and uncertainty."
+        "acceptance_rule": "Observe rebuildable frozen candidate inputs and before-and-after evidence on the commissioned work across the same goal, scope, usable outcome, and unit; report task counts, uncertainty, and next intervention separately as non-gating telemetry."
       }
     },
     {
@@ -245,7 +245,7 @@
       "content": {
         "name": "Freeze, Sealed Reading and Test",
         "metric_kind": "freeze-sealed-reading-and-test",
-        "acceptance_rule": "Two independently sealed readings cover the pinned freeze and a calibrated test accounts for unread routes. For a product journey, compare the same practitioner action on the candidate, strongest earlier example and equivalent text. Verify exact source bodies and passage pins. Retain unread routes and distinguish binding practice, direction, findings and reports."
+        "acceptance_rule": "Record independently sealed readings covering the pinned freeze and explicit unread-route coverage accounting as typed observational evidence."
       }
     },
     {
@@ -356,7 +356,7 @@
       "content": {
         "name": "Merge to Live",
         "metric_kind": "merge-to-live",
-        "acceptance_rule": "Match preconditions, selected bytes and served bytes, and retain evidence for every promotion condition. For a progress journey, verify merge, normal invocation and receiving installation independently against the same artifact. Keep remaining uncertainty visible."
+        "acceptance_rule": "Observe precondition parity between selected bytes and served bytes and attach retained verification evidence for consumer-owned release disposition."
       }
     },
     {
@@ -467,7 +467,7 @@
       "content": {
         "name": "Landing Story and User Journey",
         "metric_kind": "landing-story-and-user-journey",
-        "acceptance_rule": "Resolve every applicable Products landing blocker by route. Compare the rendered candidate, strongest prior and words-only control with original source editions."
+        "acceptance_rule": "Emit typed, tenant-parameterized per-route landing observations comparing rendered candidate, prior edition, and copy fidelity so consumers own disposition decisions."
       }
     },
     {
@@ -576,7 +576,7 @@
       "content": {
         "name": "Gaps and Findings with Owners",
         "metric_kind": "gaps-and-findings-with-owners",
-        "acceptance_rule": "Every standing finding identifies evidence, an accountable owner and a reproducible resolution check."
+        "acceptance_rule": "Record standing observations with evidence pins, accountable owner attribution, and reproducible verification checks without blocking automation."
       }
     },
     {
@@ -697,7 +697,7 @@
       "content": {
         "name": "Continuous Journey Probing and Triad Grounding",
         "metric_kind": "continuous-journey-probing",
-        "acceptance_rule": "Branch focused single-dimension Product lenses over the live journey graph, enforce the flash Mechanism A 3-Way Triad (C_journey, C_graph, C_fidelity) with Corollary 8.1 q<=4 bounds, ingest newly discovered seams, and trigger Compass branch-and-rejoin only on cross-axis or sibling-domain overlap."
+        "acceptance_rule": "Emit typed single-dimension product observations over the journey graph parameterized by tenant policy without hardcoded model floors, scout tiers, or blocking gates."
       }
     },
     {
@@ -709,7 +709,7 @@
       "content": {
         "name": "Journey End-to-End and Daily Compounding Cost",
         "metric_kind": "journey-compounding-cost",
-        "acceptance_rule": "Compute end-to-end journey cost, cross-surface hop overhead (web, CLI, dashboard, IDE, PR), and compounding daily repeated-action cost (f_daily * cost_step) while resolving dead ends, missing recovery paths, sibling-flow asymmetries, and unverified Product-to-Code seams."
+        "acceptance_rule": "Compute deterministic end-to-end journey cost, cross-surface hop overhead, and compounding daily repeat cost as non-gating observational telemetry."
       }
     },
     {

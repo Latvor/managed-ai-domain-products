@@ -1,14 +1,13 @@
-"""Qualify resolved release candidates before the producer encodes public bytes.
+"""Typed, tenant-parameterized non-gating product observations for release candidates.
 
-Leaf gate module referencing only input types, pure readers, and stable `Smell` values.
-Enforces the eight release-unit smell codes (`AC-CRU-GATE-01..08`) plus stable ordering
-and deduplication (`AC-CRU-GATE-MULTI`), including `DIV-CRU-GATE-03-attributed-code`
-(attributed claims without a verified attribution pin or with `push=True` emit
-`cru-planned-claim`).
+Pure observation module referencing only input types, pure readers, and stable `Smell`
+observations. Evaluates evidence/claim/frame/measure parity plus configurable tenant copy
+preferences (`ReleaseObservationPolicy`) without casting release vetoes.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from hashlib import sha256
@@ -26,17 +25,41 @@ __all__ = (
     "FrameEndpoint",
     "GateContext",
     "PinnedBody",
+    "ReleaseObservationPolicy",
     "capability_release_smells",
+    "observe_capability_release",
 )
 
 _WORD = re.compile(r"[^\W_]+(?:[-'’][^\W_]+)*")
 _SENTENCE = re.compile(r"[.!?。！？…]")
+DEFAULT_HYPE_TERMS: tuple[str, ...] = (
+    "huge",
+    "massive",
+    "major",
+    "game-changing",
+    "game changing",
+    "revolutionary",
+    "powerful",
+    "seamless",
+    "magic",
+)
 _HYPE = re.compile(
     r"(?<!\w)(?:huge|massive|major|game[-‐‑ ]changing|revolutionary|powerful|seamless|magic)(?!\w)"
 )
 _NUMERIC_STR = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]{1,6})?$")
 _PIN_FIELDS = {"namespace", "record_id", "edition", "sha256"}
 _FRAME_SIDES = ("before_frame", "after_frame")
+
+
+@dataclass(frozen=True)
+class ReleaseObservationPolicy:
+    """Tenant-parameterized copy and station preferences for release candidate observation."""
+
+    max_outcome_words: int = 14
+    station: str = "whats-changed"
+    check_hype: bool = True
+    hype_terms: tuple[str, ...] | None = None
+    flag_exclamation: bool = True
 
 
 @dataclass(frozen=True)
@@ -282,14 +305,14 @@ def _measured(chip: dict, context: GateContext, scope: dict) -> bool:
         return False
 
 
-def _short_copy(value: object, context: GateContext) -> bool:
+def _short_copy(value: object, context: GateContext, *, max_words: int = 14) -> bool:
     if not isinstance(value, str) or value != context.approved_copy or value.splitlines() != [value]:
         return False
     words = [word.casefold() for word in _WORD.findall(normalize("NFC", value))]
     sentence = value.strip()
     if sentence and _SENTENCE.fullmatch(sentence[-1]):
         sentence = sentence[:-1]
-    if not 1 <= len(words) <= 14 or _SENTENCE.search(sentence):
+    if not 1 <= len(words) <= max_words or _SENTENCE.search(sentence):
         return False
     verb = context.outcome_verb.casefold()
     return (
@@ -327,8 +350,31 @@ def _served(wire: dict, context: GateContext) -> bool:
     )
 
 
-def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
-    """Return one stable diagnostic for each failed policy rule."""
+def _has_hype(copy: Sequence[object], policy: ReleaseObservationPolicy) -> bool:
+    if not policy.check_hype:
+        return False
+    if policy.hype_terms is None:
+        hype_re = _HYPE
+    elif not policy.hype_terms:
+        hype_re = None
+    else:
+        escaped = "|".join(re.escape(term.casefold()) for term in policy.hype_terms if term.strip())
+        hype_re = re.compile(rf"(?<!\w)(?:{escaped})(?!\w)") if escaped else None
+    for text in copy:
+        if not isinstance(text, str):
+            continue
+        if policy.flag_exclamation and ("!" in text or "！" in text):
+            return True
+        if hype_re is not None and hype_re.search(text.casefold()):
+            return True
+    return False
+
+
+def capability_release_smells(
+    cru: Candidate, *, policy: ReleaseObservationPolicy | None = None
+) -> tuple[Smell, ...]:
+    """Return typed, tenant-parameterized non-gating observations for a release candidate."""
+    eff = policy or ReleaseObservationPolicy()
     wire, context = cru.wire, cru.context
     scope = _scope(context, wire)
     route = wire.get("route", "")
@@ -338,7 +384,6 @@ def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
     outcome = wire.get("outcome_sentence", "")
     claim = next((c for c in context.current.claims if c.claim_id == context.claim_id), None)
 
-    # DIV-CRU-GATE-03-attributed-code: attributed without verified pin or with push=True -> cru-planned-claim
     attributed_invalid = modality == "attributed" and not _attribution(wire, context, scope)
     planned_or_invalid_attribution = (
         modality == "planned"
@@ -355,7 +400,7 @@ def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
         and modality in {"demonstrated", "planned", "attributed"}
     )
     copy = (outcome, *(chip.get("label", "") for chip in chips))
-    failures = (
+    observations = (
         (
             "cru-planned-claim",
             planned_or_invalid_attribution,
@@ -368,7 +413,7 @@ def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
         ),
         (
             "cru-unanchored",
-            anchor.get("station") != "whats-changed"
+            anchor.get("station") != eff.station
             or context.topology.isdisjoint(anchor.get("neighborhood_ids", ())),
             "no verified neighborhood at the station",
         ),
@@ -379,16 +424,13 @@ def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
         ),
         (
             "cru-text-wall",
-            not _short_copy(outcome, context),
-            "outcome must match approved action copy in one sentence of at most 14 words",
+            not _short_copy(outcome, context, max_words=eff.max_outcome_words),
+            f"outcome differs from approved action copy in one sentence of at most {eff.max_outcome_words} words",
         ),
         (
             "cru-hype",
-            any(
-                isinstance(text, str) and ("!" in text or "！" in text or _HYPE.search(text.casefold()))
-                for text in copy
-            ),
-            "promotional wording appears in the outcome or a chip",
+            _has_hype(copy, eff),
+            "configured promotional wording appears in the outcome or a chip",
         ),
         (
             "cru-route-mismatch",
@@ -405,4 +447,20 @@ def capability_release_smells(cru: Candidate) -> tuple[Smell, ...]:
             "a numeric chip differs from its pinned scoped measure",
         ),
     )
-    return ordered(Smell(code, route, detail) for code, triggered, detail in failures if triggered)
+    return ordered(Smell(code, route, detail) for code, triggered, detail in observations if triggered)
+
+
+def observe_capability_release(
+    cru: Candidate, *, policy: ReleaseObservationPolicy | None = None
+) -> dict[str, object]:
+    """Emit a non-gating typed observation envelope for a release candidate."""
+    findings = capability_release_smells(cru, policy=policy)
+    return {
+        "capability_id": cru.wire.get("capability_id", ""),
+        "mode": "observation",
+        "observation_count": len(findings),
+        "observations": [
+            {"code": item.code, "route": item.route, "detail": item.detail} for item in findings
+        ],
+        "schema": "products-capability-release-observation/1",
+    }

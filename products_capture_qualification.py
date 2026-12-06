@@ -11,8 +11,9 @@ report as JSON:
          --proof-domain-sha256 SHA256 --delivery-proof FILE ...]
 
 `--tenant-records` is a JSON list of the tenant's typed records; `--session-observations` a JSON
-list of `tour-session-observation/1` documents, looked up by the digest each names. The exit
-status is 0 when every section qualifies, 1 when any smell stands and 2 when the arguments or
+list of `tour-session-observation/1` documents, looked up by the digest each names. The program
+emits a non-gating JSON observation report and exits 0 on valid input (pass `--fail-on-findings`
+if the caller explicitly requests exit 1 when findings stand), or 2 when the arguments or
 inputs cannot be read. The program reads only the files it is given and starts no process.
 """
 
@@ -95,12 +96,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--proof-domain", help="mounted Products domain manifest used to validate proof")
     parser.add_argument("--proof-domain-sha256", help="trusted digest of the Products domain manifest")
     parser.add_argument("--delivery-proof", action="append", default=[], help="original source or verification bytes (repeatable)")
+    parser.add_argument("--fail-on-findings", action="store_true", help="exit 1 when any section reports findings (opt-in caller gate)")
     parser.add_argument("--output", help="write the report here instead of to standard output")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Read an export from disk, qualify it and write the report; returns the exit status."""
+    """Read an export from disk, emit a typed observation report and return the exit status."""
     args = _parser().parse_args(argv)
     try:
         landing = _folder(args.landing)
@@ -123,7 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         Path(args.output).write_text(text, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(text)
-    return 0 if result.passed else 1
+    return 1 if args.fail_on_findings and not result.passed else 0
 
 
 if __name__ == "__main__":

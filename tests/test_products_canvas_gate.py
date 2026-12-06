@@ -251,6 +251,19 @@ class DeterminismTest(unittest.TestCase):
         self.assertEqual(list(first), sorted(first))
         self.assertEqual(len(first), len(set(first)))
 
+    def test_tenant_parameterized_policy_overrides_defaults_and_emits_observation(self):
+        from products_canvas_gate import CanvasObservationPolicy, observe_canvas_chrome
+
+        custom_policy = CanvasObservationPolicy(
+            max_zoom_px=80, require_guide_trigger=False, require_quiet_intent_bar=False
+        )
+        obs = observe_canvas_chrome(
+            canvas(), canvas(offline=True), [EXTENSION], context=WINDROW, policy=custom_policy
+        )
+        self.assertEqual(obs["mode"], "observation")
+        self.assertEqual(obs["schema"], "products-canvas-chrome-observation/1")
+        self.assertEqual(obs["observation_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
