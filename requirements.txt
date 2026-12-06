@@ -1,1 +1,1 @@
-managed-ai-domain-runtime @ git+https://github.com/nestharus/managed-ai-domain-research.git@0307a661ee842f01fdf2f9e16a9f516ab36c7f0b#subdirectory=operations
+managed-ai-domain-runtime @ git+https://github.com/nestharus/managed-ai-domain-research.git@d76a967edab7636ac0dee4169e7309fab8b5af11#subdirectory=operations
