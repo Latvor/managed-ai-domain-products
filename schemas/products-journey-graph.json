@@ -170,7 +170,9 @@
                   "code",
                   "writing",
                   "presentation",
-                  "business"
+                  "business",
+                  "media",
+                  "ui-workflows"
                 ]
               },
               "target": {

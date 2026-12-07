@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "bc401da81b2753ad82aee4a2539b30e60dbabaa05d6e56728eebec3ce9a7cbf0"
+    "sha256": "023c116006392ba5c85c0316e659d542e19c3c151a572458f2f9dc20f8e8652b"
   },
   "entry_sources": [
     "products/README.md",
@@ -4400,7 +4400,9 @@
                       "code",
                       "writing",
                       "presentation",
-                      "business"
+                      "business",
+                      "media",
+                      "ui-workflows"
                     ]
                   },
                   "target": {

@@ -350,6 +350,34 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 self.assertIn(node.module.split(".")[0], allowed_imports)
 
+    def test_contract_seam_supports_media_and_ui_workflows_domains(self) -> None:
+        # Study 7 gap-ch-p1 regression: contract_seam.domain must accept media and ui-workflows
+        # across profiler, schemas/products-journey-graph.json, and domain.json, while still
+        # rejecting unknown domain names.
+        for domain_name in ("media", "ui-workflows"):
+            journey = _clean_multi_surface_journey()
+            journey["nodes"][1]["contract_seam"] = {
+                "domain": domain_name,
+                "target": f"{domain_name}/cross-domain-seam",
+                "verified": True,
+            }
+            report = profiler.profile_journey_graph(journey)
+            self.assertEqual(report["anomalies"], [])
+            self.assertEqual(report["rejoin_overlaps"][0]["domain"], domain_name)
+
+        dom = json.loads(DOMAIN_PATH.read_bytes())
+        seam_enum = dom["schemas"]["products-journey-graph"]["properties"]["nodes"]["items"][
+            "properties"
+        ]["contract_seam"]["properties"]["domain"]["enum"]
+        self.assertEqual(set(seam_enum), set(profiler.SEAM_DOMAINS))
+        self.assertIn("media", seam_enum)
+        self.assertIn("ui-workflows", seam_enum)
+
+        bad = _clean_multi_surface_journey()
+        bad["nodes"][1]["contract_seam"]["domain"] = "unknown-domain"
+        with self.assertRaisesRegex(ValueError, "invalid contract_seam.domain"):
+            profiler.profile_journey_graph(bad)
+
 
 if __name__ == "__main__":
     unittest.main()

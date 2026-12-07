@@ -51,7 +51,7 @@ SURFACES: frozenset[str] = frozenset(
     {"web", "cli", "dashboard", "ide", "pr", "api", "email", "mobile"}
 )
 SEAM_DOMAINS: frozenset[str] = frozenset(
-    {"code", "writing", "presentation", "business"}
+    {"code", "writing", "presentation", "business", "media", "ui-workflows"}
 )
 SIBLING_DIMENSIONS: frozenset[str] = frozenset(
     {"tier", "platform", "provider", "surface"}
