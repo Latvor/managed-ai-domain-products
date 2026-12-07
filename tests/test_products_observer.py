@@ -82,6 +82,9 @@ class ProductsObserverTests(unittest.TestCase):
         shutil.copytree(ROOT / "practices", self.package / "practices")
         if (ROOT / "schemas").is_dir():
             shutil.copytree(ROOT / "schemas", self.package / "schemas")
+        if (ROOT / "bindings" / "binding.json").is_file():
+            (self.package / "bindings").mkdir(exist_ok=True)
+            shutil.copyfile(ROOT / "bindings" / "binding.json", self.package / "bindings" / "binding.json")
 
     def read(self, occurrence="first"):
         return read_edition(

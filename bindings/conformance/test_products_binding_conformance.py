@@ -107,7 +107,13 @@ def test_sdk_validate_binding_passes_for_this_repository():
     report = sdk_ports.validate_binding(ROOT)
     assert report["errors"] == []
     assert report["passed"] is True
+    assert report["pinned_by_domain_json"] is True
     assert report["domain"] == "products"
+    domain_doc = json.loads((ROOT / "domain.json").read_bytes())
+    assert domain_doc["binding"] == {
+        "path": "bindings/binding.json",
+        "sha256": hashlib.sha256((BINDINGS / "binding.json").read_bytes()).hexdigest(),
+    }
     assert {name: port["status"] for name, port in report["ports"].items()} == dict.fromkeys(
         sdk_contracts.PORT_NAMES, "supported")
     assert sdk_contracts.validate_binding_document(MANIFEST)["ports"]["propose"]["compiler_backend"] \

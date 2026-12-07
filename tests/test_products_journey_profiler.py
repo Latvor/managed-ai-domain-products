@@ -479,6 +479,55 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sha256"):
             profiler.profile_journey_graph(bad_pin)
 
+    def test_zero_probability_edge_matches_schema_and_remains_untraversable(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_bytes())
+        dom = json.loads(DOMAIN_PATH.read_bytes())
+        prob_schema = schema["properties"]["edges"]["items"]["properties"]["probability"]
+        self.assertEqual(prob_schema["minimum"], 0)
+        self.assertEqual(prob_schema["maximum"], 1)
+        self.assertNotIn("exclusiveMinimum", prob_schema)
+        self.assertEqual(
+            dom["schemas"]["products-journey-graph"]["properties"]["edges"]["items"]["properties"]["probability"],
+            prob_schema,
+        )
+
+        doc = _clean_multi_surface_journey()
+        doc["nodes"].append(
+            {
+                "id": "n-unwired-free",
+                "kind": "terminal",
+                "surface": "web",
+                "daily_frequency": 0.0,
+                "cognitive_decisions": 0,
+                "clicks_or_switches": 0,
+                "wait_ms": 0,
+                "recovery_loop_cost": 0.0,
+            }
+        )
+        doc["terminal_nodes"].append("n-unwired-free")
+        doc["edges"].append(
+            {
+                "source": "n-web-start",
+                "target": "n-unwired-free",
+                "kind": "branch",
+                "probability": 0,
+            }
+        )
+
+        report = profiler.profile_journey_graph(doc)
+        self.assertEqual(
+            report["end_to_end_path"],
+            ["n-web-start", "n-cli-run", "n-dash-check", "n-ide-edit", "n-pr-merged"],
+        )
+        unreachable = [a for a in report["anomalies"] if a["code"] == "unreachable-terminal"]
+        self.assertEqual([a["node_id"] for a in unreachable], ["n-unwired-free"])
+
+        for bad_prob in (-0.01, 1.01):
+            bad = _clean_multi_surface_journey()
+            bad["edges"][0]["probability"] = bad_prob
+            with self.assertRaisesRegex(ValueError, r"edge probability must be in \[0, 1\]"):
+                profiler.profile_journey_graph(bad)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,10 @@
     "path": "catalogue.json",
     "sha256": "8bed3bc04d71421774c48b1128f822b99a9657598277839f55ab0190f46d1fb7"
   },
+  "binding": {
+    "path": "bindings/binding.json",
+    "sha256": "52dfd31f1647b14a42e549bec2d910f773cddc202078fa2e82b097c1da2b1319"
+  },
   "entry_sources": [
     "products/README.md",
     "products/practices/product-vision-and-direction.md",

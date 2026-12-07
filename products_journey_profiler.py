@@ -328,7 +328,7 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
             if edge["is_surface_hop"]:
                 roles.add("surface-hop")
         prob = edge.get("probability", 1.0)
-        _require(_is_nonneg_finite(prob) and 0.0 < float(prob) <= 1.0, "edge probability must be in (0, 1]")
+        _require(_is_nonneg_finite(prob) and 0.0 <= float(prob) <= 1.0, "edge probability must be in [0, 1]")
         hop = edge.get("hop_overhead", 0.0)
         _require(_is_nonneg_finite(hop), "edge hop_overhead must be non-negative finite")
         edges.append({
@@ -370,7 +370,7 @@ def _shortest_path_cost(
         if cost > best.get(cur, math.inf):
             continue
         for edge in outgoing.get(cur, ()):
-            if edge["kind"] == "error":
+            if edge["kind"] == "error" or float(edge["probability"]) == 0.0:
                 continue
             nxt = edge["target"]
             cross = 1 if nodes[cur]["surface"] != nodes[nxt]["surface"] else 0
@@ -392,6 +392,8 @@ def _reachability(
     while q:
         cur = q.popleft()
         for edge in outgoing.get(cur, ()):
+            if float(edge["probability"]) == 0.0:
+                continue
             if edge["target"] not in fwd:
                 fwd.add(edge["target"])
                 q.append(edge["target"])
@@ -400,6 +402,8 @@ def _reachability(
     while rq:
         cur = rq.popleft()
         for edge in incoming.get(cur, ()):
+            if float(edge["probability"]) == 0.0:
+                continue
             if edge["source"] not in rev:
                 rev.add(edge["source"])
                 rq.append(edge["source"])
@@ -465,7 +469,9 @@ def _detect_structural_anomalies(
             anomalies.append({"code": "dead-end-node", "node_id": nid, "detail": "no path reaches any terminal node"})
         if node["kind"] == "error":
             has_rec = any(
-                ("recovery" in e.get("roles", (e["kind"],))) and e["target"] in can_reach_terminal
+                ("recovery" in e.get("roles", (e["kind"],)))
+                and float(e["probability"]) > 0.0
+                and e["target"] in can_reach_terminal
                 for e in outs
             )
             if not has_rec:
@@ -487,7 +493,7 @@ def _detect_structural_anomalies(
                 })
 
     for edge in edges:
-        if edge["source"] not in reachable:
+        if edge["source"] not in reachable or float(edge["probability"]) == 0.0:
             continue
         s_surf = nodes[edge["source"]]["surface"]
         t_surf = nodes[edge["target"]]["surface"]
