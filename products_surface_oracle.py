@@ -120,6 +120,19 @@ def _constant(value: str):
     raise SurfaceOracleError(f"nonfinite JSON number: {value}")
 
 
+def _native_envelope_digest(body: bytes) -> str | None:
+    try:
+        doc = json.loads(body, object_pairs_hook=_unique_json, parse_constant=_constant)
+    except (ValueError, UnicodeError, SurfaceOracleError):
+        return None
+    if not isinstance(doc, dict) or doc.get("format") != "g60-agent-system/0.1" or "content" not in doc:
+        return None
+    inner = {k: v for k, v in doc.items() if k != "sha256"}
+    canonical = (json.dumps(inner, sort_keys=True, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    sealed = sha256(canonical).hexdigest()
+    return sealed if doc.get("sha256") == sealed else None
+
+
 @dataclass(frozen=True, slots=True)
 class RecordPin:
     """Exact bytes and the independently selected record occurrence."""
@@ -134,8 +147,10 @@ class RecordPin:
         _id(self.namespace)
         _id(self.record_id)
         _require(type(self.revision) is int and self.revision > 0, "invalid revision")
-        _require(type(self.body) is bytes and sha256(self.body).hexdigest() == _digest(self.sha256),
-                 "changed record bytes")
+        expected = _digest(self.sha256)
+        _require(type(self.body) is bytes, "changed record bytes")
+        if sha256(self.body).hexdigest() != expected:
+            _require(_native_envelope_digest(self.body) == expected, "changed record bytes")
 
     def reference(self) -> dict:
         return {"namespace": self.namespace, "record_id": self.record_id,
@@ -190,14 +205,22 @@ def _facts(value: Any, *, observed: bool = False) -> Mapping:
     return value
 
 
+def _same_fact(got: object, want: object) -> bool:
+    if isinstance(got, bool) or isinstance(want, bool):
+        return type(got) is type(want) and got == want
+    if isinstance(got, (int, float)) and isinstance(want, (int, float)):
+        return got == want
+    return type(got) is type(want) and got == want
+
+
 def _match(expected: Mapping, observed: Mapping) -> bool | None:
-    """Mismatch dominates missing evidence; exact typed equality (True is not 1)."""
+    """Mismatch dominates missing evidence; numeric value equality while separating bool from int."""
     unknown = False
     for key, want in expected.items():
         got = observed.get(key)
         if got is None:
             unknown = True
-        elif type(got) is not type(want) or got != want:
+        elif not _same_fact(got, want):
             return False
     return None if unknown else True
 
@@ -273,6 +296,8 @@ def _offer(row: Mapping, policy: Mapping | None, cell: str) -> tuple[dict | None
     if not row["painted"]:
         return None, True
     result = {k: v for k, v in row.items() if k not in ("painted", "facts")}
+    if http is not None and http >= 400:
+        result["reachable"] = False
     # Injective cell+slot encoding: the slot remains distinct across entry states.
     result["slot"] = json.dumps([cell, row["slot"]], ensure_ascii=False, separators=(",", ":"))
     result["witness"] = json.dumps([cell, row["witness"]], ensure_ascii=False, separators=(",", ":"))
@@ -442,21 +467,37 @@ def _metric(score: Mapping, key: str) -> float | None:
     return value
 
 
+def _validate_score(score: Any) -> None:
+    _require(isinstance(score, Mapping), "invalid score")
+    _require(isinstance(score.get("metrics"), Mapping), "missing score metrics")
+    censor = score.get("censor")
+    _require(isinstance(censor, Mapping), "missing score censor")
+    for key in ("goal_event", "understanding_event"):
+        _require(key in censor, f"missing censor.{key}")
+        _flag(censor[key])
+    for fk in ("goal_followup_ms", "understanding_followup_ms"):
+        if fk in censor and censor[fk] is not None:
+            _number(censor[fk])
+    if "checks" in score:
+        checks = score["checks"]
+        _require(isinstance(checks, list) and all(isinstance(c, Mapping) for c in checks), "invalid score checks")
+
+
 def _floor_check(score: Mapping, limit: Limit) -> dict:
     value = _metric(score, limit.metric)
     status = "unknown"
     if value is not None:
         passed = value >= limit.value if limit.op == "ge" else value <= limit.value
         status = "pass" if passed else "fail"
-    elif limit.op == "le":
-        # Followup times are exact lower bounds even when no endpoint occurred.
-        followup_key = {"decision_latency_ms": "goal_followup_ms",
-                        "time_to_understanding_ms": "understanding_followup_ms"}.get(limit.metric)
-        if followup_key is not None and followup_key in score["censor"]:
-            if _number(score["censor"][followup_key]) > limit.value:
-                status = "fail"
-        # Reuse a matching reference check, which may know a censored lower
-        # bound already violates a budget; do not reinterpret raw counters.
+    else:
+        if limit.op == "le":
+            # Followup times are exact lower bounds even when no endpoint occurred.
+            followup_key = {"decision_latency_ms": "goal_followup_ms",
+                            "time_to_understanding_ms": "understanding_followup_ms"}.get(limit.metric)
+            if followup_key is not None and followup_key in score["censor"] and score["censor"][followup_key] is not None:
+                if _number(score["censor"][followup_key]) > limit.value:
+                    status = "fail"
+        # Reuse a matching failing reference check for any null metric (both ge and le).
         for check in score.get("checks", ()):
             if all(check.get(k) == v for k, v in limit.wire().items()) and check.get("status") == "fail":
                 status = "fail"
@@ -475,11 +516,14 @@ def _utility(profile: ContextProfile, coordinates: Mapping[str, float]) -> float
 
 def evaluate_context(score: Mapping, profile: ContextProfile) -> dict:
     """Annotate a reference score; unknown selected evidence or censoring holds."""
+    _validate_score(score)
+    _require(isinstance(profile, ContextProfile), "invalid profile")
     checks = [_floor_check(score, limit) for limit in profile.hard_floors]
     values = {o.metric: _metric(score, o.metric) for o in profile.objectives}
     missing = [metric for metric, value in values.items() if value is None]
     censor = score["censor"]
-    observed = all(_flag(censor[key]) for key in ("goal_event", "understanding_event"))
+    flags = [_flag(censor[key]) for key in ("goal_event", "understanding_event")]
+    observed = all(flags)
     status = ("fail" if any(c["status"] == "fail" for c in checks) else
               "unknown" if missing or not observed or any(c["status"] == "unknown" for c in checks)
               else "pass")

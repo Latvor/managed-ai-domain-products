@@ -128,6 +128,12 @@ def _predicts(value: Any) -> list[dict[str, str]]:
             raise ValueError("prediction row fields must be text")
         if item["source"] not in ROW_SOURCES:
             raise ValueError("unknown prediction row source")
+        if item["source"] in ("smell", "finding") and item["expect"] != EXPECT_ABSENT:
+            raise ValueError("prediction row expectation is not comparable")
+        if item["source"] == "coverage" and item["expect"] != EXPECT_OBSERVED:
+            raise ValueError("prediction row expectation is not comparable")
+        if item["source"] == "resume" and item["expect"] not in ("NO_DRIFT", "RESUME_DRIFT"):
+            raise ValueError("prediction row expectation is not comparable")
         rows.append({key: item[key] for key in ROW_KEYS})
     return rows
 
@@ -205,12 +211,7 @@ def _hypothesis(value: Any) -> dict[str, Any]:
     source = value["source"]
     if not isinstance(source, dict) or set(source) != set(PIN_KEYS):
         raise ValueError("compare requires a transposed hypothesis")
-    rows = _predicts(value["predicts"])
-    for row in rows:
-        if row["source"] in ("smell", "finding") and row["expect"] != EXPECT_ABSENT:
-            raise ValueError("prediction row expectation is not comparable")
-        if row["source"] == "coverage" and row["expect"] != EXPECT_OBSERVED:
-            raise ValueError("prediction row expectation is not comparable")
+    _predicts(value["predicts"])
     return value
 
 
@@ -250,7 +251,7 @@ class _Observations:
             verdict = report.get("verdict")
             if not isinstance(verdict, str) or verdict not in RESUME_VERDICTS:
                 raise ValueError("unknown resume motif verdict")
-            resume.setdefault(report["motif"], set()).add(RESUME_VERDICTS[verdict])
+            resume.setdefault(report["motif"], set()).add(verdict)
         self.resume = resume
         self.observed = frozenset(_tuples(value["observed"], 2, "observed must be (code, route) text rows"))
 
@@ -273,8 +274,14 @@ def _row_verdict(row: Mapping[str, str], seen: _Observations) -> str:
     if source == "finding":
         return _strongest(seen.findings.get(key, ()))
     if source == "resume":
-        verdicts = seen.resume.get(row["code"])
-        return _strongest(verdicts) if verdicts else INSUFFICIENT
+        observed_verdicts = seen.resume.get(row["code"])
+        if not observed_verdicts:
+            return INSUFFICIENT
+        mapped = {
+            INSUFFICIENT if v == "UNKNOWN" else (HELD if v == row["expect"] else DRIFT)
+            for v in observed_verdicts
+        }
+        return _strongest(mapped)
     return HELD if key in seen.observed else INSUFFICIENT
 
 

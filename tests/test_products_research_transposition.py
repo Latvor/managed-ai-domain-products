@@ -303,6 +303,12 @@ class TransposeResearchNodeTests(unittest.TestCase):
             ],
             "prediction row fields must be text": [{"predicts": [{**row, "code": 7}]}],
             "unknown prediction row source": [{"predicts": [{**row, "source": "survey"}]}],
+            "prediction row expectation is not comparable": [
+                {"predicts": [{**row, "expect": "present"}]},
+                {"predicts": [{**PREDICTS[1], "expect": "observed"}]},
+                {"predicts": [{**PREDICTS[2], "expect": "UNKNOWN"}]},
+                {"predicts": [{**PREDICTS[3], "expect": "absent"}]},
+            ],
         }
 
     def test_every_refusal_reason_raises_value_error(self):
@@ -379,6 +385,22 @@ class CompareHypothesisTests(unittest.TestCase):
                 self.assertEqual(row_verdicts(result)[2], expected)
         self.assertEqual(row_verdicts(compare_hypothesis(self.hypothesis, observations(resume=[])))[2],
                          INSUFFICIENT)
+
+    def test_resume_row_honours_expected_drift_verdict(self):
+        drift_row = {**PREDICTS[2], "expect": journey_resume_motif.VERDICT_DRIFT}
+        hyp = transpose(predicts=[drift_row])
+        self.assertEqual(
+            row_verdicts(compare_hypothesis(hyp, observations(resume=[report(journey_resume_motif.VERDICT_DRIFT)]))),
+            [HELD],
+        )
+        self.assertEqual(
+            row_verdicts(compare_hypothesis(hyp, observations(resume=[report(journey_resume_motif.VERDICT_CLEAR)]))),
+            [DRIFT],
+        )
+        self.assertEqual(
+            row_verdicts(compare_hypothesis(hyp, observations(resume=[report(journey_resume_motif.VERDICT_UNKNOWN)]))),
+            [INSUFFICIENT],
+        )
 
     def test_a_report_for_another_motif_or_format_is_ignored(self):
         other = report(journey_resume_motif.VERDICT_DRIFT, motif="products.another-motif")

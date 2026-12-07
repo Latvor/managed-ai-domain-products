@@ -460,6 +460,46 @@ class TenantAgnosticTest(unittest.TestCase):
         self.assertIn("canvas-root-missing", codes(runs))
         self.assertIn("canvas-root-missing", codes(full_run(), context=other))
 
+    def test_duplicate_islands_hostile_bytes_oracle_errors_and_route_scroll_before_attestation(self):
+        # 1) Duplicate data-island keys cannot defeat strict-subset check.
+        dup_islands = (("billing", "payments"), ("search", "discovery"), ("search", "discovery"))
+        dup_markup_after = canvas(islands=dup_islands, guided=("billing", "search"))
+        dup_queries = [
+            dict(QUERIES[0], answer_islands=["search"]),
+            dict(QUERIES[1], answer_islands=["billing", "search"]),
+        ]
+        runs = full_run(desktop_after=capture("desktop", "after", markup=dup_markup_after, queries=dup_queries))
+        oracle = oracle_for(
+            runs,
+            desktop_after=observation(
+                runs["desktop_after"], seen=("billing", "search"), lit=("billing", "search"),
+                answer_islands=["billing", "search"],
+            ),
+        )
+        found_codes = codes(runs, oracle)
+        self.assertIn("guide-highlight-everything", found_codes)
+        self.assertIn("capture-malformed", found_codes)
+
+        # 2) Deeply nested hostile JSON and NaN box yield capture-malformed, not RecursionError/wrong smell.
+        deep = b"[" * 20000 + b"]" * 20000
+        self.assertIn("capture-malformed", {s.code for s in signed_out_canvas_smells([deep], lambda _: None, context=WINDROW)})
+        nan_cap = capture("desktop", "before").replace(b"1280", b"NaN", 1)
+        self.assertIn("capture-malformed", {s.code for s in signed_out_canvas_smells([nan_cap], lambda _: None, context=WINDROW)})
+
+        # 3) Oracle raising TypeError maps to oracle-unavailable.
+        def bad_oracle(_digest):
+            raise TypeError("bad oracle payload")
+
+        self.assertIn("oracle-unavailable", codes(full_run(), oracle=bad_oracle))
+
+        # 4) Oracle disagreeing on route, scroll, or before-phase lit_islands yields oracle-disagrees.
+        runs_p2 = full_run()
+        oracle_p2 = oracle_for(
+            runs_p2,
+            desktop_before=observation(runs_p2["desktop_before"], route="/demo/", scrolled=True, lit_islands=["ingest"]),
+        )
+        self.assertIn("oracle-disagrees", codes(runs_p2, oracle_p2))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -281,7 +281,7 @@ def _cells(record, screening):
             status = _status(row, "FV5" if cell_id == "C7" else "FV4")
             _variant(row)
             if status != "run" or cell_id == "C7":
-                _require(not any(row.get(key) for key in ("naive", "operator_run", "s1", "s2", "pre_s2_prompts")),
+                _require(all(row.get(key) is None for key in ("naive", "operator_run", "s1", "s2", "pre_s2_prompts")),
                          "FV4", "an arms or unrun row cannot carry participant observations")
                 continue
             _require(type(row.get("naive")) is bool and type(row.get("operator_run")) is bool,
@@ -298,15 +298,24 @@ def _cells(record, screening):
 
 def _responses(record):
     for cell in record["cells"]:
-        if cell["status"] == "run" and not cell.get("operator_run") and cell.get("s2") is not None:
+        if (
+            cell.get("cell_id") != "C7"
+            and cell["status"] == "run"
+            and not cell.get("operator_run")
+            and cell.get("s2") is not None
+        ):
             yield cell
 
 
 def _packet(record):
-    answers = [
-        {"pic_id": s2["pic_id"], "answer_verbatim": s2["answer_verbatim"], "pointed_to": s2["pointed_at"]}
-        for s2 in (cell["s2"] for cell in _responses(record))
-    ]
+    answers = []
+    for cell in _responses(record):
+        s2 = _object(cell["s2"], "FV4", "S2 observation must be an object")
+        _require(
+            all(isinstance(s2.get(k), str) for k in ("pic_id", "answer_verbatim", "pointed_at")),
+            "FV4", "S2 observation requires pic_id, answer_verbatim and pointed_at",
+        )
+        answers.append({"pic_id": s2["pic_id"], "answer_verbatim": s2["answer_verbatim"], "pointed_to": s2["pointed_at"]})
     return {"responses": sorted(answers, key=lambda row: (row["pic_id"], row["answer_verbatim"], row["pointed_to"]))}
 
 
@@ -383,6 +392,21 @@ def coder_packet(record):
     return _packet(record)
 
 
+_DEV_SUFFIXES = (
+    ("nip", "io"),
+    ("sslip", "io"),
+    ("xip", "io"),
+    ("localtest", "me"),
+    ("lvh", "me"),
+)
+
+
+def _is_public_address(ip):
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return bool(ip.is_global)
+
+
 def _release_url(base_url):
     _require(_text(base_url) and not any(char.isspace() or ord(char) < 32 or char == "\\" for char in base_url),
              "FV1", "use an HTTPS release base URL")
@@ -400,14 +424,13 @@ def _release_url(base_url):
             ip = ipaddress.ip_address(socket.inet_aton(host))
         except OSError:
             pass
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
     if ip is not None:
-        _require(not (ip.is_loopback or ip.is_unspecified or ip.is_link_local), "FV1", "a local-only host is invalid")
+        _require(_is_public_address(ip), "FV1", "a local or non-public host is invalid")
     else:
         names = host.casefold().split(".")
         _require(len(names) > 1 and names[-1] not in {"localhost", "local"}
                  and not set(names[:-1]) & {"localhost", "local", "dev", "loopback"}
+                 and tuple(names[-2:]) not in _DEV_SUFFIXES
                  and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", name) for name in names),
                  "FV1", "a named release host is required")
     return urlunsplit((url.scheme, url.netloc, url.path.rstrip("/") + "/", "", ""))
@@ -477,14 +500,28 @@ def _sha256_stream(stream):
     return digest.hexdigest()
 
 
-def check_served(manifest_path, base_url, *, expected_manifest_sha256=None):
+def _verify_resolved_host(base_url):
+    url = urlsplit(base_url)
+    host = (url.hostname or "").rstrip(".")
+    port = url.port or 443
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as error:
+        raise ReadingError("FV1", f"cannot resolve release host {host!r}") from error
+    _require(bool(infos), "FV1", f"cannot resolve release host {host!r}")
+    for _fam, _type, _proto, _canon, sockaddr in infos:
+        addr = _ip_address(sockaddr[0])
+        _require(addr is not None and _is_public_address(addr), "FV1", "release host resolves to a non-public address")
+
+
+def check_served(manifest_path, base_url, *, expected_manifest_sha256=None, allow_local_peer=False):
     """Count incorrect or unavailable files at an HTTPS release base URL.
 
     Accept GNU SHA256SUMS or JSON with files as path-to-digest mappings or
     path/sha256 entries. Supply expected_manifest_sha256 to verify the release
     selection against the exact manifest bytes before fetching any asset.
     TLS uses system trust. Redirects, failed reads and encoded bodies count as
-    mismatches. Invalid manifests and local-only or insecure URLs raise FV1.
+    mismatches. Invalid manifests and local-only, non-public or insecure URLs raise FV1.
     """
     base = _release_url(base_url)
     try:
@@ -495,5 +532,7 @@ def check_served(manifest_path, base_url, *, expected_manifest_sha256=None):
         _require(sha256(raw).hexdigest() == expected_manifest_sha256,
                  "FV1", "the manifest bytes differ from the authorized digest")
     files = _manifest(raw)
+    if not allow_local_peer:
+        _verify_resolved_host(base)
     opener = build_opener(ProxyHandler({}), _NoRedirects())
     return sum(_served_digest(opener, base + quote(path, safe="/")) != pin for path, pin in files.items())

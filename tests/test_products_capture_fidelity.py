@@ -1,3 +1,4 @@
+import copy
 import json
 import unittest
 
@@ -257,6 +258,37 @@ class GoalPlacementTest(unittest.TestCase):
         scene_node(world.scene("capture-information-graph"), "ship")["box"] = [400, 160, 100, 60]
         self.assertIn("goal-not-on-frontier", codes(world))
         self.assertNotIn("goal-not-on-frontier", codes(world, frontier=0.35))
+
+    def test_nonfinite_geometry_unhashable_edge_duplicate_animation_and_commit_prefix_are_refused(self):
+        # 1) Non-finite scene box must raise CaptureManifestError (never fail open).
+        world = World()
+        raw_scene = encode(world.scene("capture-information-graph")).replace(b"1150", b"NaN", 1)
+        with self.assertRaises(CaptureManifestError):
+            read_scene(raw_scene)
+
+        # 2) Unhashable edge must raise CaptureManifestError, not TypeError.
+        bad_edge_scene = copy.deepcopy(world.scene("capture-information-graph"))
+        bad_edge_scene["edges"].append([{"id": "a"}, ["b"]])
+        with self.assertRaises(CaptureManifestError):
+            read_scene(encode(bad_edge_scene))
+
+        # 3) Duplicate animation_id across captures must raise CaptureManifestError regardless of order.
+        dup_manifest = copy.deepcopy(world.manifest)
+        dup_anim = copy.deepcopy(dup_manifest["captures"][0]["animations"][0])
+        dup_manifest["captures"][1]["animations"].append(dup_anim)
+        with self.assertRaises(CaptureManifestError) as caught:
+            read_manifest(encode(dup_manifest))
+        self.assertEqual(caught.exception.reason, "duplicate-id")
+
+        # 4) Short 7-hex edition prefix must not hide a capture whose commit differs from served_commit.
+        w = World()
+        cap_commit = w.manifest["captures"][0]["commit"]
+        prefix = cap_commit[:7]
+        w.manifest["edition"]["commit"] = prefix
+        other_served = prefix + ("0" * (len(cap_commit) - len(prefix)))
+        if other_served == cap_commit:
+            other_served = prefix + ("1" * (len(cap_commit) - len(prefix)))
+        self.assertIn("stale-capture", codes(w, served=other_served))
 
 
 if __name__ == "__main__":

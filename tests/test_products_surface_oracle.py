@@ -411,6 +411,54 @@ class ContextObjectiveTest(unittest.TestCase):
         late["censor"]["goal_followup_ms"] = 400
         self.assertEqual(evaluate_context(late, p)["status"], "unknown")
 
+    def test_http_failure_fact_numeric_equality_ge_floor_check_malformed_score_and_native_pin(self):
+        # 1) Numeric fact equality (2.0 == 2) passes, and HTTP >= 400 reconciles reachable to False.
+        inv_doc, intent_doc, cells = documents("H1")
+        inv_doc["items"][0]["facts"]["columns"] = 2.0
+        cells[0]["slots"][0]["facts"]["columns"] = 2
+        _, bindings = compile_documents(inv_doc, intent_doc, cells)
+        self.assertTrue(bindings["offers"][0]["reachable"])
+
+        # Now set HTTP 404 on that offer with reachable=True -> must become False.
+        cells_404 = deepcopy(cells)
+        cells_404[0]["slots"][0]["http"] = 404
+        cells_404[0]["slots"][0]["reachable"] = True
+        _, bindings_404 = compile_documents(inv_doc, intent_doc, cells_404)
+        self.assertFalse(bindings_404["offers"][0]["reachable"])
+
+        # 2) ge floor with null metric reuses failing reference check.
+        p = profile("auth", 1, 1)
+        ge_fail = score(precision=None)
+        ge_fail["checks"].append({"metric": "precision", "op": "ge", "value": 1, "status": "fail"})
+        self.assertEqual(evaluate_context(ge_fail, p)["status"], "fail")
+
+        # 3) Malformed scores raise SurfaceOracleError (not KeyError; no all() short-circuit).
+        for bad_score in (
+            {"metrics": score()["metrics"]},
+            {"metrics": score()["metrics"], "censor": {"goal_event": True}},
+            {"metrics": score()["metrics"], "censor": {"goal_event": False, "understanding_event": "yes"}},
+        ):
+            with self.subTest(bad_score=bad_score), self.assertRaises(SurfaceOracleError):
+                evaluate_context(bad_score, p)
+
+        # 4) RecordPin accepts native g60-agent-system/0.1 sealed sha256.
+        from managed_ai_information.store.domain_api import seal_record_envelope
+        inv_env = {
+            "format": "g60-agent-system/0.1", "id": "inv-native", "revision": 1, "active": True,
+            "kind": "products-surface-inventory", "content": inv_doc,
+        }
+        inv_raw = seal_record_envelope(inv_env)
+        inv_sealed_sha = json.loads(inv_raw)["sha256"]
+        native_inv_pin = RecordPin("a", "inv-native", 1, inv_sealed_sha, inv_raw)
+        intent_nat = {**deepcopy(intent_doc), "inventory_sha256": inv_sealed_sha}
+        cells_nat = [{**deepcopy(c), "inventory_sha256": inv_sealed_sha} for c in cells]
+        oracle_out, _ = build_goal(
+            native_inv_pin,
+            pin(intent_nat, "intent-nat", "a"),
+            [pin(c, f"cell-nat-{i}", "a") for i, c in enumerate(cells_nat)],
+        )
+        self.assertEqual(oracle_out["goal"], intent_nat["goal"])
+
 
 if __name__ == "__main__":
     unittest.main()

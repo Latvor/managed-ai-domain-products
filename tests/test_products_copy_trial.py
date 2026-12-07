@@ -100,6 +100,7 @@ def _build_trial_rows(
                     "grades": grades,
                     "adjudicated": adj,
                     "false_recall": fr,
+                    "false_recall_grades": [fr, fr],
                     "valid": True,
                     "exclusion_reason": None,
                 })
@@ -455,6 +456,50 @@ class CopyTrialTests(unittest.TestCase):
         self.assertEqual(res["expected"], FROZEN_DIGEST)
         self.assertIn(ALT_DIGEST, res["seen"])
         self.assertNotIn("estimates", res)
+
+    def test_excluded_fixture_mismatch_differential_exclusion_ungraded_and_false_recall_gate(self) -> None:
+        base_means = {
+            ("A", "390x844"): 2.8, ("A", "1365x768"): 2.8,
+            ("B", "390x844"): 2.0, ("B", "1365x768"): 2.0,
+            ("C", "390x844"): 2.0, ("C", "1365x768"): 2.0,
+        }
+        # 1) Producer-excluded row with foreign fixture_digest still triggers fixture-mismatch.
+        rows = _build_trial_rows(base_means, {"A": 4, "B": 4, "C": 4})
+        rows.append(dict(rows[0], participant="p-excl-1", valid=False, exclusion_reason="fixture-digest", fixture_digest=ALT_DIGEST))
+        self.assertEqual(ct.decide(rows, expected_fixture_digest=FROZEN_DIGEST, bootstrap_b=200)["status"], "fixture-mismatch")
+
+        # 2) Differential exclusion across arms blocks decision with status='differential-exclusion'.
+        rows_excl = _build_trial_rows(base_means, {"A": 4, "B": 4, "C": 4})
+        for i in range(15):
+            rows_excl.append(dict(rows_excl[0], participant=f"p-a-excl-{i}", arm="A", valid=False, exclusion_reason="exposure"))
+        self.assertEqual(ct.decide(rows_excl, expected_fixture_digest=FROZEN_DIGEST, bootstrap_b=200)["status"], "differential-exclusion")
+
+        # 3) Ungraded row or omitted false_recall_grades returns typed 'ungraded' status (never KeyError or silent pass).
+        rows_ungraded = _build_trial_rows(base_means, {"A": 4, "B": 4, "C": 4})
+        rows_ungraded[0]["adjudicated"] = None
+        self.assertEqual(ct.decide(rows_ungraded, expected_fixture_digest=FROZEN_DIGEST, bootstrap_b=200)["status"], "ungraded")
+
+        rows_no_fr_grades = _build_trial_rows(base_means, {"A": 4, "B": 4, "C": 4})
+        rows_no_fr_grades[0].pop("false_recall_grades")
+        self.assertEqual(ct.decide(rows_no_fr_grades, expected_fixture_digest=FROZEN_DIGEST, bootstrap_b=200)["status"], "ungraded")
+
+        # 4) Failed expected_relationship clause with premise_ok=True yields 'refuted' (not 'inconclusive').
+        rows_rel = _build_trial_rows(base_means, {"A": 4, "B": 4, "C": 4})
+        for r in rows_rel:
+            if r["arm"] == "A":
+                r["adjudicated"] = [1, 0, 1, 1]
+                r["grades"] = [[v, v] for v in r["adjudicated"]]
+            elif r["arm"] == "C":
+                r["adjudicated"] = [0, 1, 1, 0]
+                r["grades"] = [[v, v] for v in r["adjudicated"]]
+        res_rel = ct.decide(rows_rel, expected_fixture_digest=FROZEN_DIGEST, bootstrap_b=500, bootstrap_seed=7)
+        self.assertEqual(res_rel["status"], "decided")
+        self.assertEqual(res_rel["prediction_verdict"], "refuted")
+
+        # 5) Invalid parameters raise ValueError.
+        for bad_kwargs in ({"min_per_cell": 0}, {"kappa_window": 0}, {"bootstrap_b": 0}):
+            with self.subTest(bad_kwargs=bad_kwargs), self.assertRaises(ValueError):
+                ct.decide(rows_rel, expected_fixture_digest=FROZEN_DIGEST, **bad_kwargs)
 
 
 if __name__ == "__main__":

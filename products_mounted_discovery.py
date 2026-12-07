@@ -9,6 +9,8 @@ from that root through products to their evidence (two hops).
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+import math
+import re
 from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -18,7 +20,7 @@ from managed_ai_information.core.storage import strict_json_loads
 from managed_ai_information.core.wire_values import encode, sha, validate_identifier, validate_sha256
 from managed_ai_information.store.protocol.graph_targets import resolve_edge_target
 
-from products_page_reading import Element, accessible_name, ancestors, read_page, text_of, visible_elements
+from products_page_reading import INLINE, Element, accessible_name, ancestors, read_page, text_of, visible_elements
 
 PORTFOLIO = "products-portfolio"
 PRODUCT = "products-living-product"
@@ -112,6 +114,37 @@ class AuthorityGap(ValueError):
         self.pins = pins
 
 
+class AuthorityReadError(AuthorityGap):
+    """Transient or unexpected read(pin) failure, distinct from absent authority."""
+
+
+def _plain_json(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {k: _plain_json(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain_json(v) for v in value]
+    return value
+
+
+def _same_json_value(a: Any, b: Any) -> bool:
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        if a.keys() != b.keys():
+            return False
+        return all(_same_json_value(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same_json_value(x, y) for x, y in zip(a, b))
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isfinite(a) and math.isfinite(b) and a == b
+    return type(a) is type(b) and a == b
+
+
+def _word_pattern(phrase: str) -> re.Pattern[str]:
+    words = [w for w in phrase.split() if w]
+    return re.compile(r"(?<!\w)" + r"\s+".join(map(re.escape, words)) + r"(?!\w)", re.IGNORECASE)
+
+
 def _instant(value: str) -> datetime:
     instant = datetime.fromisoformat(value)
     if instant.utcoffset() is None:
@@ -119,11 +152,14 @@ def _instant(value: str) -> datetime:
     return instant
 
 
-def _seen(section: Mapping, instant: datetime) -> bool:
+def _seen(section: Mapping, instant: datetime, *, optional_start: bool = False) -> bool:
     try:
-        return _instant(section["effective_from"]) <= instant and (
-            section.get("effective_to") is None or instant < _instant(section["effective_to"])
-        )
+        if "effective_from" in section and section["effective_from"] is not None:
+            if not (_instant(section["effective_from"]) <= instant):
+                return False
+        elif not optional_start:
+            return False
+        return section.get("effective_to") is None or instant < _instant(section["effective_to"])
     except (KeyError, TypeError, ValueError):
         return False
 
@@ -185,7 +221,16 @@ def _url(base: str, target: str) -> str:
         return ""
     if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None:
         return ""
-    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path or "/", parts.query, ""))
+    host = parts.hostname.lower()
+    if ":" in host:
+        host = f"[{host}]"
+    try:
+        port = parts.port
+    except ValueError:
+        return ""
+    default_port = 80 if parts.scheme == "http" else 443
+    netloc = host if (port is None or port == default_port) else f"{host}:{port}"
+    return urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
 
 
 def _card(element: Element) -> bool:
@@ -259,9 +304,12 @@ class MountedDiscovery:
 
     def _record(self, pin: Pin) -> Mapping | None:
         try:
-            return _record_bytes(self._read(pin), pin)
-        except (FileNotFoundError, OSError):
+            raw = self._read(pin)
+        except FileNotFoundError:
             return None
+        except Exception as exc:
+            raise AuthorityReadError(f"read failed for {pin.record_id}: {type(exc).__name__}", pin) from exc
+        return _record_bytes(raw, pin)
 
     def _portfolio(
         self, capture: Capture,
@@ -280,9 +328,10 @@ class MountedDiscovery:
             raise AuthorityGap("unresolved portfolio edition", root_pin)
         portfolio = _kind(root)[1]
         scope = portfolio["scope"]
+        scope_urls = {_url(u, u) for u in scope["urls"] if isinstance(u, str)}
         if (
             portfolio["complete"] is not True
-            or _url(capture.url, capture.url) not in scope["urls"]
+            or _url(capture.url, capture.url) not in scope_urls
             or capture.surface not in scope["surfaces"]
             or not _seen(scope, _instant(capture.observed_at))
         ):
@@ -296,7 +345,7 @@ class MountedDiscovery:
             if (
                 product["status"] not in {"living", "retired", "rejected"}
                 or product["product_id"] in products
-                or not _seen(product, _instant(capture.observed_at))
+                or not _seen(product, _instant(capture.observed_at), optional_start=True)
             ):
                 raise AuthorityGap(f"ambiguous or out-of-scope product {pin.record_id}", root_pin, pin)
             products[product["product_id"]] = (pin, row)
@@ -320,12 +369,16 @@ class MountedDiscovery:
         row = self._record(capture.pin)
         if row is None or row["kind"] != "products-route-capture":
             return False
-        expected = {
-            "url": capture.url, "surface": capture.surface, "observed_at": capture.observed_at,
-            "markup_sha256": sha(markup.encode("utf-8")),
-        }
-        return capture.markup_sha256 == expected["markup_sha256"] and all(
-            row["content"].get(key) == value for key, value in expected.items()
+        content = row["content"]
+        row_url = content.get("url")
+        expected_sha = sha(markup.encode("utf-8"))
+        return (
+            capture.markup_sha256 == expected_sha
+            and isinstance(row_url, str)
+            and _url(row_url, row_url) == _url(capture.url, capture.url)
+            and content.get("surface") == capture.surface
+            and content.get("observed_at") == capture.observed_at
+            and content.get("markup_sha256") == expected_sha
         )
 
     def observation(
@@ -370,18 +423,21 @@ class MountedDiscovery:
             pins += (product,)
             if _kind(row)[1]["status"] != "living":
                 return Finding("drift", "surface-product-not-living", observed, pins, product_id)
+            capture_url = _url(capture.url, capture.url)
             candidates = [
                 (pin, value) for pin, value in self._authority(product, row, mounts, relation)
-                if value.get("url", capture.url) == capture.url
+                if _url(value.get("url", capture.url), value.get("url", capture.url)) == capture_url
                 and value.get("surface", capture.surface) == capture.surface
-                and ("effective_from" not in value or _seen(value, _instant(capture.observed_at)))
+                and _seen(value, _instant(capture.observed_at), optional_start=True)
             ]
             (pin, value), = candidates
             if relation == "draws-mark" and value["mark_id"] != _kind(row)[1]["mark_id"]:
                 raise ValueError("the product and brand mark editions disagree")
-            if relation == "presents-canvas" and value["route"] != urlsplit(capture.url).path:
+            if relation == "presents-canvas" and value["route"] != (urlsplit(capture.url).path or "/"):
                 raise ValueError("canvas markup edition names a different route")
             return Authority(observed, (*pins, pin), value)
+        except AuthorityReadError as exc:
+            return Finding("unavailable", "authority-read-failed", observed, pins + exc.pins, str(exc))
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, AuthorityGap):
                 pins += exc.pins
@@ -423,6 +479,9 @@ class MountedDiscovery:
             for key, (_, row) in products.items():
                 for name in _names(_kind(row)[1]):
                     index.setdefault(name, []).append(key)
+        except AuthorityReadError as exc:
+            return (Finding("unavailable", "authority-read-failed",
+                            self.observation(markup, route), pins + exc.pins, str(exc)),)
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, AuthorityGap):
                 pins += exc.pins
@@ -431,11 +490,49 @@ class MountedDiscovery:
 
         findings = []
         if offers:
+            offered_elements: set[int] = set()
             for element, label, href in _offered(document, set(index)):
+                offered_elements.add(id(element))
                 observed = self.observation(markup, route, element)
                 found = self._offer(element, label, href, observed, root, mounts, products, index)
                 if found is not None:
                     findings.append(found)
+            retired_matchers = [
+                (pid, pin, _word_pattern(name))
+                for pid, (pin, row) in sorted(products.items())
+                if _kind(row)[1]["status"] != "living"
+                for name in (_kind(row)[1]["display_name"], *_kind(row)[1]["aliases"])
+                if name.strip()
+            ]
+            if retired_matchers:
+                def _unquoted_copy(node: Element) -> str:
+                    parts: list[str] = []
+                    for child in node.children:
+                        if isinstance(child, str):
+                            parts.append(child)
+                        elif isinstance(child, Element) and child.tag in INLINE and child.tag != "q":
+                            parts.append(_unquoted_copy(child))
+                    return " ".join(" ".join(parts).split())
+
+                for element in visible_elements(document):
+                    if element.tag in {"blockquote", "q"} or element.tag in INLINE:
+                        continue
+                    parents = tuple(ancestors(element))
+                    if any(parent.tag in {"blockquote", "q"} or _card(parent) for parent in parents):
+                        continue
+                    if id(element) in offered_elements or _card(element):
+                        continue
+                    text = _unquoted_copy(element)
+                    if not text:
+                        continue
+                    for pid, product_pin, pattern in retired_matchers:
+                        if pattern.search(text):
+                            observed = self.observation(markup, route, element)
+                            findings.append(Finding(
+                                "drift", "retired-product-name", observed, (*pins, product_pin),
+                                f"copy names non-living product {pid!r}",
+                            ))
+                            break
         if claims:
             count = 0
             for element in visible_elements(document):
@@ -464,7 +561,8 @@ class MountedDiscovery:
         if _kind(row)[1]["status"] != "living":
             return Finding("drift", "offer-product-not-living", observed, pins, label)
         try:
-            if not {"serves", "endorses"} <= set(_kind(row)[1]["complete_authorities"]):
+            product_doc = _kind(row)[1]
+            if "complete_authorities" in product_doc and not {"serves", "endorses"} <= set(product_doc["complete_authorities"]):
                 raise ValueError("route or endorsement inventory is incomplete")
             routes = self._authority(product, row, mounts, "serves")
             endorsements = self._authority(product, row, mounts, "endorses")
@@ -473,19 +571,25 @@ class MountedDiscovery:
             endorsements = [(pin, value) for pin, value in endorsements if _seen(value, moment)]
             if not routes or not endorsements or not all(
                 value["status"] == "served" and type(value["url"]) is str
-                and _url(value["url"], value["url"]) == value["url"] for _, value in routes
+                and bool(_url(value["url"], value["url"])) for _, value in routes
             ):
                 raise ValueError("route or endorsement has no effective edition")
-            permitted = [value for _, value in endorsements if value["url"] == observed.route]
+            observed_url = _url(observed.route, observed.route)
+            permitted = [
+                value for _, value in endorsements
+                if isinstance(value.get("url"), str) and _url(value["url"], value["url"]) == observed_url
+            ]
             if not permitted or not all(isinstance(value["allowed"], list) for value in permitted):
                 raise ValueError("endorsement scope is unresolved")
+        except AuthorityReadError as exc:
+            return Finding("unavailable", "authority-read-failed", observed, pins + exc.pins, str(exc))
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, AuthorityGap):
                 pins += exc.pins
             return Finding("insufficient-evidence", "unresolved-offer-authority", observed, pins, str(exc))
         target = _url(observed.route, href) if href else ""
         pins += tuple(pin for pin, _ in routes + endorsements)
-        if target not in {value["url"] for _, value in routes}:
+        if target not in {_url(value["url"], value["url"]) for _, value in routes}:
             return Finding("drift", "offer-route-mismatch", observed, pins, href)
         endorser = element.attrs.get("data-endorsement")
         if not any(endorser in value["allowed"] for value in permitted):
@@ -501,14 +605,17 @@ class MountedDiscovery:
             or interpreted.interpretation.namespace != capture.pin.namespace
         ):
             return Finding("insufficient-evidence", "uninterpreted-claim", observed, pins, text_of(element))
-        source = self._record(interpreted.interpretation)
+        try:
+            source = self._record(interpreted.interpretation)
+        except AuthorityReadError as exc:
+            return Finding("unavailable", "authority-read-failed", observed, pins + exc.pins, str(exc))
         facts = interpreted.facts
         if (
             source is None or source["kind"] != "products-proposition-observation"
-            or not same_literal(source["content"], {
+            or not _same_json_value(source["content"], {
                 "format": "products-proposition-observation/1",
                 "capture_sha256": capture.pin.sha256, "start": observed.start, "end": observed.end,
-                "span_sha256": observed.sha256, "facts": dict(facts),
+                "span_sha256": observed.sha256, "facts": _plain_json(facts),
             })
             or facts.keys() != SEMANTIC_FIELDS
             or type(facts["subject"]) is not str
@@ -520,15 +627,21 @@ class MountedDiscovery:
             return Finding("insufficient-evidence", "claim-subject-unresolved", observed, pins, facts["subject"])
         product, row = match
         pins += (product,)
+        if _kind(row)[1]["status"] != "living":
+            return Finding("drift", "claim-product-not-living", observed, pins, facts["subject"])
+        observed_url = _url(observed.route, observed.route)
         try:
             authorities = self._authority(product, row, mounts, "positions")
             applicable = [
                 (pin, value) for pin, value in authorities
-                if value["url"] == observed.route and value["surface"] == observed.surface
+                if isinstance(value.get("url"), str) and _url(value["url"], value["url"]) == observed_url
+                and value["surface"] == observed.surface
                 and value["facts"]["predicate"] == facts["predicate"]
                 and _seen(value, _instant(observed.observed_at))
                 and value["rationale"].strip()
             ]
+        except AuthorityReadError as exc:
+            return Finding("unavailable", "authority-read-failed", observed, pins + exc.pins, str(exc))
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, AuthorityGap):
                 pins += exc.pins
@@ -541,12 +654,15 @@ class MountedDiscovery:
             measurements = dict(self._authority(product, row, mounts, "measures"))
             measurement = measurements[measurement_pin]
             if (
-                not same_literal(measurement["facts"], authority["facts"])
-                or measurement["url"] != observed.route
+                not _same_json_value(measurement["facts"], authority["facts"])
+                or not isinstance(measurement.get("url"), str)
+                or _url(measurement["url"], measurement["url"]) != observed_url
                 or measurement["surface"] != observed.surface
                 or not _seen(measurement, _instant(observed.observed_at))
             ):
                 raise ValueError("measurement disagrees with positioning authority")
+        except AuthorityReadError as exc:
+            return Finding("unavailable", "authority-read-failed", observed, (*pins, pin) + exc.pins, str(exc))
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, AuthorityGap):
                 pins += exc.pins
@@ -555,6 +671,6 @@ class MountedDiscovery:
         expected = authority["facts"]
         if expected.keys() != SEMANTIC_FIELDS:
             return Finding("insufficient-evidence", "unresolved-positioning", observed, pins, text_of(element))
-        if not same_literal(expected, facts):
+        if not _same_json_value(expected, facts):
             return Finding("drift", "positioning-claim-mismatch", observed, pins, text_of(element))
         return None

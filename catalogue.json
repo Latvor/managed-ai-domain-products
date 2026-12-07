@@ -143,8 +143,8 @@
       "kind": "procedure",
       "summary": "Four-stage graph-coupled Product probing loop, focused single-dimension lenses, compounding daily repeated-action cost profiling, and Compass branch-and-rejoin on cross-domain overlap.",
       "exposure": "available",
-      "bytes": 3611,
-      "sha256": "aa95742d38d49c7b7fa35f28ca9737b4e51575c404e649fff7f55d160eec3a4a"
+      "bytes": 3712,
+      "sha256": "dc63205da0cdcac9ff5e9836ef363a108f9e3c6189cde0900585c70c37ab5f2f"
     },
     {
       "id": "products/schemas/products-journey-graph.json",

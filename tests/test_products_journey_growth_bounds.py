@@ -248,6 +248,146 @@ class ProductsJourneyGrowthBoundsTests(unittest.TestCase):
         self.assertEqual(clean["anomalies"], [])
         self.assertEqual(clean["growth_bounds_schema"], "growth-bounds/1")
 
+    def test_absent_bounds_none_assumed_finite_nmax_and_hard_ceiling_reason(self) -> None:
+        # 1) Absent bounds must default to none_assumed / n_max=None and emit unbounded anomaly.
+        no_bounds = _base_journey(
+            [
+                {
+                    "id": "n-append",
+                    "kind": "step",
+                    "surface": "web",
+                    "daily_frequency": 10.0,
+                    "cognitive_decisions": 1,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                    "growth_class": "linear_append",
+                    "trajectory": {"growth_class": "linear_append", "lam": 200.0},
+                },
+                {
+                    "id": "n-end",
+                    "kind": "terminal",
+                    "surface": "web",
+                    "daily_frequency": 1.0,
+                    "cognitive_decisions": 0,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                },
+            ],
+            [{"source": "n-append", "target": "n-end", "kind": "next"}],
+        )
+        rep = profiler.profile_journey_graph(no_bounds)
+        self.assertIn("unbounded-journey-state-growth", {a["code"] for a in rep["anomalies"]})
+        assess = rep["growth_capacity_assessments"][0]
+        self.assertEqual(assess["bounds"]["enforced_by"], "none_assumed")
+        self.assertIsNone(assess["bounds"]["n_max"])
+
+        # 2) Finite n_max with enforced_by='none_assumed' must still flag unbounded growth.
+        assumed_finite = _base_journey(
+            [
+                {
+                    "id": "n-assumed",
+                    "kind": "step",
+                    "surface": "web",
+                    "daily_frequency": 10.0,
+                    "cognitive_decisions": 1,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                    "growth_class": "linear_append",
+                    "trajectory": {"growth_class": "linear_append", "lam": 500.0},
+                    "bounds": {"n_min": 0, "n_max": 50000, "enforced_by": "none_assumed"},
+                },
+                {
+                    "id": "n-end",
+                    "kind": "terminal",
+                    "surface": "web",
+                    "daily_frequency": 1.0,
+                    "cognitive_decisions": 0,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                },
+            ],
+            [{"source": "n-assumed", "target": "n-end", "kind": "next"}],
+        )
+        rep2 = profiler.profile_journey_graph(assumed_finite)
+        self.assertIn("unbounded-journey-state-growth", {a["code"] for a in rep2["anomalies"]})
+
+        # 3) hard_ceiling_safety_only without safety_boundary_reason must be refused.
+        no_reason = _base_journey(
+            [
+                {
+                    "id": "n-hard",
+                    "kind": "step",
+                    "surface": "web",
+                    "daily_frequency": 10.0,
+                    "cognitive_decisions": 1,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                    "control_mode": "hard_ceiling_safety_only",
+                },
+                {
+                    "id": "n-end",
+                    "kind": "terminal",
+                    "surface": "web",
+                    "daily_frequency": 1.0,
+                    "cognitive_decisions": 0,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                },
+            ],
+            [{"source": "n-hard", "target": "n-end", "kind": "next"}],
+        )
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(no_reason)
+
+    def test_step_vs_assessment_parity_and_weight_by_growth_optout(self) -> None:
+        doc = _base_journey(
+            [
+                {
+                    "id": "n-diverged",
+                    "kind": "step",
+                    "surface": "web",
+                    "daily_frequency": 20.0,
+                    "cognitive_decisions": 1,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                    "growth_class": "static_bounded",
+                    "control_mode_policy": {"mode": "brittle_internal_hard_ceiling"},
+                    "trajectory": {"growth_class": "linear_append", "lam": 100.0},
+                    "bounds": {"n_max": None},
+                },
+                {
+                    "id": "n-end",
+                    "kind": "terminal",
+                    "surface": "web",
+                    "daily_frequency": 1.0,
+                    "cognitive_decisions": 0,
+                    "clicks_or_switches": 1,
+                    "wait_ms": 0,
+                    "recovery_loop_cost": 0.0,
+                },
+            ],
+            [{"source": "n-diverged", "target": "n-end", "kind": "next"}],
+        )
+        rep = profiler.profile_journey_graph(doc)
+        ranked = {r["step_id"]: r for r in rep["growth_compounding_cost"]["ranked_steps"]}
+        assess = {a["node_id"]: a for a in rep["growth_capacity_assessments"]}
+        self.assertEqual(ranked["n-diverged"]["control_mode"], assess["n-diverged"]["control_mode"]["mode"])
+        self.assertEqual(ranked["n-diverged"]["growth_class"], assess["n-diverged"]["growth_class"])
+        self.assertEqual(ranked["n-diverged"]["enforced_by"], assess["n-diverged"]["bounds"]["enforced_by"])
+
+        doc["weight_by_growth"] = False
+        rep_optout = profiler.profile_journey_graph(doc)
+        self.assertNotIn("top_growth_cliff_step", rep_optout)
+        self.assertNotIn("growth_weighted_daily_cost", rep_optout["growth_compounding_cost"])
+        self.assertIn("growth_capacity_assessments", rep_optout)
+
 
 if __name__ == "__main__":
     unittest.main()

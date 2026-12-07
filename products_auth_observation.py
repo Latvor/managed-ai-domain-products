@@ -206,6 +206,35 @@ A13_POLICY: Mapping[str, Any] = {
 }
 
 
+_A13_VIEWPORT_MAP: Mapping[str, tuple[int, int, float]] = {
+    label: (w, h, float(z)) for label, w, h, z in A13_VIEWPORTS
+}
+
+
+def _format_viewport(width: int, height: int, zoom: int | float) -> str:
+    z = float(zoom)
+    z_text = str(int(z)) if z.is_integer() else f"{z:g}"
+    return f"{width}x{height}@{z_text}"
+
+
+def _valid_a13_cell_id(cell_id: str) -> tuple[str, str, str, str, str] | None:
+    if not isinstance(cell_id, str):
+        return None
+    parts = cell_id.split("|")
+    if len(parts) != 6 or parts[0] != "A13":
+        return None
+    surface, env, viewport, method, path_kind = parts[1:]
+    if (
+        surface not in A13_ALL_SURFACES
+        or env not in set(A13_ENVIRONMENTS)
+        or viewport not in _A13_VIEWPORT_MAP
+        or method not in A13_METHOD_KINDS
+        or path_kind not in A13_ALL_PATH_KINDS
+    ):
+        return None
+    return surface, env, viewport, method, path_kind
+
+
 def _is_num(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
@@ -254,6 +283,8 @@ def validate_hop_trace(trace: Mapping[str, Any]) -> None:
         raise ValueError("viewport must carry width, height, zoom")
     if not (_is_int(vp["width"]) and _is_int(vp["height"]) and _is_num(vp["zoom"])):
         raise ValueError("viewport dimensions must be numeric")
+    if vp["width"] <= 0 or vp["height"] <= 0 or vp["zoom"] <= 0:
+        raise ValueError("viewport dimensions and zoom must be positive")
 
     if trace["method_kind"] not in A13_METHOD_KINDS:
         raise ValueError(f"invalid method_kind: {trace['method_kind']!r}")
@@ -262,6 +293,18 @@ def validate_hop_trace(trace: Mapping[str, Any]) -> None:
         raise ValueError("provider_label must be a display string and never a URL")
     if trace["path_kind"] not in A13_ALL_PATH_KINDS:
         raise ValueError(f"invalid path_kind: {trace['path_kind']!r}")
+    parsed_cell = _valid_a13_cell_id(trace["cell_id"])
+    if parsed_cell is None:
+        raise ValueError(f"cell_id violates A13 grammar: {trace['cell_id']!r}")
+    expected_cell = (
+        trace["surface"],
+        trace["environment_class"],
+        _format_viewport(vp["width"], vp["height"], vp["zoom"]),
+        trace["method_kind"],
+        trace["path_kind"],
+    )
+    if parsed_cell != expected_cell:
+        raise ValueError(f"cell_id {trace['cell_id']!r} disagrees with trace dimensions")
 
     press = trace["press"]
     if not isinstance(press, Mapping) or set(press.keys()) != _PRESS_KEYS:
@@ -278,6 +321,8 @@ def validate_hop_trace(trace: Mapping[str, Any]) -> None:
     for bkey in ("occurred", "off_origin", "initiated_by_press"):
         if not isinstance(nav[bkey], bool):
             raise ValueError(f"navigation.{bkey} must be boolean")
+    if nav["off_origin"] and not nav["occurred"]:
+        raise ValueError("navigation.off_origin cannot be true when navigation.occurred is false")
     if nav["start_ts_ms"] is not None and not _is_num(nav["start_ts_ms"]):
         raise ValueError("navigation.start_ts_ms must be number or null")
 
@@ -347,6 +392,8 @@ def evaluate_a13_trace(trace: Mapping[str, Any]) -> tuple[list[str], list[str]]:
     if nav["off_origin"]:
         if not cue["snapshot_taken"]:
             missing.append("pre-navigation accessibility snapshot absent")
+        elif trace["evidence"].get("pre_nav_ax_digest") is None:
+            missing.append("pre-navigation accessibility snapshot digest absent")
         else:
             if not nav["initiated_by_press"]:
                 facets.append("unprompted-hop")
@@ -365,18 +412,20 @@ def evaluate_a13_trace(trace: Mapping[str, Any]) -> tuple[list[str], list[str]]:
                 and _class_ok(trace, cue["return_class_word_observed"])
             ):
                 facets.append("leave-cue-incomplete")
-            if (
-                trace["path_kind"] == "happy"
-                and nav["initiated_by_press"]
-                and press["activation_events_until_offorigin"] != 1
-            ):
-                facets.append("extra-press")
+            if trace["path_kind"] == "happy" and nav["initiated_by_press"]:
+                acts = press["activation_events_until_offorigin"]
+                if acts is None or acts == 0:
+                    missing.append("press activation count unmeasured on happy path")
+                elif acts > 1:
+                    facets.append("extra-press")
 
     land = trace["landing"]
     if land["applicable"] and land["origin_is_begin"]:
         banner = land["banner"]
         if not banner["captured"]:
             missing.append("arrival banner timeline absent")
+        elif trace["evidence"].get("banner_timeline_digest") is None:
+            missing.append("arrival banner timeline digest absent")
         elif land["outcome"] == "success":
             if not banner["present"]:
                 facets.append("arrival-unconfirmed")
@@ -412,6 +461,7 @@ def evaluate_a13(
     traces: Sequence[Mapping[str, Any]],
     *,
     enforce_min_cells: bool = True,
+    expected_enumeration_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate a trace corpus against a pre-declared A13 enumeration.
 
@@ -434,6 +484,17 @@ def evaluate_a13(
             "cell_id": "",
             "reason": f"A13 enumeration has {len(expected_set)} cells; minimum is {A13_MIN_CELLS}",
         })
+    if expected_enumeration_sha256 is not None and enum_sha != expected_enumeration_sha256:
+        missing.append({
+            "cell_id": "",
+            "reason": f"A13 enumeration sha256 {enum_sha} differs from declared {expected_enumeration_sha256}",
+        })
+    for cid in expected_sorted:
+        if _valid_a13_cell_id(cid) is None:
+            missing.append({
+                "cell_id": str(cid),
+                "reason": "expected cell_id violates A13 grammar",
+            })
 
     seen: dict[str, Mapping[str, Any]] = {}
     dup: list[str] = []
@@ -542,25 +603,31 @@ def evaluate_auth_observations(
     Existing A1-A12 / `auth_surface_smells` outcomes are preserved verbatim with zero A13 cross-talk.
     """
     surface_findings: list[dict[str, str]] = []
+    surface_unresolved = False
     if pages is not None:
-        if origin is None or context is None or product is None:
-            raise ValueError("pages evaluation requires origin, context, and product")
         opts = dict(auth_gate_options or {})
+        if origin is None or product is None or (context is None and opts.get("mounted") is None):
+            raise ValueError("pages evaluation requires origin, product, and context or mounted reader")
         smells = auth_surface_smells(pages, origin=origin, context=context, product=product, **opts)
-        surface_findings = [
-            {"smell": s.code, "route": s.route, "detail": s.detail}
-            for s in smells
-        ]
+        for s in smells:
+            row = {"smell": s.code, "route": s.route, "detail": s.detail}
+            if hasattr(s, "verdict"):
+                row["verdict"] = s.verdict
+                if s.verdict in ("insufficient-evidence", "unavailable"):
+                    surface_unresolved = True
+            surface_findings.append(row)
 
     a13_result: dict[str, Any] | None = None
     if a13_traces is not None:
         if a13_expected_cell_ids is None:
             raise ValueError("a13_traces evaluation requires pre-declared a13_expected_cell_ids")
         a13_result = evaluate_a13(a13_expected_cell_ids, a13_traces)
+    elif a13_expected_cell_ids is not None:
+        a13_result = evaluate_a13(a13_expected_cell_ids, ())
 
     a13_exit = a13_result["exit"] if a13_result is not None else 0
-    surface_exit = 1 if surface_findings else 0
-    exit_code = 2 if a13_exit == 2 else (1 if (a13_exit == 1 or surface_exit == 1) else 0)
+    surface_exit = 2 if surface_unresolved else (1 if surface_findings else 0)
+    exit_code = 2 if (a13_exit == 2 or surface_exit == 2) else (1 if (a13_exit == 1 or surface_exit == 1) else 0)
     return {
         "exit": exit_code,
         "surface_findings": surface_findings,

@@ -13,7 +13,7 @@ import hashlib
 import json
 import sys
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 sys.dont_write_bytecode = True
@@ -338,7 +338,26 @@ def check_products_catalogue(
         _require(sid not in by_id, f"duplicate catalogue source id {sid!r}")
         if not isinstance(rel, str) or not rel.strip():
             raise ValueError(f"source {sid!r} requires path")
+        if (
+            Path(rel).is_absolute()
+            or PurePosixPath(rel).is_absolute()
+            or PureWindowsPath(rel).is_absolute()
+            or rel.startswith(("/", "\\"))
+        ):
+            raise ValueError(f"source {sid!r} path must be relative: {rel!r}")
+        norm_rel = PurePosixPath(rel.replace("\\", "/"))
+        if ".." in norm_rel.parts:
+            raise ValueError(f"source {sid!r} path escapes package root: {rel!r}")
+        if sid in REQUIRED_CATALOGUE_IDS:
+            expected_rel = sid.removeprefix("products/")
+            _require(
+                norm_rel.as_posix() == expected_rel,
+                f"required source {sid!r} must point to {expected_rel!r}, got {rel!r}",
+            )
         target = package_root / rel
+        resolved_target = target.resolve()
+        if not resolved_target.is_relative_to(package_root):
+            raise ValueError(f"source {sid!r} path escapes package root: {rel!r}")
         raw = read_bounded_file(target, 8 * 1024 * 1024)
         _require(
             type(expected_bytes) is int and len(raw) == expected_bytes,

@@ -31,6 +31,7 @@ store or starts a process.
 """
 
 import json
+import math
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -153,8 +154,12 @@ class DesignMetricError(ValueError):
     pass
 
 
+def _reject_constant(token: str) -> object:
+    raise ValueError(f"non-finite JSON constant {token!r}")
+
+
 def _number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _bar(content: Mapping) -> tuple[int, float]:
@@ -221,8 +226,8 @@ def read_registry(data: bytes) -> tuple[tuple[DesignMetric, ...], tuple[Smell, .
     Raises `DesignMetricError` when the bytes are not a registry.
     """
     try:
-        content = json.loads(data.decode("utf-8"))
-    except (AttributeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        content = json.loads(data.decode("utf-8"), parse_constant=_reject_constant)
+    except (AttributeError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise DesignMetricError("the registry is not JSON bytes") from exc
     if not isinstance(content, Mapping) or content.get("format") != REGISTRY_FORMAT or not isinstance(content.get("metrics"), list):
         raise DesignMetricError(f"format must be {REGISTRY_FORMAT} with a list of metrics")

@@ -484,6 +484,8 @@ def summarize_estimates(
 
     Empty arms or empty viewport blocks produce `None` (never `0`).
     """
+    if type(bootstrap_b) is not int or bootstrap_b < 1:
+        raise ValueError("bootstrap_b must be an integer >= 1")
     valid_rows = [validate_response(r, viewports=viewports) for r in responses if r.get("valid", True)]
     vp_list = tuple(viewports)
     n_vp = len(vp_list)
@@ -499,6 +501,8 @@ def summarize_estimates(
     false_recalls: dict[str, list[int]] = {arm: [] for arm in ARMS}
 
     for row in valid_rows:
+        if row.get("adjudicated") is None or row.get("false_recall") is None:
+            raise ValueError(f"row for participant {row['participant']!r} is ungraded")
         arm = row["arm"]
         vp = row["viewport"]
         adj = _parse_adjudicated(row["adjudicated"])
@@ -617,23 +621,35 @@ def decide(
     bootstrap_b: int = DEFAULT_BOOTSTRAP_B,
     bootstrap_seed: int | str = 0,
     premise_ok: bool = True,
+    exclusion_gap_limit: float = 0.05,
+    exclusion_flags: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Run the full copy trial decision pipeline in strict status order.
 
     Status order:
       1. `fixture-mismatch`
-      2. `insufficient-sample`
-      3. `agreement-below-gate`
-      4. `decided`
+      2. `differential-exclusion`
+      3. `insufficient-sample`
+      4. `ungraded`
+      5. `agreement-below-gate`
+      6. `decided`
     """
     if not isinstance(expected_fixture_digest, str) or not _SHA256_RE.fullmatch(expected_fixture_digest):
         raise ValueError("expected_fixture_digest must be a 64-character lowercase hex SHA-256")
+    if type(min_per_cell) is not int or min_per_cell < 1:
+        raise ValueError("min_per_cell must be an integer >= 1")
+    if type(kappa_window) is not int or kappa_window < 1:
+        raise ValueError("kappa_window must be an integer >= 1")
+    if type(bootstrap_b) is not int or bootstrap_b < 1:
+        raise ValueError("bootstrap_b must be an integer >= 1")
+    if not isinstance(exclusion_gap_limit, (int, float)) or isinstance(exclusion_gap_limit, bool) or exclusion_gap_limit < 0:
+        raise ValueError("exclusion_gap_limit must be a non-negative number")
 
     validated = [validate_response(r, viewports=viewports) for r in responses]
     valid_rows = [r for r in validated if r["valid"]]
 
-    # 1. Fixture digest check (any response whose digest differs blocks with no estimates)
-    seen_digests = sorted({r["fixture_digest"] for r in valid_rows})
+    # 1. Fixture digest check across ALL validated rows (valid and producer-excluded alike)
+    seen_digests = sorted({r["fixture_digest"] for r in validated})
     if any(d != expected_fixture_digest for d in seen_digests):
         return {
             "status": "fixture-mismatch",
@@ -641,7 +657,28 @@ def decide(
             "seen": seen_digests,
         }
 
-    # 2. Sample sufficiency check per (viewport, arm)
+    # 2. Exclusion balance gate (R5 / F5)
+    rates: list[float] = []
+    by_arm_excl: dict[str, dict[str, Any]] = {}
+    for arm in ARMS:
+        arm_rows = [r for r in validated if r["arm"] == arm]
+        allocated = len(arm_rows)
+        excluded_count = sum(1 for r in arm_rows if not r["valid"])
+        rate = (excluded_count / allocated) if allocated > 0 else None
+        if rate is not None:
+            rates.append(rate)
+        by_arm_excl[arm] = {"allocated": allocated, "excluded": excluded_count, "exclusion_rate": rate}
+    max_gap = (max(rates) - min(rates)) if len(rates) >= 2 else 0.0
+    flagged = bool(exclusion_flags and "differential-exclusion" in exclusion_flags)
+    if flagged or max_gap > exclusion_gap_limit:
+        return {
+            "status": "differential-exclusion",
+            "max_gap": max_gap,
+            "gap_limit": exclusion_gap_limit,
+            "by_arm": by_arm_excl,
+        }
+
+    # 3. Sample sufficiency check per (viewport, arm)
     vp_list = tuple(viewports)
     counts: dict[str, dict[str, int]] = {
         vp: {arm: 0 for arm in ARMS} for vp in vp_list
@@ -655,20 +692,33 @@ def decide(
             "counts": counts,
         }
 
-    # 3. Two-grader Cohen's kappa gate over the first `kappa_window` valid responses in grading order
+    # 4. Graded-row completeness check (refuse ungraded rows and omitted false-recall grades cleanly)
     calibration = valid_rows[:kappa_window]
+    ungraded_participants: list[str] = []
+    for r in valid_rows:
+        if r.get("adjudicated") is None or r.get("false_recall") is None:
+            ungraded_participants.append(r["participant"])
+    for r in calibration:
+        if r.get("grades") is None or r.get("false_recall_grades") is None:
+            if r["participant"] not in ungraded_participants:
+                ungraded_participants.append(r["participant"])
+    if ungraded_participants:
+        return {
+            "status": "ungraded",
+            "ungraded_participants": ungraded_participants,
+        }
+
+    # 5. Two-grader Cohen's kappa gate over the first `kappa_window` valid responses in grading order
     kappa_report: dict[str, dict[str, Any]] = {}
     for idx, prop in enumerate(PROPOSITIONS):
         pairs = [_parse_grades(r["grades"])[idx] for r in calibration]
         kappa_report[prop] = cohens_kappa(pairs, threshold=kappa_threshold)
 
-    if any("false_recall_grades" in r and r["false_recall_grades"] is not None for r in calibration):
-        fr_pairs = [
-            (_check_binary(r["false_recall_grades"][0], "g1"), _check_binary(r["false_recall_grades"][1], "g2"))
-            for r in calibration
-            if r.get("false_recall_grades") is not None
-        ]
-        kappa_report["false_recall"] = cohens_kappa(fr_pairs, threshold=kappa_threshold)
+    fr_pairs = [
+        (_check_binary(r["false_recall_grades"][0], "g1"), _check_binary(r["false_recall_grades"][1], "g2"))
+        for r in calibration
+    ]
+    kappa_report["false_recall"] = cohens_kappa(fr_pairs, threshold=kappa_threshold)
 
     if not all(_kappa_row_passes(row, threshold=kappa_threshold) for row in kappa_report.values()):
         return {
@@ -755,7 +805,7 @@ def decide(
             and prop_means["A"]["delegated"] > prop_means["C"]["delegated"]
             and prop_means["C"]["output"] > prop_means["A"]["output"]
         )
-        prediction_verdict = "supported" if expected_ok else "inconclusive"
+        prediction_verdict = "supported" if expected_ok else "refuted"
 
     return {
         "status": "decided",

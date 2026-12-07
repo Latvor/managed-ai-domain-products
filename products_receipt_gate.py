@@ -17,6 +17,7 @@ caller from the tenant registry at run time; none are kept here.
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime
 
@@ -26,12 +27,19 @@ SCHEMA = "narrow-tunnel-receipt/1"
 AXES = ("throughput", "quality", "cost", "scope")
 RATE_TOLERANCE = 0.01
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-# Field names whose string values name who or what was measured rather than how much.
-IDENTIFYING_FIELDS = frozenset({
-    "account", "accounts", "client", "clients", "customer", "customers", "org", "orgs",
-    "organization", "organizations", "repo", "repos", "repository", "repositories", "tenant",
-    "tenants", "workspace", "workspaces",
+# Field names whose values name who or what was measured rather than how much.
+_SINGULAR_IDENTIFYING = frozenset({
+    "account", "client", "customer", "org", "organization", "repo", "repository", "tenant",
+    "workspace",
 })
+_PLURAL_IDENTIFYING = frozenset({
+    "accounts", "clients", "customers", "orgs", "organizations", "repos", "repositories",
+    "tenants", "workspaces",
+})
+IDENTIFYING_FIELDS = _SINGULAR_IDENTIFYING | _PLURAL_IDENTIFYING
+_COUNT_TOKENS = frozenset({"count", "counts", "total", "totals", "num", "number"})
+_NON_COUNT_TOKENS = frozenset({"id", "ids", "name", "names", "slug", "slugs", "key", "keys", "handle", "handles"})
+_FIELD_TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|[0-9]+")
 # A tenant or customer named in a key=value, key: value or path form (`tenant: x`, `customers/x`).
 _SLUG = re.compile(
     r"\b(?:tenants?|customers?)(?:[_-](?:id|slug|name))?\s*[:=/]\s*[\"']?[a-z0-9][\w.-]*", re.IGNORECASE
@@ -136,42 +144,80 @@ def _source_smells(receipt: Mapping, route: str) -> list[Smell]:
     return smells
 
 
-def _strings(value: object, path: str = "", field: str = "") -> Iterator[tuple[str, str, str]]:
-    """Every (path, enclosing field name, text) in a JSON value; a key belongs to its enclosing field."""
+def _normalize_text(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text)
+    return "".join(ch for ch in normalized if unicodedata.category(ch) != "Cf")
+
+
+def _field_tokens(field: str) -> tuple[str, ...]:
+    return tuple(token.lower() for token in _FIELD_TOKEN.findall(_normalize_text(field)))
+
+
+def _is_identifying_field(field: str) -> bool:
+    tokens = _field_tokens(field)
+    return bool(tokens) and any(token in IDENTIFYING_FIELDS for token in tokens)
+
+
+def _allows_count_scalar(field: str) -> bool:
+    tokens = _field_tokens(field)
+    if not tokens:
+        return False
+    if len(tokens) == 1:
+        return tokens[0] in _PLURAL_IDENTIFYING
+    return tokens[-1] in _COUNT_TOKENS and not any(token in _NON_COUNT_TOKENS for token in tokens)
+
+
+def _walk_values(
+    value: object, path: str = "", field: str = "", *, in_list: bool = False
+) -> Iterator[tuple[str, str, object, bool]]:
+    """Every (path, enclosing field name, scalar or key, in_list) in a JSON value."""
     if isinstance(value, Mapping):
         for key, item in value.items():
             here = f"{path}.{key}" if path else str(key)
-            yield here, field, str(key)
-            yield from _strings(item, here, str(key))
+            yield here, field, str(key), in_list
+            yield from _walk_values(item, here, str(key), in_list=False)
     elif isinstance(value, list):
         for index, item in enumerate(value):
-            yield from _strings(item, f"{path}[{index}]", field)
-    elif isinstance(value, str):
-        yield path, field, value
+            yield from _walk_values(item, f"{path}[{index}]", field, in_list=True)
+    elif value is not None:
+        yield path, field, value, in_list
+
+
+def _strings(value: object, path: str = "", field: str = "") -> Iterator[tuple[str, str, str]]:
+    """Every (path, enclosing field name, text) in a JSON value; a key belongs to its enclosing field."""
+    for here, enclosing, item, _in_list in _walk_values(value, path, field):
+        if isinstance(item, str):
+            yield here, enclosing, item
 
 
 def _name_pattern(name: str) -> re.Pattern[str]:
-    words = [w for w in re.split(r"[\s_-]+", name.strip()) if w]
+    cleaned = _normalize_text(name).strip()
+    words = [w for w in re.split(r"[\s_-]+", cleaned) if w]
     return re.compile(r"(?<![A-Za-z0-9])" + r"[\s_-]*".join(map(re.escape, words)) + r"(?![A-Za-z0-9])", re.IGNORECASE)
 
 
 def _anonymity_smells(receipt: Mapping, route: str, customers: Iterable[str], hosts: frozenset[str]) -> list[Smell]:
-    names = [(name, _name_pattern(name)) for name in customers if str(name).strip()]
+    names = [(name, _name_pattern(name)) for name in customers if _normalize_text(str(name)).strip()]
     smells = []
-    for path, field, text in _strings(receipt):
-        if field.lower() in IDENTIFYING_FIELDS:
-            smells.append(Smell("receipt-identifier-field", route, f"{path} names a {field.lower()}"))
-        smells += [Smell("receipt-customer-leak", route, f"{path} names customer {n!r}") for n, p in names if p.search(text)]
-        if slug := _SLUG.search(text):
-            smells.append(Smell("receipt-customer-leak", route, f"{path} carries the identifier {slug.group(0)!r}"))
-        if any(p.search(line) for p in _CODE for line in text.splitlines()):
-            smells.append(Smell("receipt-code-leak", route, f"{path} carries source code or a source locator"))
-        if _EMAIL.search(text):
-            smells.append(Smell("receipt-contact-leak", route, f"{path} carries a contact address"))
-        smells += [
-            Smell("receipt-host-leak", route, f"{path} links {host}")
-            for host in (h.lower() for h in _URL.findall(text)) if host not in hosts
-        ]
+    for path, field, item, in_list in _walk_values(receipt):
+        if isinstance(item, str):
+            if _is_identifying_field(field):
+                smells.append(Smell("receipt-identifier-field", route, f"{path} names a {field.lower()}"))
+            text = _normalize_text(item)
+            smells += [Smell("receipt-customer-leak", route, f"{path} names customer {n!r}") for n, p in names if p.search(text)]
+            if slug := _SLUG.search(text):
+                smells.append(Smell("receipt-customer-leak", route, f"{path} carries the identifier {slug.group(0)!r}"))
+            if any(p.search(line) for p in _CODE for line in text.splitlines()):
+                smells.append(Smell("receipt-code-leak", route, f"{path} carries source code or a source locator"))
+            if _EMAIL.search(text):
+                smells.append(Smell("receipt-contact-leak", route, f"{path} carries a contact address"))
+            smells += [
+                Smell("receipt-host-leak", route, f"{path} links {host}")
+                for host in (h.lower() for h in _URL.findall(text)) if host not in hosts
+            ]
+        elif _is_identifying_field(field):
+            if in_list or not (_count(item) and _allows_count_scalar(field)):
+                smells.append(Smell("receipt-identifier-field", route, f"{path} names a {field.lower()}"))
     return smells
 
 

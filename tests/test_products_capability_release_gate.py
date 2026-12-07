@@ -21,6 +21,7 @@ from products_capability_release import (
     FrameRef,
     Held,
     MeasureChip,
+    ReleaseObservationPolicy,
     ReleaseUnitBatch,
     Relevance,
     TryIt,
@@ -505,6 +506,28 @@ class CapabilityReleaseGateTests(unittest.TestCase):
         no_schema_sys = SimpleNamespace(domain_selection=SimpleNamespace(schemas={}, validate_record=lambda _: None))
         cand = with_ctx(self.valid, system=no_schema_sys)
         self.assertEqual(qualify_release_candidate(cand), Held(CAPABILITY, "mounted-release-schema-missing"))
+
+    def test_derive_release_units_handles_verified_pair_held_changes_and_policy_plumbing(self) -> None:
+        # 1) VerifiedPair branch with held derivation change must not raise AttributeError.
+        bad_pair = SimpleNamespace(
+            previous=SimpleNamespace(pin=SimpleNamespace(product_id="p", edition=1, sha256="a" * 64)),
+            current=SimpleNamespace(pin=SimpleNamespace(product_id="p", edition=1, sha256="a" * 64)),
+            binding=SimpleNamespace(
+                product="p", from_edition_sha256="a" * 64, to_edition_sha256="a" * 64,
+                published_at=None, prior_claims={}, current_claims={}, entries=(),
+            ),
+            input_sha256="b" * 64,
+        )
+        batch = derive_release_units(bad_pair)
+        self.assertEqual(batch.accepted, ())
+        self.assertEqual(batch.held, (Held("", "cru-pair-invalid"),))
+
+        # 2) Policy plumbing allows caller to disable hype check in derive_release_units / qualify_release_candidate.
+        hyped = recopy(self.valid, "You can now open your saved views with powerful detail.")
+        self.assertIsInstance(qualify_release_candidate(hyped), Held)
+        no_hype = ReleaseObservationPolicy(check_hype=False)
+        self.assertIsInstance(qualify_release_candidate(hyped, policy=no_hype), bytes)
+        self.assertEqual(len(derive_release_units([hyped], policy=no_hype).accepted), 1)
 
 
 if __name__ == "__main__":

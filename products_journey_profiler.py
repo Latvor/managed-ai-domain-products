@@ -23,7 +23,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from products_journey_growth_bounds import evaluate_journey_growth_bounds
+from products_journey_growth_bounds import (
+    evaluate_journey_growth_bounds,
+    validate_node_growth_fields,
+)
 
 sys.dont_write_bytecode = True
 
@@ -41,6 +44,38 @@ PRODUCT_LENSES: frozenset[str] = frozenset(
     }
 )
 TRIAD_CHANNELS: tuple[str, ...] = ("C_journey", "C_graph", "C_fidelity")
+TRIAD_FIELDS: frozenset[str] = frozenset({"model_floor", "mechanism", "channels"})
+TRIAD_MECHANISMS: frozenset[str] = frozenset(
+    {"A_direct_triad", "A_direct_triad_with_repo_invariants", "mechanism_a"}
+)
+NODE_FIELDS: frozenset[str] = frozenset(
+    {
+        "id",
+        "kind",
+        "surface",
+        "daily_frequency",
+        "cognitive_decisions",
+        "clicks_or_switches",
+        "wait_ms",
+        "recovery_loop_cost",
+        "contract_seam",
+        "growth_class",
+        "enforced_by",
+        "control_mode",
+        "control_mode_policy",
+        "read_share",
+        "ceiling_violation",
+        "solver_contract_verified",
+        "loop_multiplier",
+        "safety_boundary_reason",
+        "bounds",
+        "trajectory",
+        "workload",
+    }
+)
+SIBLING_FLOW_FIELDS: frozenset[str] = frozenset(
+    {"flow_id", "dimension", "steps_count", "has_recovery", "surfaces", "daily_cost_score"}
+)
 NODE_KINDS: frozenset[str] = frozenset(
     {"step", "decision", "wait", "error", "recovery", "terminal"}
 )
@@ -158,9 +193,7 @@ def _validate_edition_pin(raw: Any, *, context: str) -> dict[str, Any]:
     }
 
 
-def _validate_distribution_envelope(raw: Any) -> dict[str, Any] | None:
-    if raw is None:
-        return None
+def _validate_distribution_envelope(raw: Any) -> dict[str, Any]:
     _require(isinstance(raw, Mapping), "distribution_envelope must be an object")
     keys = set(raw.keys())
     _require(
@@ -260,16 +293,22 @@ def _validate_triad_contract(doc: Mapping[str, Any]) -> dict[str, Any]:
     triad = doc.get("triad_contract")
     if not isinstance(triad, Mapping):
         raise TypeError("triad_contract must be an object")
-    model_floor = str(triad.get("model_floor", "")).strip()
-    _require(bool(model_floor), "triad_contract.model_floor must be non-empty")
+    extra = sorted(set(triad.keys()) - TRIAD_FIELDS)
+    _require(not extra, f"triad_contract carries unsupported keys: {extra}")
+    raw_floor = triad.get("model_floor")
+    _require(isinstance(raw_floor, str) and bool(raw_floor.strip()), "triad_contract.model_floor must be non-empty")
+    model_floor = raw_floor.strip()
     mech = triad.get("mechanism")
-    _require(isinstance(mech, str) and bool(mech.strip()), "triad_contract.mechanism must be non-empty")
+    _require(
+        isinstance(mech, str) and mech in TRIAD_MECHANISMS,
+        f"triad_contract.mechanism must be one of {sorted(TRIAD_MECHANISMS)}",
+    )
     ch = triad.get("channels")
     _require(
         isinstance(ch, list) and set(ch) == set(TRIAD_CHANNELS) and len(ch) == len(TRIAD_CHANNELS),
         f"triad_contract.channels must contain exactly {list(TRIAD_CHANNELS)}",
     )
-    return {"channels": list(TRIAD_CHANNELS), "mechanism": mech.strip(), "model_floor": model_floor}
+    return {"channels": list(TRIAD_CHANNELS), "mechanism": mech, "model_floor": model_floor}
 
 
 def _validate_nodes(raw_nodes: Any) -> dict[str, dict[str, Any]]:
@@ -277,6 +316,8 @@ def _validate_nodes(raw_nodes: Any) -> dict[str, dict[str, Any]]:
     nodes: dict[str, dict[str, Any]] = {}
     for row in raw_nodes:
         _require(isinstance(row, Mapping), "every node must be an object")
+        extra_node_keys = sorted(set(row.keys()) - NODE_FIELDS)
+        _require(not extra_node_keys, f"node carries unsupported keys: {extra_node_keys}")
         nid = row.get("id")
         _require(isinstance(nid, str) and bool(nid.strip()), "node requires non-empty id")
         _require(nid not in nodes, f"duplicate node id {nid!r}")
@@ -299,6 +340,7 @@ def _validate_nodes(raw_nodes: Any) -> dict[str, dict[str, Any]]:
             _require(isinstance(seam.get("verified"), bool), f"contract_seam.verified on {nid!r} must be bool")
             if "edition_pin" in seam:
                 _validate_edition_pin(seam["edition_pin"], context=f"nodes[{nid!r}].contract_seam")
+        validate_node_growth_fields(nid, row)
         nodes[nid] = dict(row)
     return nodes
 
@@ -344,13 +386,15 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
 
 def step_unit_cost(node: Mapping[str, Any]) -> float:
     """Compute weighted single-execution cost for one journey node."""
-    return round(
+    val = round(
         float(node["cognitive_decisions"]) * WEIGHT_COGNITIVE
         + float(node["clicks_or_switches"]) * WEIGHT_CLICK_OR_SWITCH
         + (float(node["wait_ms"]) / 1000.0) * WEIGHT_WAIT_SECOND
         + float(node["recovery_loop_cost"]),
         4,
     )
+    _require(math.isfinite(val), f"non-finite step unit cost on {node.get('id')!r}")
+    return val
 
 
 def _shortest_path_cost(
@@ -386,7 +430,7 @@ def _reachability(
     terminals: set[str],
     outgoing: Mapping[str, list[dict[str, Any]]],
     incoming: Mapping[str, list[dict[str, Any]]],
-) -> tuple[set[str], set[str]]:
+) -> tuple[set[str], set[str], set[str]]:
     fwd: set[str] = {entry}
     q: deque[str] = deque([entry])
     while q:
@@ -397,6 +441,14 @@ def _reachability(
             if edge["target"] not in fwd:
                 fwd.add(edge["target"])
                 q.append(edge["target"])
+    structural_fwd: set[str] = {entry}
+    sq: deque[str] = deque([entry])
+    while sq:
+        cur = sq.popleft()
+        for edge in outgoing.get(cur, ()):
+            if edge["target"] not in structural_fwd:
+                structural_fwd.add(edge["target"])
+                sq.append(edge["target"])
     rev: set[str] = set(terminals)
     rq: deque[str] = deque(terminals)
     while rq:
@@ -407,16 +459,16 @@ def _reachability(
             if edge["source"] not in rev:
                 rev.add(edge["source"])
                 rq.append(edge["source"])
-    return fwd, rev
+    return fwd, rev, structural_fwd - fwd
 
 
 def _detect_sibling_asymmetries(raw_siblings: Any) -> list[dict[str, Any]]:
-    if raw_siblings is None:
-        return []
     _require(isinstance(raw_siblings, list), "sibling_flows must be a list")
     by_dim: dict[str, list[Mapping[str, Any]]] = {}
     for row in raw_siblings:
         _require(isinstance(row, Mapping), "sibling flow must be an object")
+        extra = sorted(set(row.keys()) - SIBLING_FLOW_FIELDS)
+        _require(not extra, f"sibling flow carries unsupported keys: {extra}")
         dim = row.get("dimension")
         _require(dim in SIBLING_DIMENSIONS, f"invalid sibling dimension {dim!r}")
         _require(isinstance(row.get("flow_id"), str) and bool(row["flow_id"].strip()), "sibling flow requires flow_id")
@@ -450,9 +502,12 @@ def _detect_sibling_asymmetries(raw_siblings: Any) -> list[dict[str, Any]]:
 def _detect_structural_anomalies(
     nodes: Mapping[str, Mapping[str, Any]],
     edges: Sequence[Mapping[str, Any]],
+    entry: str,
     terminals: set[str],
     reachable: set[str],
-    can_reach_terminal: set[str],
+    can_reach_target: set[str],
+    gated_only: set[str],
+    e2e_cost: float | None,
     outgoing: Mapping[str, list[dict[str, Any]]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     anomalies: list[dict[str, Any]] = []
@@ -462,20 +517,50 @@ def _detect_structural_anomalies(
         if term not in reachable:
             anomalies.append({"code": "unreachable-terminal", "node_id": term, "detail": "terminal unreachable from entry"})
 
+    if e2e_cost is None:
+        anomalies.append({
+            "code": "unreachable-goal-terminal",
+            "node_id": entry,
+            "detail": "no non-error path reaches any goal terminal",
+        })
+
     for nid in sorted(reachable):
         node = nodes[nid]
         outs = outgoing.get(nid, [])
-        if nid not in terminals and nid not in can_reach_terminal:
-            anomalies.append({"code": "dead-end-node", "node_id": nid, "detail": "no path reaches any terminal node"})
+        if nid not in terminals and nid not in can_reach_target:
+            anomalies.append({"code": "dead-end-node", "node_id": nid, "detail": "no path reaches any goal terminal"})
         if node["kind"] == "error":
             has_rec = any(
                 ("recovery" in e.get("roles", (e["kind"],)))
                 and float(e["probability"]) > 0.0
-                and e["target"] in can_reach_terminal
+                and e["target"] in can_reach_target
                 for e in outs
             )
             if not has_rec:
                 anomalies.append({"code": "missing-recovery-path", "node_id": nid, "detail": "error node lacks recovery edge to active flow"})
+        seam = node.get("contract_seam")
+        if seam is not None:
+            rejoin_overlaps.append({
+                "domain": seam["domain"],
+                "node_id": nid,
+                "surface": node["surface"],
+                "target": seam["target"],
+                "verified": seam["verified"],
+            })
+            if not seam["verified"]:
+                anomalies.append({
+                    "code": "unverified-product-code-seam",
+                    "node_id": nid,
+                    "detail": f"unverified seam to domain={seam['domain']} target={seam['target']}",
+                })
+
+    for nid in sorted(gated_only):
+        node = nodes[nid]
+        anomalies.append({
+            "code": "zero-probability-gated-subgraph",
+            "node_id": nid,
+            "detail": "node reachable only through probability=0 edges",
+        })
         seam = node.get("contract_seam")
         if seam is not None:
             rejoin_overlaps.append({
@@ -511,8 +596,6 @@ def _detect_structural_anomalies(
 
 
 def _validate_goal_terminals(raw_goals: Any, terminals: set[str]) -> tuple[set[str], bool]:
-    if raw_goals is None:
-        return set(terminals), False
     _require(isinstance(raw_goals, list) and len(raw_goals) > 0, "goal_terminals must be a non-empty list when provided")
     goals: set[str] = set()
     for goal in raw_goals:
@@ -531,14 +614,22 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     _require(isinstance(jid, str) and bool(jid.strip()), "journey_id must be non-empty")
     lens = doc.get("lens")
     _require(lens in PRODUCT_LENSES, f"unsupported lens {lens!r}; expected one of {sorted(PRODUCT_LENSES)}")
-    workload_mode = doc.get("workload_mode")
-    if workload_mode is not None:
+    workload_mode: str | None = None
+    if "workload_mode" in doc:
+        wm = doc["workload_mode"]
         _require(
-            workload_mode in WORKLOAD_MODES,
-            f"unsupported workload_mode {workload_mode!r}; expected one of {sorted(WORKLOAD_MODES)}",
+            isinstance(wm, str) and wm in WORKLOAD_MODES,
+            f"unsupported workload_mode {wm!r}; expected one of {sorted(WORKLOAD_MODES)}",
         )
-    distribution_envelope = _validate_distribution_envelope(doc.get("distribution_envelope"))
-    _validate_provenance(doc.get("provenance"))
+        workload_mode = wm
+    distribution_envelope = (
+        _validate_distribution_envelope(doc["distribution_envelope"])
+        if "distribution_envelope" in doc
+        else None
+    )
+    if "provenance" in doc:
+        _require(doc["provenance"] is not None, "provenance must be an object")
+        _validate_provenance(doc["provenance"])
     if "horizon_days" in doc:
         _require(type(doc["horizon_days"]) is int and doc["horizon_days"] >= 1, "horizon_days must be an integer >= 1")
     if "weight_by_growth" in doc:
@@ -554,7 +645,10 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         _require(isinstance(term, str) and term in nodes, f"unknown terminal_node {term!r}")
         terminals.add(term)
 
-    goal_terminals, has_explicit_goals = _validate_goal_terminals(doc.get("goal_terminals"), terminals)
+    if "goal_terminals" in doc:
+        goal_terminals, has_explicit_goals = _validate_goal_terminals(doc["goal_terminals"], terminals)
+    else:
+        goal_terminals, has_explicit_goals = set(terminals), False
 
     edges = _validate_edges(doc.get("edges"), nodes)
     outgoing: dict[str, list[dict[str, Any]]] = {}
@@ -563,8 +657,10 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         outgoing.setdefault(edge["source"], []).append(edge)
         incoming.setdefault(edge["target"], []).append(edge)
 
-    reachable, can_reach_terminal = _reachability(entry, terminals, outgoing, incoming)
+    target_terminals = goal_terminals if has_explicit_goals else terminals
+    reachable, can_reach_target, gated_only = _reachability(entry, target_terminals, outgoing, incoming)
     e2e_cost, e2e_path, e2e_hops = _shortest_path_cost(entry, goal_terminals, nodes, outgoing)
+    _require(e2e_cost is None or math.isfinite(e2e_cost), "non-finite end-to-end journey cost")
 
     hotspots: list[dict[str, Any]] = []
     total_daily = 0.0
@@ -573,7 +669,9 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         unit = step_unit_cost(node)
         freq = float(node["daily_frequency"])
         daily = round(freq * unit, 4)
+        _require(math.isfinite(daily), f"non-finite daily compounding cost on {nid!r}")
         total_daily += daily
+        _require(math.isfinite(total_daily), "non-finite total daily compounding cost")
         if freq >= HIGH_FREQUENCY_DAILY_MIN:
             hotspots.append({
                 "daily_compounding_cost": daily,
@@ -585,9 +683,10 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     hotspots.sort(key=lambda r: (-float(r["daily_compounding_cost"]), str(r["node_id"])))
 
     anomalies, rejoin_overlaps = _detect_structural_anomalies(
-        nodes, edges, terminals, reachable, can_reach_terminal, outgoing
+        nodes, edges, entry, terminals, reachable, can_reach_target, gated_only, e2e_cost, outgoing
     )
-    anomalies.extend(_detect_sibling_asymmetries(doc.get("sibling_flows")))
+    if "sibling_flows" in doc:
+        anomalies.extend(_detect_sibling_asymmetries(doc["sibling_flows"]))
 
     growth_cost, growth_assessments, growth_anomalies = evaluate_journey_growth_bounds(
         nodes,
@@ -621,9 +720,11 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     if distribution_envelope is not None:
         report["distribution_envelope"] = distribution_envelope
     if growth_cost is not None:
-        report["growth_bounds_schema"] = growth_cost["growth_bounds_schema"]
+        if "growth_bounds_schema" in growth_cost:
+            report["growth_bounds_schema"] = growth_cost["growth_bounds_schema"]
         report["growth_compounding_cost"] = growth_cost
-        report["top_growth_cliff_step"] = growth_cost["top_growth_cliff_step"]
+        if "top_growth_cliff_step" in growth_cost:
+            report["top_growth_cliff_step"] = growth_cost["top_growth_cliff_step"]
     if growth_assessments:
         report["growth_capacity_assessments"] = growth_assessments
     return report
@@ -638,10 +739,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         args = parser.parse_args(argv)
         doc = load_strict_json(Path(args.journey))
         report = profile_journey_graph(doc)
-    except (ValueError, OSError, KeyError, TypeError) as exc:
+        payload = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    except (ValueError, OSError, KeyError, TypeError, OverflowError, ImportError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2
-    sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    sys.stdout.write(payload)
     return 0
 
 

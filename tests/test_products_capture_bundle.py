@@ -252,6 +252,25 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(codes(landing, product, renders=[drawn]), set())
         self.assertEqual(json.loads(drawn)["view"], "task")
 
+    def test_bundle_scene_carries_apex_goal_and_checks_render_parity(self):
+        doc = bundle_document()
+        doc["info"]["goals"][0]["apex"] = True
+        apex_bundle = read(doc)
+        apex_id = apex_bundle.goals[0].goal_id
+        other_id = apex_bundle.goals[1].goal_id
+        matching = scene_document(apex_bundle, "info")
+        self.assertTrue(next(n for n in matching["nodes"] if n["id"] == apex_id).get("apex"))
+        self.assertEqual({s.code for s in landing_render_smells(apex_bundle, [encode(matching)])}, set())
+
+        # Marking a non-apex goal as apex fails parity.
+        wrong_apex = scene_document(apex_bundle, "info")
+        for node in wrong_apex["nodes"]:
+            if node["id"] == apex_id:
+                node.pop("apex", None)
+            elif node["id"] == other_id:
+                node["apex"] = True
+        self.assertEqual({s.code for s in landing_render_smells(apex_bundle, [encode(wrong_apex)])}, {"scene-diverges"})
+
 
 if __name__ == "__main__":
     unittest.main()

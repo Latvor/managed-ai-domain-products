@@ -322,11 +322,18 @@ def classify_opportunity(
                 STATUS_UNVERIFIED_EXPLANATION,
                 "explanation lacks a known kind, owner authority or evidence digest",
             )
-        if status == STATUS_PROMISE_REVISED and explanation.get("edition") == promise["edition"]:
-            return done(
-                STATUS_UNVERIFIED_EXPLANATION,
-                "promise revision names the same edition the user was served",
-            )
+        if status == STATUS_PROMISE_REVISED:
+            revised_edition = _optional_text(explanation.get("edition"))
+            if revised_edition is None:
+                return done(
+                    STATUS_UNVERIFIED_EXPLANATION,
+                    "promise revision lacks a revised edition",
+                )
+            if revised_edition == promise["edition"]:
+                return done(
+                    STATUS_UNVERIFIED_EXPLANATION,
+                    "promise revision names the same edition the user was served",
+                )
         assert status is not None
         return done(status, f"owner-verified {kind}")
 

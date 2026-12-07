@@ -229,6 +229,33 @@ class CopyTrialSessionTests(unittest.TestCase):
         ):
             self.assertIn(needle, html)
 
+    def test_store_refuses_unfinished_or_duplicate_sessions_and_strict_prior_use_and_html_lock(self) -> None:
+        harness = cts.SessionHarness("seed-dedupe", FROZEN_DIGEST)
+        _, s, _ = harness.screen_and_allocate(
+            viewport="1365x768", inner_width=1365, inner_height=768, consent=True, prior_use="no",
+        )
+        assert s is not None
+        with self.assertRaises(ValueError):
+            harness.store(s)  # unfinished valid session at step='ready'
+        s.mark_fixture_decoded(FROZEN_DIGEST)
+        s.start_exposure(0.0, 5000.0, visibility_ok=True)
+        s.submit_probes(["a", "b", "c", "d"])
+        s.submit_reveal(["e", "f", "g", "h"])
+        harness.store(s)
+        with self.assertRaises(ValueError):
+            harness.store(s)  # duplicate retry
+
+        for bad_prior in ("Yes", 1, "true"):
+            with self.subTest(bad_prior=bad_prior), self.assertRaises(ValueError):
+                harness.screen_and_allocate(
+                    viewport="1365x768", inner_width=1365, inner_height=768, consent=True, prior_use=bad_prior,
+                )
+
+        html = (ROOT / "examples" / "copy-trial-session.html").read_text(encoding="utf-8")
+        self.assertIn("JSON.stringify", html)
+        self.assertIn("sessionStorage.removeItem(SESSION_KEY)", html)
+        self.assertIn("if (allocating", html)
+
 
 if __name__ == "__main__":
     unittest.main()

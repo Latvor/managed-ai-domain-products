@@ -220,6 +220,41 @@ class AttestationTest(unittest.TestCase):
         self.assertEqual(observed["capture_sha256"], digest(encode(load("tour-session.json"))))
         self.assertEqual(copy.deepcopy(load("tour-session.json")), session_for())
 
+    def test_replay_checks_owed_transitions_views_interrupt_timing_and_box_area(self):
+        # 1) Dropping the first choice's transition before the second choice must emit transition-missing.
+        skipped_first = session_for()
+        skipped_first["events"] = [
+            e for e in skipped_first["events"] if not (e["type"] == "transition" and e["animation"] == "info-to-task")
+        ]
+        self.assertIn("transition-missing", session_codes(skipped_first))
+
+        # 2) State reporting wrong view must emit session-off-tree.
+        bad_view = session_for()
+        bad_view["events"][0]["view"] = "hotspots"
+        self.assertIn("session-off-tree", session_codes(bad_view))
+
+        # 3) Canvas input after tour finished must not satisfy interrupt requirement.
+        late_interrupt = session_for()
+        late_interrupt["events"] = [e for e in late_interrupt["events"] if e["type"] != "canvas-input"]
+        late_interrupt["events"].append({"t_ms": 3400, "type": "canvas-input", "input": "pointer", "target": "core"})
+        self.assertIn("interrupt-unexercised", session_codes(late_interrupt))
+
+        # 4) Zero-area landmark or overlay box must be rejected as session-malformed.
+        zero_lm = session_for()
+        zero_lm["landmarks"][0]["box"] = [10, 10, 0, 0]
+        self.assertIn("session-malformed", session_codes(zero_lm))
+
+        # 5) Non-finite box value must be rejected as session-malformed.
+        nan_bytes = encode(session_for()).replace(b"260", b"NaN", 1)
+        nan_smells = tour_session_smells([nan_bytes], encode(load("guided-tour.json")), MANIFEST, {}.get)
+        self.assertEqual({s.code for s in nan_smells}, {"session-malformed"})
+
+        # 6) Choice naming a transition without a view gets a static smell.
+        bad_tour = load("guided-tour.json")
+        bad_tour["nodes"]["start"]["choices"][1]["transition"] = "info-to-task"
+        bad_tour["nodes"]["start"]["choices"][1].pop("view", None)
+        self.assertIn("transition-mismatched", {s.code for s in tour_smells(encode(bad_tour), MANIFEST)})
+
 
 if __name__ == "__main__":
     unittest.main()

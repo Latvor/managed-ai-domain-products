@@ -341,10 +341,10 @@ class _Facts:
             raise _fail(subject, f"format must be {kind}/1")
         if kind == LIVING_PRODUCT:
             product = _product(content, subject)
-            self._once(self.products, product.product_id, product, subject)
+            self._once(self.products, product.product_id.casefold(), product, subject)
         elif kind == BRAND_MARK:
             mark = _mark(content, subject)
-            self._once(self.marks, mark.mark_id, mark, subject)
+            self._once(self.marks, mark.mark_id.casefold(), mark, subject)
         elif kind == COPY_RULE:
             self._rule(content, subject)
         elif kind == POSITIONING:
@@ -379,7 +379,7 @@ class _Facts:
     def context(self) -> TenantContext:
         for product in self.products.values():
             if product.living and product.mark_id is not None:
-                mark = self.marks.get(product.mark_id)
+                mark = self.marks.get(product.mark_id.casefold())
                 if mark is None or mark.status != "living":
                     raise TenantContextError("unknown-mark", f"{product.product_id} draws {product.mark_id}, which is not a living mark")
         return TenantContext(
@@ -412,7 +412,7 @@ def discover_tenant_context(records: Iterable[Mapping]) -> TenantContext:
     """
     facts = _Facts()
     for record in records:
-        if not isinstance(record, Mapping) or not record.get("active", True):
+        if not isinstance(record, Mapping) or record.get("active", True) is not True:
             continue
         typed = domain_record(record)
         if typed is None:

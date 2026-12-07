@@ -225,6 +225,14 @@ class TrialSession:
             self.exclusion_reason = reason
 
 
+def _parse_prior_use(prior_use: bool | str) -> str:
+    if prior_use is True or prior_use == "yes":
+        return "yes"
+    if prior_use is False or prior_use == "no":
+        return "no"
+    raise ValueError(f"prior_use must be True/False or 'yes'/'no', got {prior_use!r}")
+
+
 class SessionHarness:
     """Coordinates pre-allocation screening, stratum counters, and stored rows for a trial run."""
 
@@ -239,11 +247,13 @@ class SessionHarness:
         self.expected_fixture_digest = expected_fixture_digest
         self.viewports = tuple(viewports)
         self._stratum_next_k: dict[tuple[str, str], int] = {}
+        self._stored_participants: set[str] = set()
+        self._stored_allocations: set[tuple[str, str, int]] = set()
         self.screened_out: list[dict[str, Any]] = []
         self.rows: list[dict[str, Any]] = []
 
     def next_index(self, viewport: str, prior_use: bool | str) -> int:
-        pu = "yes" if prior_use is True or prior_use == "yes" else "no"
+        pu = _parse_prior_use(prior_use)
         return self._stratum_next_k.get((viewport, pu), 0)
 
     def screen_and_allocate(
@@ -264,7 +274,7 @@ class SessionHarness:
         if viewport not in self.viewports:
             raise ValueError(f"viewport must be one of {self.viewports}")
         req_w, req_h = parse_viewport(viewport)
-        pu = "yes" if prior_use is True or prior_use == "yes" else "no"
+        pu = _parse_prior_use(prior_use)
 
         if not consent:
             self.screened_out.append({"viewport": viewport, "reason": "no-consent"})
@@ -298,8 +308,22 @@ class SessionHarness:
         return True, session, None
 
     def store(self, session: TrialSession) -> dict[str, Any]:
-        """Validate and append the session's row to the run log."""
+        """Validate and append a finished or excluded session's row once to the run log."""
+        if session.step != "complete" and session.valid:
+            raise ValueError(f"cannot store unfinished valid session at step {session.step!r}")
+        if session.participant in self._stored_participants:
+            raise ValueError(f"duplicate stored session for participant {session.participant!r}")
+        alloc_key = (
+            (session.viewport, session.prior_use, session.allocation_index)
+            if session.allocation_index is not None
+            else None
+        )
+        if alloc_key is not None and alloc_key in self._stored_allocations:
+            raise ValueError(f"duplicate stored session for allocation {alloc_key!r}")
         row = session.to_stored_row(viewports=self.viewports)
+        self._stored_participants.add(session.participant)
+        if alloc_key is not None:
+            self._stored_allocations.add(alloc_key)
         self.rows.append(row)
         return row
 

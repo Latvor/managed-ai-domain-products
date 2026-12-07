@@ -144,7 +144,7 @@ class _Outdated(ValueError):
 
 
 def _number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
 
 
 def _box(value: object, name: str) -> Box | None:
@@ -174,7 +174,7 @@ def _size(viewport: object) -> tuple[int, int]:
 def _parse(artifact: bytes) -> _Capture:
     try:
         content = json.loads(artifact.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise _Malformed("the artifact is not JSON") from exc
     if isinstance(content, Mapping) and content.get("format") == "signed-out-capture/1":
         raise _Outdated(f"format signed-out-capture/1 requires an upgrade to {CAPTURE_FORMAT}")
@@ -367,11 +367,15 @@ def _after_smells(
     if capture.active is None or capture.active not in fields:
         smells.append(Smell("intent-focus-lost", route, f"{label}: focus is on {capture.active or 'nothing'}, not the intent field"))
     islands = _islands(capture.document, markup)
+    island_keys = [i.attrs["data-island"] for i in islands]
+    unique_island_keys = set(island_keys)
+    if len(unique_island_keys) != len(island_keys):
+        smells.append(Smell("capture-malformed", route, f"{label}: duplicate data-island keys in canvas markup"))
     lit = _lit(capture, markup)
     if not lit:
         smells.append(Smell("intent-no-response", route, f"{label}: the question lights no island"))
-    elif len(lit) == len(islands) and len(islands) > 1:
-        smells.append(Smell("guide-highlight-everything", route, f"{label}: the question lights all {len(islands)} islands"))
+    elif len(lit) == len(unique_island_keys) and len(unique_island_keys) > 1:
+        smells.append(Smell("guide-highlight-everything", route, f"{label}: the question lights all {len(unique_island_keys)} islands"))
     elif not {i.attrs["data-island"] for i in _seen_islands(capture, markup)} & lit:
         smells.append(Smell("response-offscreen", route, f"{label}: no lit island is in the first viewport"))
     elif any(intent.answer_islands != lit for intent in intents):
@@ -396,7 +400,7 @@ def _oracle_smells(
     label = capture.label
     try:
         observed = oracle(capture.digest)
-    except (LookupError, OSError, ValueError) as exc:
+    except Exception as exc:
         return [Smell("oracle-unavailable", route, f"{label}: the evidence oracle failed: {type(exc).__name__}")]
     if observed is None:
         return [Smell("capture-unattested", route, f"{label}: the evidence oracle has no observation of {capture.digest[:12]}")]
@@ -409,6 +413,10 @@ def _oracle_smells(
     smells = []
     if observed.get("run") != capture.run:
         smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw run {observed.get('run')!r}, the capture claims {capture.run!r}"))
+    if "route" in observed and observed.get("route") != capture.route:
+        smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw route {observed.get('route')!r}, the capture claims {capture.route!r}"))
+    if "scrolled" in observed and observed.get("scrolled") is not capture.scrolled:
+        smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw scrolled={observed.get('scrolled')!r}, the capture claims {capture.scrolled!r}"))
     if observed.get("signed_in") is not False:
         smells.append(Smell("capture-signed-in", route, f"{label}: the oracle did not observe a signed-out visitor"))
     try:
@@ -423,6 +431,11 @@ def _oracle_smells(
     if capture.phase == "after":
         claims.append(("lit_islands", _lit(capture, markup)))
         claims.extend(("answer_islands", q.answer_islands) for q in queries if q.kind == "intent")
+    else:
+        if "lit_islands" in observed:
+            claims.append(("lit_islands", _lit(capture, markup)))
+        if "answered" in observed:
+            claims.append(("answered", set()))
     for name, claimed in claims:
         seen = _keys(observed.get(name))
         if seen != claimed:

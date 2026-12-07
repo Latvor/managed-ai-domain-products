@@ -228,3 +228,83 @@ class MountedDiscoveryTest(unittest.TestCase):
         outcome = canvas_chrome_smells(online, offline, [], route="/", product="farsail",
                                        mounted=(online_fixture.reader, offline_fixture.reader))
         self.assertIn("offer-outside-portfolio", [f.code for f in outcome])
+
+    def test_retired_name_in_copy_and_claims_read_failure_optional_fields_facts_and_url_norm(self):
+        from types import MappingProxyType
+
+        # 1) Unquoted drawn paragraph naming retired product drifts in mounted mode.
+        body = page("farsail", extra="<p>Try Silverwick today.</p>")
+        res = self.gate(body, self.fixture(body, "farsail", "silverwick"))
+        self.assertIn(("drift", "retired-product-name"), {(f.verdict, f.code) for f in res})
+
+        # 2) Claim whose subject is retired drifts in mounted mode.
+        claim_body = page("farsail", claim='<p data-claim="old">Silverwick shipped twelve reports.</p>')
+        retired_facts = {**FACTS, "subject": "silverwick"}
+        ret_fix = self.fixture(claim_body, "farsail", "silverwick", facts=retired_facts, marked="old")
+        claim_res = positioning_smells({"/": claim_body}, mounted=ret_fix.reader)
+        self.assertEqual([(f.verdict, f.code) for f in claim_res], [("drift", "claim-product-not-living")])
+
+        # 3) Transient read(pin) failure produces distinct 'unavailable' / 'authority-read-failed' verdict.
+        good_body = page("farsail")
+        good_fix = self.fixture(good_body, "farsail")
+        for exc_cls in (TimeoutError, RuntimeError):
+            def failing_read(_pin, _e=exc_cls):
+                raise _e("backend down")
+            broken = MountedDiscovery(good_fix.workspace, failing_read, good_fix.reader.captures)
+            out = public_surface_smells({"/": good_body}, IDENTITY, origin=URL, mounted=broken)
+            self.assertEqual([(f.verdict, f.code) for f in out], [("unavailable", "authority-read-failed")])
+
+        # 4) Claim facts with MappingProxyType and integral float (12.0 vs 12) pass without false drift.
+        cbody = page("farsail", claim='<p data-claim="delivery">Twelve reports in one day.</p>')
+        float_facts = MappingProxyType({**FACTS, "quantity": 12.0})
+        ffix = self.fixture(cbody, "farsail", facts=dict(FACTS), marked="delivery")
+        cap = ffix.reader.captures["/"]
+        span_key, orig_prop = next(iter(cap.propositions.items()))
+        # Re-seal proposition witness with float quantity while authority keeps int 12.
+        from products_mounted_discovery import Capture as Cap, Proposition as Prop
+        new_witness = ffix.put(
+            "capture", "observed-float-claim", "products-proposition-observation",
+            capture_sha256=cap.pin.sha256, start=span_key[0], end=span_key[1],
+            span_sha256=orig_prop.span_sha256, facts=dict(float_facts),
+        )
+        proxy_reader = MountedDiscovery(
+            ffix.workspace, ffix.read,
+            {"/": Cap(cap.pin, cap.url, cap.surface, cap.observed_at, cap.markup_sha256,
+                      {span_key: Prop(orig_prop.span_sha256, float_facts, new_witness)})},
+        )
+        self.assertEqual(positioning_smells({"/": cbody}, mounted=proxy_reader), ())
+
+        # 5) Capture URL without trailing slash still matches canvas markup route '/'.
+        bare_url = URL.rstrip("/")
+        bare_cap_pin = ffix.put(
+            "capture", "bare-capture", "products-route-capture", url=bare_url,
+            surface="home", observed_at=AT, markup_sha256=sha(good_body.encode()), assets={},
+        )
+        bare_reader = MountedDiscovery(
+            ffix.workspace, ffix.read,
+            {"/": Cap(bare_cap_pin, bare_url, "home", AT, sha(good_body.encode()))},
+        )
+        comp = bare_reader.component(good_body, "/", "farsail", "presents-canvas")
+        self.assertFalse(hasattr(comp, "verdict"), f"expected Authority, got {comp}")
+
+        # 6) Schema-valid products-living-product without optional effective_from / complete_authorities succeeds.
+        opt_body = page("farsail")
+        opt_fix = self.fixture(opt_body, "farsail")
+        # Re-write farsail product record without effective_from or complete_authorities.
+        import json
+        raw_p = json.loads(opt_fix.records[(opt_fix.mount["products"], "farsail")].decode("utf-8"))
+        raw_p["content"].pop("effective_from", None)
+        raw_p["content"].pop("complete_authorities", None)
+        p_pin = opt_fix.put("products", "farsail", "products-living-product", raw_p["relations"], **{
+            k: v for k, v in raw_p["content"].items() if k != "format"
+        })
+        port_raw = json.loads(opt_fix.records[(opt_fix.mount["products"], "portfolio")].decode("utf-8"))
+        port_pin = opt_fix.put("products", "portfolio", "products-portfolio", [opt_fix.edge("has-product", p_pin)], **{
+            k: v for k, v in port_raw["content"].items() if k != "format"
+        })
+        ws_raw = json.loads(opt_fix.records[("fleetwood", "products-binding")].decode("utf-8"))
+        ws_pin = opt_fix.put("fleetwood", "products-binding", "products-workspace-mounts", [opt_fix.edge("mounts-portfolio", port_pin)], **{
+            k: v for k, v in ws_raw["content"].items() if k != "format"
+        })
+        opt_reader = MountedDiscovery(ws_pin, opt_fix.read, opt_fix.reader.captures)
+        self.assertEqual(public_surface_smells({"/": opt_body}, IDENTITY, origin=URL, mounted=opt_reader), ())

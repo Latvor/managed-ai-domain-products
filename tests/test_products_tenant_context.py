@@ -112,6 +112,17 @@ class DiscoveryTest(unittest.TestCase):
         with self.assertRaises(TenantContextError):
             discover_tenant_context([wrong])
 
+    def test_legacy_normalization_rejects_string_active_and_casefolded_duplicate_ids(self):
+        inactive_str = dict(acme_records()[0], active="false")
+        ctx = discover_tenant_context([inactive_str])
+        self.assertEqual(ctx.products, ())
+
+        live = product("Farsail", "Farsail", mark=None)
+        retired = product("farsail", "Farsail", status="retired")
+        with self.assertRaises(TenantContextError) as caught:
+            discover_tenant_context([live, retired])
+        self.assertEqual(caught.exception.reason, "duplicate-fact")
+
 
 class MountedSchemaTest(unittest.TestCase):
     """Every tenant record kind is a typed schema of the mounted Products domain."""

@@ -326,6 +326,8 @@ class DistinctOutcomeTests(unittest.TestCase):
             {"kind": "user_switch", "authority": "products-owner"},
             {"kind": "rerouted", "authority": "x", "evidence_digest": "sha256:abc"},
             {"kind": "promise_revised", "authority": "x", "evidence_digest": "d", "edition": "promise-ed-3"},
+            {"kind": "promise_revised", "authority": "x", "evidence_digest": "d"},
+            {"kind": "promise_revised", "authority": "x", "evidence_digest": "d", "edition": "  "},
             "user said so",
         ):
             with self.subTest(explanation=explanation):

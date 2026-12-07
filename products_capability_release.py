@@ -13,6 +13,7 @@ from managed_ai_information.store.domain_api import digest, encode, packet_id, s
 from products_capability_release_gate import (
     Candidate,
     GateContext,
+    ReleaseObservationPolicy,
     capability_release_smells as capability_release_smells,
 )
 from products_identity import CLAIM_MODALITIES, IdentityRelease, ResolvedClaim
@@ -440,7 +441,9 @@ class ReleaseUnitBatch:
     held: tuple[Held, ...] = ()
 
 
-def qualify_release_candidate(candidate: Candidate) -> bytes | Held:
+def qualify_release_candidate(
+    candidate: Candidate, *, policy: ReleaseObservationPolicy | None = None
+) -> bytes | Held:
     """Validate against the mounted CRU schema and enforce all release smells before encoding bytes."""
     wire = candidate.wire
     capability_id = wire.get("capability_id", "")
@@ -453,7 +456,7 @@ def qualify_release_candidate(candidate: Candidate) -> bytes | Held:
     except ValueError:
         return Held(capability_id, "mounted-release-schema-rejected")
 
-    smells = capability_release_smells(candidate)
+    smells = capability_release_smells(candidate, policy=policy)
     if smells:
         return Held(capability_id, "release-smells", smells)
     return encode(wire)
@@ -462,6 +465,8 @@ def qualify_release_candidate(candidate: Candidate) -> bytes | Held:
 def derive_release_units(
     source: VerifiedPair | Sequence[Candidate],
     gate_contexts: Mapping[str, GateContext] | Callable[[ReleaseCandidate, dict], GateContext] | None = None,
+    *,
+    policy: ReleaseObservationPolicy | None = None,
 ) -> ReleaseUnitBatch:
     """Only public domain producer: enforces mounted schema and release smells before exporting bytes.
 
@@ -477,7 +482,7 @@ def derive_release_units(
     else:
         batch = derive_release_candidates(source)
         for item in batch.held:
-            held.append(Held(item.capability_id or "", item.reason))
+            held.append(Held(item.capability_id or "", item.code))
         candidates = []
         for cand in batch.candidates:
             wire = json.loads(cand.body.decode("utf-8"))
@@ -493,7 +498,7 @@ def derive_release_units(
             candidates.append(Candidate(wire, ctx))
 
     for candidate in candidates:
-        outcome = qualify_release_candidate(candidate)
+        outcome = qualify_release_candidate(candidate, policy=policy)
         if isinstance(outcome, Held):
             held.append(outcome)
         else:

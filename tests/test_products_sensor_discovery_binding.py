@@ -248,6 +248,57 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         self.assertTrue(audit["passed"], audit.get("errors"))
         self.assertEqual(audit["errors"], [])
 
+    def test_check_products_catalogue_rejects_path_escape_and_rebound_required_ids(self) -> None:
+        with TemporaryDirectory() as td:
+            outer = Path(td)
+            secret = outer / "other-tenant-secret.md"
+            secret.write_bytes(b"secret tenant data\n")
+            secret_sha = hashlib.sha256(secret.read_bytes()).hexdigest()
+            pkg = outer / "pkg"
+            pkg.mkdir()
+            (pkg / "README.md").write_bytes(b"ok\n")
+            ok_sha = hashlib.sha256(b"ok\n").hexdigest()
+
+            for bad_path in ("../other-tenant-secret.md", str(secret.resolve())):
+                cat_doc = {
+                    "format": "managed-ai-source-catalogue/1",
+                    "id": "products-catalogue",
+                    "version": "1.0.0",
+                    "sources": [
+                        {
+                            "id": sid,
+                            "path": bad_path,
+                            "bytes": len(secret.read_bytes()),
+                            "sha256": secret_sha,
+                        }
+                        for sid in binding.REQUIRED_CATALOGUE_IDS
+                    ],
+                }
+                cat_path = pkg / "catalogue.json"
+                cat_path.write_text(json.dumps(cat_doc), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    binding.check_products_catalogue(cat_path)
+
+            # A relative path inside pkg that does not match the required source's expected relative path.
+            rebound_doc = {
+                "format": "managed-ai-source-catalogue/1",
+                "id": "products-catalogue",
+                "version": "1.0.0",
+                "sources": [
+                    {
+                        "id": sid,
+                        "path": "README.md",
+                        "bytes": 3,
+                        "sha256": ok_sha,
+                    }
+                    for sid in binding.REQUIRED_CATALOGUE_IDS
+                ],
+            }
+            cat_path = pkg / "catalogue.json"
+            cat_path.write_text(json.dumps(rebound_doc), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                binding.check_products_catalogue(cat_path)
+
     def test_pure_stdlib_zero_suppressions_and_no_external_judge_subprocess(self) -> None:
         allowed_stdlib = {
             "__future__",

@@ -33,6 +33,7 @@ bytes in a browser. Nothing here fetches, opens a store or starts a process.
 """
 
 import json
+import math
 from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -105,12 +106,16 @@ def _fail(subject: str, problem: str) -> GuidedTourError:
     return GuidedTourError("invalid-document", f"{subject}: {problem}")
 
 
+def _reject_constant(token: str) -> object:
+    raise ValueError(f"non-finite JSON constant {token!r}")
+
+
 def _json(data: bytes, fmt: str, subject: str) -> Mapping:
     if not isinstance(data, bytes):
         raise _fail(subject, "the document must be its exact bytes")
     try:
-        content = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        content = json.loads(data.decode("utf-8"), parse_constant=_reject_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise _fail(subject, "not JSON") from exc
     if not isinstance(content, Mapping) or content.get("format") != fmt:
         raise _fail(subject, f"format must be {fmt}")
@@ -165,7 +170,11 @@ def _animations(manifest: ProductCaptureManifest) -> dict[str, AnimationDescript
 
 def _transition_smell(choice: TourChoice, where: str, view: str, animations: Mapping[str, AnimationDescriptor], route: str) -> Smell | None:
     """A view change plays a captured animation from the view the tour is on to the chosen view."""
-    if choice.view is None or (choice.view == view and choice.transition is None):
+    if choice.view is None:
+        if choice.transition is not None:
+            return Smell("transition-mismatched", route, f"{where}: names transition {choice.transition!r} without a target view")
+        return None
+    if choice.view == view and choice.transition is None:
         return None
     if choice.transition is None:
         return Smell("transition-missing", route, f"{where}: steers to {choice.view!r} with no captured transition")
@@ -282,12 +291,12 @@ class _Session:
 
 
 def _number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _box(value: object, name: str) -> Box:
-    if not isinstance(value, list) or len(value) != 4 or not all(_number(v) for v in value) or min(value[2:]) < 0:
-        raise _fail("session", f"{name} is [x, y, width, height]")
+    if not isinstance(value, list) or len(value) != 4 or not all(_number(v) for v in value) or min(value[2:]) <= 0:
+        raise _fail("session", f"{name} is [x, y, width, height] with positive size")
     return (float(value[0]), float(value[1]), float(value[2]), float(value[3]))
 
 
@@ -367,7 +376,9 @@ class _Replay:
         self.route, self.yield_ms = route, yield_ms
         self.running, self.node, self.view = False, None, tour.start_view
         self.pending: str | None = None
+        self.pending_view: str | None = None
         self.paused_at: str | None = None
+        self.paused_view: str | None = None
         self.started = self.interrupted = self.resumed = False
         self.smells: list[Smell] = []
 
@@ -380,16 +391,26 @@ class _Replay:
             self.started = True
             if body["state"] != "running" or body.get("node") != self.tour.root:
                 self.smell("session-off-tree", at, f"the tour opens {body['state']} at {body.get('node')!r}, not running at its root")
+            if self.view and "view" in body and body.get("view") != self.view:
+                self.smell("session-off-tree", at, f"state reports view {body.get('view')!r}, replay is on {self.view!r}")
             self.running, self.node = body["state"] == "running", body.get("node")
             return
+        if self.view and "view" in body:
+            allowed_views = {self.view}
+            if self.pending is not None and self.pending_view is not None:
+                allowed_views.add(self.pending_view)
+            if body["state"] == "running" and self.paused_at is not None and self.paused_view is not None:
+                allowed_views.add(self.paused_view)
+            if body.get("view") not in allowed_views:
+                self.smell("session-off-tree", at, f"state reports view {body.get('view')!r}, replay is on {self.view!r}")
         if body["state"] == "paused":
             if body.get("node") != self.node:
                 self.smell("tour-position-lost", at, f"paused at {body.get('node')!r}, the tour was at {self.node!r}")
-            self.running, self.paused_at = False, self.node
+            self.running, self.paused_at, self.paused_view = False, self.node, self.view
         elif body["state"] == "running" and self.paused_at is not None:
             if body.get("node") != self.paused_at:
                 self.smell("tour-position-lost", at, f"resumed at {body.get('node')!r}, it paused at {self.paused_at!r}")
-            self.running, self.paused_at, self.resumed = True, None, True
+            self.running, self.paused_at, self.paused_view, self.resumed = True, None, None, True
         else:
             self.running = body["state"] == "running"
 
@@ -401,9 +422,14 @@ class _Replay:
         if node is None or body.get("node") != self.node or not 0 <= body["choice"] < len(node.choices):
             self.smell("session-off-tree", at, f"choice {body['choice']} at {body.get('node')!r} is not open at {self.node!r}")
             return
+        if self.pending is not None:
+            self.smell("transition-missing", at, f"a prior choice called for {self.pending or 'a transition'} which never played")
+            self.pending = None
+            self.pending_view = None
         choice = node.choices[body["choice"]]
         if choice.view is not None and choice.view != self.view:
             self.pending = choice.transition or ""
+            self.pending_view = choice.view
         self.node = choice.next
 
     def transition(self, event: _Event) -> None:
@@ -415,15 +441,22 @@ class _Replay:
             self.smell("transition-uncaptured", at, f"played {body['animation']!r}, which no product capture recorded")
         elif self.pending != body["animation"]:
             self.smell("session-off-tree", at, f"played {body['animation']!r}; the choice called for {self.pending or 'none'}")
+        elif (animation.from_view, animation.to_view) != (self.view, self.pending_view):
+            self.smell(
+                "transition-mismatched", at,
+                f"{body['animation']!r} moves {animation.from_view!r} to {animation.to_view!r}, replay needed {self.view!r} to {self.pending_view!r}",
+            )
+            self.view = animation.to_view
         else:
             self.view = animation.to_view
         self.pending = None
+        self.pending_view = None
 
     def canvas_input(self, event: _Event) -> None:
         at = event.t_ms
-        self.interrupted = True
         if not self.running:
             return
+        self.interrupted = True
         if not any(e.kind == "state" and e.body["state"] == "paused" and at <= e.t_ms <= at + self.yield_ms for e in self.session.events):
             self.smell("tour-not-yielding", at, f"the tour did not pause within {self.yield_ms:g}ms of a {event.body['input']} on the canvas")
         for other in self.session.events:

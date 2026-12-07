@@ -35,6 +35,7 @@ frontier, beyond the work it pulls. Nothing here fetches, opens a store or start
 """
 
 import json
+import math
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -179,12 +180,16 @@ def _fail(subject: str, problem: str) -> CaptureManifestError:
     return CaptureManifestError("invalid-document", f"{subject}: {problem}")
 
 
+def _reject_constant(token: str) -> object:
+    raise ValueError(f"non-finite JSON constant {token!r}")
+
+
 def _json(data: bytes, fmt: str, subject: str) -> Mapping:
     if not isinstance(data, bytes):
         raise _fail(subject, "the document must be its exact bytes")
     try:
-        content = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        content = json.loads(data.decode("utf-8"), parse_constant=_reject_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise _fail(subject, "not JSON") from exc
     if not isinstance(content, Mapping) or content.get("format") != fmt:
         raise _fail(subject, f"format must be {fmt}")
@@ -215,7 +220,7 @@ def _ids(content: Mapping, key: str, subject: str) -> tuple[str, ...]:
 
 
 def _number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _rows(content: Mapping, key: str, subject: str) -> list[Mapping]:
@@ -280,6 +285,7 @@ def read_manifest(data: bytes) -> ProductCaptureManifest:
     captures = tuple(_capture(r) for r in _rows(content, "captures", "manifest"))
     scenes = tuple(_public_scene(r) for r in _rows(content, "scenes", "manifest"))
     _unique(captures, lambda c: c.capture_id, "manifest captures")
+    _unique((a for c in captures for a in c.animations), lambda a: a.animation_id, "manifest animations")
     _unique(scenes, lambda s: s.scene_id, "manifest scenes")
     return ProductCaptureManifest(
         product_id=_text(content, "product_id", "manifest"),
@@ -308,7 +314,7 @@ def _edges(content: Mapping, ids: set[str], subject: str) -> frozenset[tuple[str
         raise _fail(subject, "edges must be a list of node-id pairs")
     found = set()
     for edge in rows:
-        if not isinstance(edge, list) or len(edge) != 2 or not all(e in ids for e in edge):
+        if not isinstance(edge, list) or len(edge) != 2 or not all(isinstance(e, str) and e in ids for e in edge):
             raise _fail(subject, "each edge is a pair of node ids in the scene")
         found.add(tuple(sorted(edge)))
     return frozenset(found)
@@ -417,17 +423,27 @@ def _observation(oracle: CaptureOracle, digest: str, label: str, route: str) -> 
     return observed, []
 
 
-def _oracle_smells(capture: ProductCapture, scene: Scene, observed: Mapping, label: str, route: str) -> list[Smell]:
+def _oracle_smells(
+    capture: ProductCapture, scene: Scene, observed: Mapping, label: str, route: str,
+    served_commit: str | None = None,
+) -> list[Smell]:
     smells = []
     commit = observed.get("commit")
     if not isinstance(commit, str) or not _same_commit(commit, capture.commit):
         smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw commit {commit!r}, the manifest claims {capture.commit}"))
+    elif served_commit is not None and _same_commit(capture.commit, served_commit) and not _same_commit(commit, served_commit):
+        smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw commit {commit!r}, the product serves {served_commit}"))
     if observed.get("view") != scene.view:
         smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw view {observed.get('view')!r}, the capture is {scene.view!r}"))
     if observed.get("structure_sha256") != structure_digest(scene):
         smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle saw a different scene structure"))
-    frames = observed.get("animation_frames", [])
-    frames = set(frames) if isinstance(frames, list) else set()
+    raw_frames = observed.get("animation_frames", [])
+    if isinstance(raw_frames, list) and all(isinstance(f, str) for f in raw_frames):
+        frames = set(raw_frames)
+    else:
+        if raw_frames:
+            smells.append(Smell("oracle-disagrees", route, f"{label}: the oracle reported malformed animation_frames"))
+        frames = set()
     for animation in capture.animations:
         if animation.frames_sha256 not in frames:
             smells.append(Smell("animation-unattested", route, f"{label}: the oracle never saw animation {animation.animation_id!r} play"))
@@ -446,18 +462,27 @@ def _animation_smells(capture: ProductCapture, scene: Scene, label: str, route: 
     return smells
 
 
-def _capture_smells(capture: ProductCapture, manifest: ProductCaptureManifest, read: SceneReader, oracle: CaptureOracle, limits: _Limits) -> tuple[Scene | None, list[Smell]]:
+def _capture_smells(
+    capture: ProductCapture, manifest: ProductCaptureManifest, read: SceneReader, oracle: CaptureOracle,
+    limits: _Limits, served_commit: str | None = None,
+) -> tuple[Scene | None, list[Smell]]:
     route, label = f"capture:{capture.capture_id}", f"capture {capture.capture_id}"
     smells = []
     if not _same_commit(capture.commit, manifest.edition_commit):
         smells.append(Smell("stale-capture", route, f"{label}: captured from {capture.commit}, not the edition {manifest.edition_commit}"))
+    elif (
+        served_commit is not None
+        and _same_commit(manifest.edition_commit, served_commit)
+        and not _same_commit(capture.commit, served_commit)
+    ):
+        smells.append(Smell("stale-capture", route, f"{label}: captured from {capture.commit}, not the served {served_commit}"))
     scene, found = _read_bytes(read, capture.scene_sha256, label, route, "capture")
     smells += found
     observed, attested = _observation(oracle, capture.scene_sha256, label, route)
     smells += attested
     if scene is not None:
         if observed is not None:
-            smells += _oracle_smells(capture, scene, observed, label, route)
+            smells += _oracle_smells(capture, scene, observed, label, route, served_commit=served_commit)
         smells += _animation_smells(capture, scene, label, route)
         smells += _goal_smells(scene, label, route, limits)
     return scene, smells
@@ -583,7 +608,7 @@ def capture_fidelity_smells(
     smells = _edition_smells(parsed, context, served_commit)
     captured: dict[str, tuple[Scene | None, bool]] = {}
     for capture in parsed.captures:
-        scene, found = _capture_smells(capture, parsed, read_scene_bytes, oracle, limits)
+        scene, found = _capture_smells(capture, parsed, read_scene_bytes, oracle, limits, served_commit=served_commit)
         captured[capture.capture_id] = (scene, not any(s.code in _PROVENANCE for s in found))
         smells += found
     for scene in parsed.scenes:

@@ -138,6 +138,10 @@ class PromotionEvidenceTest(unittest.TestCase):
                 with self.assertRaises(DesignMetricError):
                     read_registry(encode(registry))
 
+        nan_reg = encode(load("design-metric-registry.json")).replace(b"0.6", b"NaN", 1)
+        with self.assertRaises(DesignMetricError):
+            read_registry(nan_reg)
+
 
 if __name__ == "__main__":
     unittest.main()

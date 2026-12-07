@@ -67,6 +67,8 @@ def scene_document(bundle, view: str, *, scale: float = 1.0) -> dict:
         row = {"id": node.node_id, "kind": node.kind, "box": [round(v * scale, 3) for v in node.box]}
         if node.maturity is not None:
             row["maturity"] = node.maturity
+        if node.apex:
+            row["apex"] = True
         nodes.append(row)
     return {
         "format": "product-scene/1", "view": view,

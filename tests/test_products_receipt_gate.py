@@ -122,6 +122,30 @@ class ReceiptAnonymityTest(unittest.TestCase):
         nested = edited(throughput__tenant="acme")
         self.assertIn("receipt-identifier-field", codes(nested))
 
+    def test_compound_identifying_fields_non_string_scalars_and_unicode_variants_are_refused(self):
+        for extra in (
+            {"tenant_id": "acme"},
+            {"customerName": "acme"},
+            {"account_name": "acme"},
+            {"customer": 8812},
+            {"tenant_id": 8812},
+            {"customers": [8812]},
+        ):
+            with self.subTest(extra=extra):
+                rec = copy.deepcopy(RECEIPT)
+                rec.update(extra)
+                self.assertIn("receipt-identifier-field", codes(rec, customers=["Northwind Freight"]))
+
+        # NFD, zero-width space, and full-width spellings of customer names must not bypass anonymity.
+        for text in (
+            "Measured for Northwind\u200b Freight.",
+            "Measured for \uff2e\uff4f\uff52\uff54\uff48\uff57\uff49\uff4e\uff44 \uff26\uff52\uff45\uff49\uff47\uff48\uff54.",
+            "Measured for Cafe\u0301 Corp.",
+        ):
+            cust = ["Café Corp"] if "Cafe" in text else ["Northwind Freight"]
+            with self.subTest(text=text):
+                self.assertIn("receipt-customer-leak", codes(edited(scope=text), customers=cust))
+
     def test_source_code_and_source_locators_are_refused(self):
         for text in (
             "```\nrun()\n```", "def landings(window):", "const rate = commits / hours;",

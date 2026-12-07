@@ -122,6 +122,7 @@ class Mark:
     radius: float = 0.0
     outline: tuple[Point, ...] = ()
     merged: bool = False
+    apex: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +158,7 @@ class Goal:
     checkpoint_at: Point
     depends_on: tuple[str, ...]
     label: Point
+    apex: bool = False
 
 
 class HeatSpot(NamedTuple):
@@ -370,10 +372,14 @@ def _goal(row: Mapping) -> Goal:
     subject = f"goal {goal_id}"
     compass = _object(row.get("compass"), f"{subject} compass")
     trajectory, _ = _drawn(row, "trajectory", subject)
+    apex = row.get("apex", False)
+    if not isinstance(apex, bool):
+        raise _fail(subject, "apex is true or false")
     return Goal(
         goal_id, _point(row, subject), _number(row, "angle", subject), _number(row, "band", subject), trajectory,
         _text(compass, "id", f"{subject} compass"), _point(compass, f"{subject} compass"),
         _ids(compass, "depends_on", f"{subject} compass"), _point(row.get("label"), f"{subject} label"),
+        apex,
     )
 
 
@@ -402,9 +408,11 @@ def _placed(view: str, marks: Iterable[Mark]) -> dict[str, Mark]:
 def _info(content: Mapping) -> tuple[dict[str, Mark], list[Path], tuple[Agent, ...], tuple[Goal, ...], tuple[Zone, ...], frozenset[str]]:
     info = _object(content.get("info"), "info")
     goals = tuple(_goal(r) for r in _rows(info, "goals", "info"))
+    if sum(g.apex for g in goals) > 1:
+        raise _fail("info", "at most one goal is the apex goal")
     marks = [_neighborhood(r) for r in _rows(info, "neighborhoods", "info")]
     marks += [_record(r) for r in _rows(info, "nodes", "info")]
-    marks += [Mark(g.goal_id, "goal", g.at) for g in goals]
+    marks += [Mark(g.goal_id, "goal", g.at, apex=g.apex) for g in goals]
     marks += [Mark(g.checkpoint, "checkpoint", g.checkpoint_at) for g in goals]
     cameras = _object(info.get("cameras"), "info cameras")
     for key, camera in cameras.items():
@@ -831,7 +839,7 @@ def bundle_scene(bundle: CaptureBundle, view: str) -> Scene:
     measurement is not held to where the layout parks them.
     """
     marks = bundle.marks[view]
-    nodes = tuple(SceneNode(m.mark_id, m.kind, _box(m), m.maturity) for m in marks.values())
+    nodes = tuple(SceneNode(m.mark_id, m.kind, _box(m), m.maturity, m.apex) for m in marks.values())
     edges = frozenset(
         tuple(sorted((p.source, p.target))) for p in bundle.paths
         if p.view == view and p.source in marks and p.target in marks

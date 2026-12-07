@@ -272,14 +272,33 @@
         }
       });
 
-      if (sessionStorage.getItem(SESSION_KEY) === "1") {
+      const savedLock = sessionStorage.getItem(SESSION_KEY);
+      if (savedLock) {
+        try {
+          const restored = JSON.parse(savedLock);
+          if (restored && typeof restored === "object") {
+            state.participant = restored.participant || null;
+            state.arm = restored.arm || null;
+            state.prior_use = restored.prior_use || null;
+            state.fixture_digest = restored.fixture_digest || null;
+            if (restored.viewport) {
+              state.viewport = restored.viewport;
+            }
+          }
+        } catch (_err) {
+          // Legacy scalar lock marker; keep null fields.
+        }
         state.exposed = true;
         exclude("reload");
         hideStimulusPermanently();
         showStep("probe");
       }
 
+      let allocating = false;
       document.getElementById("screen-continue").addEventListener("click", async function () {
+        if (allocating || state.step !== "screen") {
+          return;
+        }
         const err = document.getElementById("screen-error");
         const consent = document.getElementById("consent-checkbox").checked;
         const selected = document.querySelector('input[name="prior_use"]:checked');
@@ -299,24 +318,34 @@
           return;
         }
 
-        state.prior_use = selected.value;
-        const alloc = await config.allocate({ viewport: state.viewport, prior_use: state.prior_use });
-        state.participant = alloc.participant;
-        state.arm = alloc.arm;
-        state.fixture_digest = alloc.fixtureDigest;
+        const btn = document.getElementById("screen-continue");
+        allocating = true;
+        btn.disabled = true;
+        try {
+          state.prior_use = selected.value;
+          const alloc = await config.allocate({ viewport: state.viewport, prior_use: state.prior_use });
+          state.participant = alloc.participant;
+          state.arm = alloc.arm;
+          state.fixture_digest = alloc.fixtureDigest;
 
-        showStep("ready");
-        const frame = document.getElementById("stimulus-frame");
-        frame.style.width = dims[0] + "px";
-        frame.style.height = dims[1] + "px";
+          showStep("ready");
+          const frame = document.getElementById("stimulus-frame");
+          frame.style.width = dims[0] + "px";
+          frame.style.height = dims[1] + "px";
 
-        const img = document.getElementById("stimulus-image");
-        if (alloc.fixtureUrl) {
-          img.src = alloc.fixtureUrl;
-          await img.decode();
+          const img = document.getElementById("stimulus-image");
+          if (alloc.fixtureUrl) {
+            img.src = alloc.fixtureUrl;
+            await img.decode();
+          }
+          document.getElementById("decode-status").textContent = "Ready.";
+          document.getElementById("start-exposure").disabled = false;
+        } finally {
+          allocating = false;
+          if (state.step === "screen") {
+            btn.disabled = false;
+          }
         }
-        document.getElementById("decode-status").textContent = "Ready.";
-        document.getElementById("start-exposure").disabled = false;
       });
 
       document.getElementById("start-exposure").addEventListener("click", function () {
@@ -326,7 +355,13 @@
         state.step = "expose";
         state.exposed = true;
         state.visibility_ok = document.visibilityState === "visible";
-        sessionStorage.setItem(SESSION_KEY, "1");
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          participant: state.participant,
+          arm: state.arm,
+          prior_use: state.prior_use,
+          fixture_digest: state.fixture_digest,
+          viewport: state.viewport
+        }));
         history.pushState({ locked: true }, "", location.href);
 
         const overlay = document.getElementById("stimulus-overlay");
@@ -391,6 +426,7 @@
           exclusion_reason: state.exclusion_reason
         };
         await config.submitRow(row);
+        sessionStorage.removeItem(SESSION_KEY);
         showStep("complete");
       });
     })();

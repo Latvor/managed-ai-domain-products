@@ -127,6 +127,20 @@ class PricingCadenceGateTest(unittest.TestCase):
         smells = pricing_cadence_smells(CATALOG, page(footer="Save 40% when you pay for three years."))
         self.assertEqual(codes(smells), ["annual-discount-mismatch"])
 
+    def test_decimal_saving_percents_are_parsed_and_compared_at_printed_precision(self):
+        for valid in ("Save 16.7%", "16.7% off", "Save 16.6%", "Save 16.67%"):
+            with self.subTest(valid=valid):
+                self.assertEqual(
+                    pricing_cadence_smells(CATALOG, page(RADIO_TOGGLE.replace("Save 17%", valid))),
+                    (),
+                )
+        for invalid in ("Save 99.9%", "99.9% off", "Save 16.5%", "Save 100%"):
+            with self.subTest(invalid=invalid):
+                smells = pricing_cadence_smells(CATALOG, page(RADIO_TOGGLE.replace("Save 17%", invalid)))
+                self.assertEqual(codes(smells), ["annual-discount-mismatch", "annual-discount-missing"])
+        footer_smells = pricing_cadence_smells(CATALOG, page(footer="Save 99.9% on annual billing."))
+        self.assertEqual(codes(footer_smells), ["annual-discount-mismatch"])
+
     def test_saving_shown_away_from_the_toggle_is_detached(self):
         toggle = RADIO_TOGGLE.replace('<span class="badge">Save 17%</span>', "")
         smells = pricing_cadence_smells(CATALOG, page(toggle, footer="<p>Save 17% on annual plans.</p>"))

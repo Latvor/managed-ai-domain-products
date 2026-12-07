@@ -292,6 +292,55 @@ class AuthHopAnnouncementA13Test(unittest.TestCase):
         self.assertEqual(res_both["exit"], 2)
         self.assertEqual([f["facet"] for f in res_both["findings"]], ["leave-cue-missing"])
 
+    def test_a13_cell_identity_binding_witness_digests_and_composed_verdicts(self):
+        # 1) Relabelling one trace across all 120 cell_ids must exit 2.
+        relabelled = [dict(self.copy.deepcopy(self.base_traces[0]), cell_id=cid) for cid in self.expected_ids]
+        self.assertEqual(self.obs.evaluate_a13(self.expected_ids, relabelled)["exit"], 2)
+
+        # 2) Arbitrary cell_ids outside A13 grammar must exit 2.
+        bogus_ids = [f"x{i:03d}" for i in range(120)]
+        self.assertEqual(self.obs.evaluate_a13(bogus_ids, [])["exit"], 2)
+
+        # 3) Null evidence digests when capture claimed, unmeasured presses, and contradictory nav must exit 2.
+        null_ev = self.copy.deepcopy(self.base_traces)
+        null_ev[0]["evidence"]["pre_nav_ax_digest"] = None
+        self.assertEqual(self.obs.evaluate_a13(self.expected_ids, null_ev)["exit"], 2)
+
+        null_banner = self.copy.deepcopy(self.base_traces)
+        null_banner[0]["evidence"]["banner_timeline_digest"] = None
+        self.assertEqual(self.obs.evaluate_a13(self.expected_ids, null_banner)["exit"], 2)
+
+        unmeasured_press = self.copy.deepcopy(self.base_traces)
+        happy = next(t for t in unmeasured_press if t["path_kind"] == "happy")
+        happy["press"]["activation_events_until_offorigin"] = None
+        res_press = self.obs.evaluate_a13(self.expected_ids, unmeasured_press)
+        self.assertEqual(res_press["exit"], 2)
+        self.assertEqual(res_press["findings"], [])
+
+        bad_nav = self.copy.deepcopy(self.base_traces)
+        bad_nav[0]["navigation"]["occurred"] = False
+        bad_nav[0]["navigation"]["off_origin"] = True
+        self.assertEqual(self.obs.evaluate_a13(self.expected_ids, bad_nav)["exit"], 2)
+
+        # 4) Composed evaluator: declared expected_ids with traces=None must exit 2,
+        # and mounted insufficient-evidence Finding must exit 2 preserving verdict without legacy context.
+        res_no_traces = self.obs.evaluate_auth_observations(a13_expected_cell_ids=self.expected_ids, a13_traces=None)
+        self.assertEqual(res_no_traces["exit"], 2)
+
+        from unittest.mock import patch
+        from products_mounted_discovery import Finding, Span
+        stub_finding = Finding(
+            "insufficient-evidence", "unresolved-auth-configuration",
+            Span(None, "/", "auth", "", 0, 0, "0" * 64, ""), (), "missing auth authority",
+        )
+        with patch.object(self.obs, "auth_surface_smells", return_value=(stub_finding,)):
+            res_mounted = self.obs.evaluate_auth_observations(
+                pages={"/": landing()}, origin=ORIGIN, product="rivetrun",
+                auth_gate_options={"mounted": object()},
+            )
+        self.assertEqual(res_mounted["exit"], 2)
+        self.assertEqual(res_mounted["surface_findings"][0]["verdict"], "insufficient-evidence")
+
 
 if __name__ == "__main__":
     unittest.main()

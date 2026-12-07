@@ -35,8 +35,8 @@ TOGGLE_ROLES = frozenset({"button", "switch", "radio", "tab"})
 SWITCH_REACH = 3
 STATE_ATTRIBUTES = ("aria-pressed", "aria-checked", "aria-selected")
 SAVING_PERCENT = re.compile(
-    r"\b(?:save|saving|savings|discount)\b[^\d\n]{0,24}?(\d{1,2})\s*%"
-    r"|(\d{1,2})\s*%\s*(?:off|less|discount|saving|savings)\b",
+    r"\b(?:save|saving|savings|discount)\b[^\d\n]{0,24}?(\d{1,3}(?:\.\d+)?)\s*%"
+    r"|(\d{1,3}(?:\.\d+)?)\s*%\s*(?:off|less|discount|saving|savings)\b",
     re.IGNORECASE,
 )
 SAVING_DOLLARS = re.compile(r"\bsave\s+(?:up\s+to\s+)?\$\s*(\d[\d,]*(?:\.\d{1,2})?)", re.IGNORECASE)
@@ -174,6 +174,29 @@ def _supported(savings: list[AnnualSaving]) -> set[tuple[str, Decimal]]:
     return supported
 
 
+def _percent_supported(value: Decimal, savings: list[AnnualSaving]) -> bool:
+    exp = value.as_tuple().exponent
+    if not isinstance(exp, int):
+        return False
+    if exp >= 0:
+        return any(value in (Decimal(s.percent), Decimal(s.percent_floor)) for s in savings)
+    quantum = Decimal(1).scaleb(exp)
+    for s in savings:
+        ratio = s.saved_usd * 100 / (s.monthly_usd * 12)
+        if value in (ratio.quantize(quantum, ROUND_HALF_UP), ratio.quantize(quantum, ROUND_FLOOR)):
+            return True
+    return False
+
+
+def _claim_supported(
+    claim: tuple[str, Decimal], supported: set[tuple[str, Decimal]], savings: list[AnnualSaving]
+) -> bool:
+    kind, value = claim
+    if kind == "percent":
+        return _percent_supported(value, savings)
+    return claim in supported
+
+
 def _saving_smells(
     document: Element, toggle: Toggle | None, savings: list[AnnualSaving], route: str
 ) -> list[Smell]:
@@ -182,15 +205,15 @@ def _saving_smells(
     implied = ", ".join(f"{s.plan} {s.percent}%" for s in savings) or "no saving"
     smells = [
         Smell("annual-discount-mismatch", route, f"page states {kind} {value}; catalog implies {implied}")
-        for kind, value in page if (kind, value) not in supported
+        for kind, value in page if not _claim_supported((kind, value), supported, savings)
     ]
     if not savings:
         return smells
-    if not any(c in supported for c in page):
+    if not any(_claim_supported(c, supported, savings) for c in page):
         return [*smells, Smell("annual-discount-missing", route, f"no saving shown; catalog implies {implied}")]
     if toggle is not None:
         scope = toggle.region.parent or toggle.region
-        if not any(c in supported for c in _claims(copy_of(scope))):
+        if not any(_claim_supported(c, supported, savings) for c in _claims(copy_of(scope))):
             smells.append(Smell("annual-discount-detached", route, "the saving is not shown beside the cadence toggle"))
     return smells
 

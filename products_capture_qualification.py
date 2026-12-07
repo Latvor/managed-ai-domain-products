@@ -31,7 +31,7 @@ from managed_ai_information.store.selection.domain_selection import DomainSelect
 from products_capture_export import REPORT_FORMAT, SECTIONS, Qualification, qualify_export
 from products_delivery_fields import DeliveryProof
 from products_guided_tour import SESSION_OBSERVATION_FORMAT, SessionOracle
-from products_tenant_context import TenantContextError, discover_tenant_context
+from products_tenant_context import TenantContextError, load_tenant_context_fixture
 
 __all__ = ("REPORT_FORMAT", "SECTIONS", "Qualification", "main", "qualify_export")
 
@@ -107,7 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         landing = _folder(args.landing)
         product = _folder(args.product) if args.product else None
-        context = discover_tenant_context(json.loads(Path(args.tenant_records).read_bytes()))
+        context = load_tenant_context_fixture(Path(args.tenant_records))
         sessions = [Path(p).read_bytes() for p in args.session]
         renders = [Path(p).read_bytes() for p in args.render]
         oracle = _oracle(args.session_observations)

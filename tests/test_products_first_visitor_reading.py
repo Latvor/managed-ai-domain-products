@@ -339,17 +339,60 @@ class ServedBytesTests(unittest.TestCase):
                     with (patch("socket.getaddrinfo", side_effect=local_dns),
                           patch("ssl._create_default_https_context", return_value=trust)):
                         base = f"https://release.example:{server.server_port}/story"
-                        with self.assertRaisesRegex(ReadingError, "authorized digest"):
-                            check_served(manifest, base, expected_manifest_sha256="0" * 64)
+                        # Default check_served refuses a hostname that resolves to loopback.
+                        with self.assertRaisesRegex(ReadingError, "non-public address"):
+                            check_served(manifest, base, expected_manifest_sha256=manifest_pin)
                         self.assertEqual(requests, [])
-                        self.assertEqual(check_served(manifest, base, expected_manifest_sha256=manifest_pin), 0)
+                        with self.assertRaisesRegex(ReadingError, "authorized digest"):
+                            check_served(manifest, base, expected_manifest_sha256="0" * 64, allow_local_peer=True)
+                        self.assertEqual(requests, [])
+                        self.assertEqual(
+                            check_served(manifest, base, expected_manifest_sha256=manifest_pin, allow_local_peer=True),
+                            0,
+                        )
                         self.assertCountEqual(requests, ["/story/index.html", "/story/media%20clip.bin"])
                         index.write_bytes(b"first visitoR")
-                        self.assertEqual(check_served(manifest, base), 1)
+                        self.assertEqual(check_served(manifest, base, allow_local_peer=True), 1)
                         manifest.write_text(f"{sha256(index.read_bytes()).hexdigest()}  redirect.html\n", encoding="utf-8")
                         requests.clear()
-                        self.assertEqual(check_served(manifest, base), 1)
+                        self.assertEqual(check_served(manifest, base, allow_local_peer=True), 1)
                         self.assertEqual(requests, ["/story/redirect.html"])
                 finally:
                     server.shutdown()
                     worker.join()
+
+    def test_fv1_rejects_lan_cgnat_ula_wildcard_dns_and_falsy_c7_s2_presence(self):
+        # 1) Non-public IPs, numeric shorthand, and wildcard dev DNS must fail FV1.
+        for bad_url in (
+            "https://192.168.1.10/story/",
+            "https://10.0.0.5/",
+            "https://[fd00::1]/",
+            "https://100.64.0.1/",
+            "https://127.0.0.1.nip.io/story/",
+            "https://localtest.me/",
+            "https://1/",
+        ):
+            rec = session()
+            rec["build"]["base_url"] = bad_url
+            with self.subTest(bad_url=bad_url), self.assertRaises(ReadingError) as caught:
+                validate(rec)
+            self.assertEqual(caught.exception.gate, "FV1")
+
+        # 2) Falsy non-null s2 on a C7 row or s1={} on an unrun row must raise FV4 (never crash coder_packet).
+        for falsy_val in ({}, [], "", 0, False):
+            rec = session()
+            rec["codes"] = []
+            rec["kappa"] = None
+            c7 = next(c for c in rec["cells"] if c["cell_id"] == "C7")
+            c7["status"] = "run"
+            c7["s2"] = falsy_val
+            with self.subTest(falsy_val=falsy_val), self.assertRaises(ReadingError) as caught:
+                validate(rec)
+            self.assertEqual(caught.exception.gate, "FV4")
+
+        unrun_s1 = session()
+        c2 = next(c for c in unrun_s1["cells"] if c["cell_id"] == "C2")
+        c2["s1"] = {}
+        with self.assertRaises(ReadingError) as caught:
+            validate(unrun_s1)
+        self.assertEqual(caught.exception.gate, "FV4")

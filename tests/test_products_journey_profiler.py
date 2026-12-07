@@ -528,6 +528,91 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, r"edge probability must be in \[0, 1\]"):
                 profiler.profile_journey_graph(bad)
 
+    def test_zero_prob_gated_subgraph_and_unreachable_goal_emit_signals(self) -> None:
+        doc = _clean_multi_surface_journey()
+        doc["nodes"].append(
+            {
+                "id": "n-gated",
+                "kind": "error",
+                "surface": "web",
+                "daily_frequency": 50.0,
+                "cognitive_decisions": 1,
+                "clicks_or_switches": 1,
+                "wait_ms": 0,
+                "recovery_loop_cost": 0.0,
+                "contract_seam": {"domain": "code", "target": "gated/seam", "verified": False},
+            }
+        )
+        doc["edges"].append({"source": "n-web-start", "target": "n-gated", "kind": "branch", "probability": 0.0})
+        rep = profiler.profile_journey_graph(doc)
+        codes_by_node = {(a["code"], a.get("node_id")) for a in rep["anomalies"]}
+        self.assertIn(("zero-probability-gated-subgraph", "n-gated"), codes_by_node)
+        self.assertIn(("unverified-product-code-seam", "n-gated"), codes_by_node)
+        self.assertTrue(rep["compass_rejoin_required"])
+
+        # Goal reachable only via an error edge must emit unreachable-goal-terminal.
+        err_only = _clean_multi_surface_journey()
+        err_only["edges"] = [
+            {"source": "n-web-start", "target": "n-pr-merged", "kind": "error", "probability": 1.0, "hop_overhead": 1.0}
+        ]
+        rep_err = profiler.profile_journey_graph(err_only)
+        self.assertIsNone(rep_err["end_to_end_cost"])
+        self.assertIn("unreachable-goal-terminal", {a["code"] for a in rep_err["anomalies"]})
+
+    def test_schema_closure_nonfinite_cost_and_cli_overflow_exit_2(self) -> None:
+        # Unknown node key, invalid triad mechanism, non-string model_floor, string bool, null optionals.
+        bad_node = _clean_multi_surface_journey()
+        bad_node["nodes"][0]["extra_key"] = 1
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(bad_node)
+
+        bad_mech = _clean_multi_surface_journey()
+        bad_mech["triad_contract"]["mechanism"] = "anything-goes"
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(bad_mech)
+
+        bad_floor = _clean_multi_surface_journey()
+        bad_floor["triad_contract"]["model_floor"] = 123
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(bad_floor)
+
+        bad_bool = _clean_multi_surface_journey()
+        bad_bool["nodes"][0]["ceiling_violation"] = "false"
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(bad_bool)
+
+        bad_null = _clean_multi_surface_journey()
+        bad_null["distribution_envelope"] = None
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(bad_null)
+
+        # Overflowing daily_frequency * unit_cost must refuse instead of emitting Infinity.
+        inf_doc = _clean_multi_surface_journey()
+        inf_doc["nodes"][0]["daily_frequency"] = 1e308
+        inf_doc["nodes"][0]["clicks_or_switches"] = 10
+        with self.assertRaises(ValueError):
+            profiler.profile_journey_graph(inf_doc)
+
+        # OverflowError and ImportError from profiling must exit 2 with an error line, no traceback.
+        from unittest import mock
+
+        comb_doc = _clean_multi_surface_journey()
+        comb_doc["nodes"][0]["trajectory"] = {
+            "growth_class": "combinatorial",
+            "n0": 1,
+            "branch_b": 10,
+            "d0": 400,
+        }
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp) / "comb.json"
+            p.write_text(json.dumps(comb_doc), encoding="utf-8")
+            with mock.patch.object(profiler, "profile_journey_graph", side_effect=OverflowError("Result too large")):
+                rc = profiler.main(["profile", "--journey", str(p)])
+                self.assertEqual(rc, 2)
+            with mock.patch.object(profiler, "profile_journey_graph", side_effect=ImportError("missing sdk")):
+                rc = profiler.main(["profile", "--journey", str(p)])
+                self.assertEqual(rc, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
