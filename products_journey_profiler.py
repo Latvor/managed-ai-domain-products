@@ -51,11 +51,55 @@ SURFACES: frozenset[str] = frozenset(
     {"web", "cli", "dashboard", "ide", "pr", "api", "email", "mobile"}
 )
 SEAM_DOMAINS: frozenset[str] = frozenset(
-    {"code", "writing", "presentation", "business", "media", "ui-workflows"}
+    {
+        "code",
+        "writing",
+        "presentation",
+        "business",
+        "media",
+        "ui-workflows",
+        "ai-system-building",
+        "coordination",
+    }
 )
+WORKLOAD_MODES: frozenset[str] = frozenset({"journey", "journey_free"})
 SIBLING_DIMENSIONS: frozenset[str] = frozenset(
     {"tier", "platform", "provider", "surface"}
 )
+TOP_LEVEL_FIELDS: frozenset[str] = frozenset(
+    {
+        "format",
+        "journey_id",
+        "entry_node",
+        "terminal_nodes",
+        "goal_terminals",
+        "lens",
+        "workload_mode",
+        "distribution_envelope",
+        "horizon_days",
+        "weight_by_growth",
+        "provenance",
+        "triad_contract",
+        "nodes",
+        "edges",
+        "sibling_flows",
+    }
+)
+EDGE_FIELDS: frozenset[str] = frozenset(
+    {"source", "target", "kind", "roles", "is_recovery", "is_surface_hop", "probability", "hop_overhead"}
+)
+CONTRACT_SEAM_FIELDS: frozenset[str] = frozenset({"domain", "target", "verified", "edition_pin"})
+EDITION_PIN_FIELDS: frozenset[str] = frozenset(
+    {"origin_instance", "record_id", "revision", "sha256", "body_sha256"}
+)
+DISTRIBUTION_ENVELOPE_REQUIRED: frozenset[str] = frozenset(
+    {"envelope_id", "metric", "window_samples", "lower_bound", "upper_bound"}
+)
+DISTRIBUTION_ENVELOPE_OPTIONAL: frozenset[str] = frozenset(
+    {"confidence_alpha", "estimator", "edition_pin"}
+)
+PROVENANCE_FIELDS: frozenset[str] = frozenset({"producer", "route_count", "source_ref", "edition_pin"})
+_HEX_LOWER: frozenset[str] = frozenset("0123456789abcdef")
 
 WEIGHT_COGNITIVE = 2.0
 WEIGHT_CLICK_OR_SWITCH = 1.0
@@ -75,6 +119,112 @@ def _is_nonneg_int(val: Any) -> bool:
 
 def _is_nonneg_finite(val: Any) -> bool:
     return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val) and val >= 0.0
+
+
+def _is_finite_number(val: Any) -> bool:
+    return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val)
+
+
+def _is_sha256_hex(val: Any) -> bool:
+    return isinstance(val, str) and len(val) == 64 and all(ch in _HEX_LOWER for ch in val)
+
+
+def _validate_edition_pin(raw: Any, *, context: str) -> dict[str, Any]:
+    _require(isinstance(raw, Mapping), f"{context}.edition_pin must be an object")
+    _require(set(raw.keys()) == EDITION_PIN_FIELDS, f"{context}.edition_pin keys must match EditionPin")
+    _require(
+        isinstance(raw.get("origin_instance"), str) and bool(raw["origin_instance"].strip()),
+        f"{context}.edition_pin.origin_instance must be non-empty",
+    )
+    _require(
+        isinstance(raw.get("record_id"), str) and bool(raw["record_id"].strip()),
+        f"{context}.edition_pin.record_id must be non-empty",
+    )
+    _require(
+        type(raw.get("revision")) is int and raw["revision"] >= 1,
+        f"{context}.edition_pin.revision must be an integer >= 1",
+    )
+    _require(_is_sha256_hex(raw.get("sha256")), f"{context}.edition_pin.sha256 must be 64-char lowercase hex")
+    _require(
+        _is_sha256_hex(raw.get("body_sha256")),
+        f"{context}.edition_pin.body_sha256 must be 64-char lowercase hex",
+    )
+    return {
+        "body_sha256": raw["body_sha256"],
+        "origin_instance": raw["origin_instance"],
+        "record_id": raw["record_id"],
+        "revision": raw["revision"],
+        "sha256": raw["sha256"],
+    }
+
+
+def _validate_distribution_envelope(raw: Any) -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    _require(isinstance(raw, Mapping), "distribution_envelope must be an object")
+    keys = set(raw.keys())
+    _require(
+        DISTRIBUTION_ENVELOPE_REQUIRED.issubset(keys)
+        and keys.issubset(DISTRIBUTION_ENVELOPE_REQUIRED | DISTRIBUTION_ENVELOPE_OPTIONAL),
+        "distribution_envelope fields differ from schema",
+    )
+    _require(
+        isinstance(raw.get("envelope_id"), str) and bool(raw["envelope_id"].strip()),
+        "distribution_envelope.envelope_id must be non-empty",
+    )
+    _require(
+        isinstance(raw.get("metric"), str) and bool(raw["metric"].strip()),
+        "distribution_envelope.metric must be non-empty",
+    )
+    _require(
+        type(raw.get("window_samples")) is int and raw["window_samples"] >= 1,
+        "distribution_envelope.window_samples must be an integer >= 1",
+    )
+    low, high = raw.get("lower_bound"), raw.get("upper_bound")
+    _require(_is_finite_number(low) and _is_finite_number(high), "distribution_envelope bounds must be finite numbers")
+    _require(float(low) <= float(high), "distribution_envelope.lower_bound must be <= upper_bound")
+    out: dict[str, Any] = {
+        "envelope_id": raw["envelope_id"],
+        "lower_bound": float(low),
+        "metric": raw["metric"],
+        "upper_bound": float(high),
+        "window_samples": raw["window_samples"],
+    }
+    if "confidence_alpha" in raw:
+        alpha = raw["confidence_alpha"]
+        _require(
+            _is_finite_number(alpha) and 0.0 <= float(alpha) <= 1.0,
+            "distribution_envelope.confidence_alpha must be in [0, 1]",
+        )
+        out["confidence_alpha"] = float(alpha)
+    if "estimator" in raw:
+        est = raw["estimator"]
+        _require(isinstance(est, str) and bool(est.strip()), "distribution_envelope.estimator must be non-empty")
+        out["estimator"] = est
+    if "edition_pin" in raw:
+        out["edition_pin"] = _validate_edition_pin(raw["edition_pin"], context="distribution_envelope")
+    return out
+
+
+def _validate_provenance(raw: Any) -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    _require(isinstance(raw, Mapping), "provenance must be an object")
+    _require(set(raw.keys()).issubset(PROVENANCE_FIELDS), "provenance carries unsupported keys")
+    _require(
+        isinstance(raw.get("producer"), str) and bool(raw["producer"].strip()),
+        "provenance.producer must be non-empty",
+    )
+    if "route_count" in raw:
+        _require(_is_nonneg_int(raw["route_count"]), "provenance.route_count must be a non-negative integer")
+    if "source_ref" in raw:
+        _require(
+            isinstance(raw["source_ref"], str) and bool(raw["source_ref"].strip()),
+            "provenance.source_ref must be non-empty",
+        )
+    if "edition_pin" in raw:
+        _validate_edition_pin(raw["edition_pin"], context="provenance")
+    return dict(raw)
 
 
 def _strict_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -140,9 +290,15 @@ def _validate_nodes(raw_nodes: Any) -> dict[str, dict[str, Any]]:
         seam = row.get("contract_seam")
         if seam is not None:
             _require(isinstance(seam, Mapping), f"contract_seam on {nid!r} must be an object")
+            _require(
+                set(seam.keys()).issubset(CONTRACT_SEAM_FIELDS),
+                f"contract_seam on {nid!r} carries unsupported keys",
+            )
             _require(seam.get("domain") in SEAM_DOMAINS, f"invalid contract_seam.domain on {nid!r}")
             _require(isinstance(seam.get("target"), str) and bool(seam["target"].strip()), f"invalid contract_seam.target on {nid!r}")
             _require(isinstance(seam.get("verified"), bool), f"contract_seam.verified on {nid!r} must be bool")
+            if "edition_pin" in seam:
+                _validate_edition_pin(seam["edition_pin"], context=f"nodes[{nid!r}].contract_seam")
         nodes[nid] = dict(row)
     return nodes
 
@@ -152,6 +308,7 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
     edges: list[dict[str, Any]] = []
     for edge in raw_edges:
         _require(isinstance(edge, Mapping), "every edge must be an object")
+        _require(set(edge.keys()).issubset(EDGE_FIELDS), "edge carries unsupported keys")
         src, dst, kind = edge.get("source"), edge.get("target"), edge.get("kind")
         _require(isinstance(src, str) and src in nodes, f"unknown edge source {src!r}")
         _require(isinstance(dst, str) and dst in nodes, f"unknown edge target {dst!r}")
@@ -162,10 +319,14 @@ def _validate_edges(raw_edges: Any, nodes: Mapping[str, Mapping[str, Any]]) -> l
             f"edge roles must be a list of valid edge kinds on {src}->{dst}",
         )
         roles = set(raw_roles) | {kind}
-        if edge.get("is_recovery") is True:
-            roles.add("recovery")
-        if edge.get("is_surface_hop") is True:
-            roles.add("surface-hop")
+        if "is_recovery" in edge:
+            _require(isinstance(edge["is_recovery"], bool), f"edge is_recovery must be bool on {src}->{dst}")
+            if edge["is_recovery"]:
+                roles.add("recovery")
+        if "is_surface_hop" in edge:
+            _require(isinstance(edge["is_surface_hop"], bool), f"edge is_surface_hop must be bool on {src}->{dst}")
+            if edge["is_surface_hop"]:
+                roles.add("surface-hop")
         prob = edge.get("probability", 1.0)
         _require(_is_nonneg_finite(prob) and 0.0 < float(prob) <= 1.0, "edge probability must be in (0, 1]")
         hop = edge.get("hop_overhead", 0.0)
@@ -357,11 +518,25 @@ def _validate_goal_terminals(raw_goals: Any, terminals: set[str]) -> tuple[set[s
 def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     """Validate and profile a `products-journey-graph/1` document deterministically."""
     _require(isinstance(doc, Mapping), "journey graph must be an object")
+    unknown_keys = sorted(set(doc.keys()) - TOP_LEVEL_FIELDS)
+    _require(not unknown_keys, f"unsupported journey graph fields: {unknown_keys}")
     _require(doc.get("format") == JOURNEY_GRAPH_FORMAT, f"expected format {JOURNEY_GRAPH_FORMAT!r}")
     jid = doc.get("journey_id")
     _require(isinstance(jid, str) and bool(jid.strip()), "journey_id must be non-empty")
     lens = doc.get("lens")
     _require(lens in PRODUCT_LENSES, f"unsupported lens {lens!r}; expected one of {sorted(PRODUCT_LENSES)}")
+    workload_mode = doc.get("workload_mode")
+    if workload_mode is not None:
+        _require(
+            workload_mode in WORKLOAD_MODES,
+            f"unsupported workload_mode {workload_mode!r}; expected one of {sorted(WORKLOAD_MODES)}",
+        )
+    distribution_envelope = _validate_distribution_envelope(doc.get("distribution_envelope"))
+    _validate_provenance(doc.get("provenance"))
+    if "horizon_days" in doc:
+        _require(type(doc["horizon_days"]) is int and doc["horizon_days"] >= 1, "horizon_days must be an integer >= 1")
+    if "weight_by_growth" in doc:
+        _require(isinstance(doc["weight_by_growth"], bool), "weight_by_growth must be bool")
     triad = _validate_triad_contract(doc)
     nodes = _validate_nodes(doc.get("nodes"))
     entry = doc.get("entry_node")
@@ -435,6 +610,10 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
     }
     if has_explicit_goals:
         report["goal_terminals"] = sorted(goal_terminals)
+    if workload_mode is not None:
+        report["workload_mode"] = workload_mode
+    if distribution_envelope is not None:
+        report["distribution_envelope"] = distribution_envelope
     if growth_cost is not None:
         report["growth_bounds_schema"] = growth_cost["growth_bounds_schema"]
         report["growth_compounding_cost"] = growth_cost

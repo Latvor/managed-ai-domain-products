@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "023c116006392ba5c85c0316e659d542e19c3c151a572458f2f9dc20f8e8652b"
+    "sha256": "8bed3bc04d71421774c48b1128f822b99a9657598277839f55ab0190f46d1fb7"
   },
   "entry_sources": [
     "products/README.md",
@@ -4231,7 +4231,7 @@
     "products-journey-graph": {
       "$id": "products-journey-graph/1",
       "title": "Products Structural User-Journey Graph and Compounding-Cost Input",
-      "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, and Mechanism A 3-Way Triad bindings.",
+      "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, Study 11 workload_mode and distribution_envelope annotations, growth-bounds/1 node metadata, and Mechanism A 3-Way Triad bindings.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -4244,6 +4244,265 @@
         "nodes",
         "edges"
       ],
+      "$defs": {
+        "edge_kind": {
+          "type": "string",
+          "enum": [
+            "next",
+            "branch",
+            "error",
+            "recovery",
+            "surface-hop"
+          ]
+        },
+        "edition_pin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin_instance",
+            "record_id",
+            "revision",
+            "sha256",
+            "body_sha256"
+          ],
+          "properties": {
+            "origin_instance": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "record_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "body_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "distribution_envelope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "envelope_id",
+            "metric",
+            "window_samples",
+            "lower_bound",
+            "upper_bound"
+          ],
+          "properties": {
+            "envelope_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "metric": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "window_samples": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lower_bound": {
+              "type": "number"
+            },
+            "upper_bound": {
+              "type": "number"
+            },
+            "confidence_alpha": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "estimator": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "edition_pin": {
+              "$ref": "#/$defs/edition_pin"
+            }
+          }
+        },
+        "control_mode_name": {
+          "type": "string",
+          "enum": [
+            "elastic_bandwidth",
+            "hard_ceiling_safety_only",
+            "brittle_internal_hard_ceiling"
+          ]
+        },
+        "control_mode_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/control_mode_name"
+            },
+            "w_low": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "w_high": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mechanism": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "safety_boundary_reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "growth_bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "n_min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "n_max": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "n_p50": {
+              "type": "number",
+              "minimum": 0
+            },
+            "n_p99": {
+              "type": "number",
+              "minimum": 0
+            },
+            "enforced_by": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        },
+        "growth_trajectory": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "growth_class": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "n0": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lam": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mu": {
+              "type": "number",
+              "minimum": 0
+            },
+            "kappa": {
+              "type": "number",
+              "minimum": 0
+            },
+            "u0": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lam_u": {
+              "type": "number",
+              "minimum": 0
+            },
+            "i0": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lam_i": {
+              "type": "number",
+              "minimum": 0
+            },
+            "branch_b": {
+              "type": "number",
+              "minimum": 0
+            },
+            "d0": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lam_d": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "growth_workload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read_rate_r": {
+              "type": "number",
+              "minimum": 0
+            },
+            "write_rate_w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "latency_budget_ns": {
+              "type": "number",
+              "minimum": 0
+            },
+            "memory_budget_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requires_range_or_order": {
+              "type": "boolean"
+            },
+            "mutation_surfaces_k": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
       "properties": {
         "format": {
           "type": "string",
@@ -4268,6 +4527,15 @@
             "pattern": "\\S"
           }
         },
+        "goal_terminals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
         "lens": {
           "type": "string",
           "enum": [
@@ -4278,6 +4546,49 @@
             "copy-claim-honesty",
             "compounding-action-cost"
           ]
+        },
+        "workload_mode": {
+          "type": "string",
+          "enum": [
+            "journey",
+            "journey_free"
+          ]
+        },
+        "distribution_envelope": {
+          "$ref": "#/$defs/distribution_envelope"
+        },
+        "horizon_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "weight_by_growth": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "producer"
+          ],
+          "properties": {
+            "producer": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "route_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "edition_pin": {
+              "$ref": "#/$defs/edition_pin"
+            }
+          }
         },
         "triad_contract": {
           "type": "object",
@@ -4402,7 +4713,9 @@
                       "presentation",
                       "business",
                       "media",
-                      "ui-workflows"
+                      "ui-workflows",
+                      "ai-system-building",
+                      "coordination"
                     ]
                   },
                   "target": {
@@ -4412,8 +4725,64 @@
                   },
                   "verified": {
                     "type": "boolean"
+                  },
+                  "edition_pin": {
+                    "$ref": "#/$defs/edition_pin"
                   }
                 }
+              },
+              "growth_class": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "enforced_by": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "control_mode": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/control_mode_name"
+                  },
+                  {
+                    "$ref": "#/$defs/control_mode_policy"
+                  }
+                ]
+              },
+              "control_mode_policy": {
+                "$ref": "#/$defs/control_mode_policy"
+              },
+              "read_share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "ceiling_violation": {
+                "type": "boolean"
+              },
+              "solver_contract_verified": {
+                "type": "boolean"
+              },
+              "loop_multiplier": {
+                "type": "number",
+                "minimum": 0
+              },
+              "safety_boundary_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bounds": {
+                "$ref": "#/$defs/growth_bounds"
+              },
+              "trajectory": {
+                "$ref": "#/$defs/growth_trajectory"
+              },
+              "workload": {
+                "$ref": "#/$defs/growth_workload"
               }
             }
           }
@@ -4440,14 +4809,19 @@
                 "pattern": "\\S"
               },
               "kind": {
-                "type": "string",
-                "enum": [
-                  "next",
-                  "branch",
-                  "error",
-                  "recovery",
-                  "surface-hop"
-                ]
+                "$ref": "#/$defs/edge_kind"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/edge_kind"
+                }
+              },
+              "is_recovery": {
+                "type": "boolean"
+              },
+              "is_surface_hop": {
+                "type": "boolean"
               },
               "probability": {
                 "type": "number",

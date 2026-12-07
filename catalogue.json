@@ -153,8 +153,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-journey-graph/1.",
       "exposure": "available",
-      "bytes": 6764,
-      "sha256": "e6fb78e210ee85fd4bb4da28748d2278abb943b4879116d9655078a18cc2d1b8"
+      "bytes": 15036,
+      "sha256": "b7e1e15cbbf9a9e877a627037ec4f32fceea727b84d0373dfdd8770a3bdca267"
     }
   ]
 }

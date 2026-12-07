@@ -378,6 +378,107 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid contract_seam.domain"):
             profiler.profile_journey_graph(bad)
 
+    def test_study11_schema_and_profiler_parity(self) -> None:
+        """Study 11 DBCE-P8 / gap-dbce-1: zero drift between profiler and products-journey-graph schema."""
+        schema = json.loads(SCHEMA_PATH.read_bytes())
+        dom = json.loads(DOMAIN_PATH.read_bytes())
+        self.assertEqual(dom["schemas"]["products-journey-graph"], schema)
+
+        self.assertEqual(profiler.TOP_LEVEL_FIELDS, set(schema["properties"].keys()))
+        self.assertEqual(
+            profiler.EDGE_FIELDS,
+            set(schema["properties"]["edges"]["items"]["properties"].keys()),
+        )
+        seam_props = schema["properties"]["nodes"]["items"]["properties"]["contract_seam"]["properties"]
+        self.assertEqual(profiler.CONTRACT_SEAM_FIELDS, set(seam_props.keys()))
+        self.assertEqual(profiler.SEAM_DOMAINS, set(seam_props["domain"]["enum"]))
+        self.assertIn("ai-system-building", profiler.SEAM_DOMAINS)
+        self.assertIn("coordination", profiler.SEAM_DOMAINS)
+        self.assertEqual(profiler.WORKLOAD_MODES, set(schema["properties"]["workload_mode"]["enum"]))
+
+        pin = {
+            "origin_instance": "repo-managed-ai-domain-ai-system-building",
+            "record_id": "codegraph-main-file-abc",
+            "revision": 2,
+            "sha256": "a" * 64,
+            "body_sha256": "b" * 64,
+        }
+        for mode, seam_domain in (("journey", "ai-system-building"), ("journey_free", "coordination")):
+            doc = _clean_multi_surface_journey()
+            doc["goal_terminals"] = ["n-pr-merged"]
+            doc["workload_mode"] = mode
+            doc["distribution_envelope"] = {
+                "envelope_id": f"env-{mode}",
+                "metric": "step_latency_ms",
+                "window_samples": 128,
+                "lower_bound": 12.5,
+                "upper_bound": 85.0,
+                "confidence_alpha": 0.05,
+                "estimator": "empirical_quantile",
+                "edition_pin": pin,
+            }
+            doc["provenance"] = {
+                "producer": "products-journey-producer/1",
+                "route_count": len(doc["nodes"]),
+                "source_ref": "landing/routes",
+                "edition_pin": pin,
+            }
+            doc["nodes"][1]["contract_seam"] = {
+                "domain": seam_domain,
+                "target": f"{seam_domain}/barrier-port",
+                "verified": True,
+                "edition_pin": pin,
+            }
+            doc["edges"][0]["roles"] = ["surface-hop", "next"]
+            doc["edges"][0]["is_surface_hop"] = True
+            doc["edges"][3]["roles"] = ["recovery"]
+            doc["edges"][3]["is_recovery"] = True
+
+            report = profiler.profile_journey_graph(doc)
+            self.assertEqual(report["anomalies"], [])
+            self.assertEqual(report["goal_terminals"], ["n-pr-merged"])
+            self.assertEqual(report["workload_mode"], mode)
+            self.assertEqual(report["distribution_envelope"]["envelope_id"], f"env-{mode}")
+            self.assertEqual(report["rejoin_overlaps"][0]["domain"], seam_domain)
+
+    def test_study11_rejects_malformed_optional_fields(self) -> None:
+        bad_mode = _clean_multi_surface_journey()
+        bad_mode["workload_mode"] = "batch"
+        with self.assertRaisesRegex(ValueError, "unsupported workload_mode"):
+            profiler.profile_journey_graph(bad_mode)
+
+        bad_env = _clean_multi_surface_journey()
+        bad_env["distribution_envelope"] = {
+            "envelope_id": "env-1",
+            "metric": "cost",
+            "window_samples": 10,
+            "lower_bound": 20.0,
+            "upper_bound": 5.0,
+        }
+        with self.assertRaisesRegex(ValueError, "lower_bound"):
+            profiler.profile_journey_graph(bad_env)
+
+        bad_flag = _clean_multi_surface_journey()
+        bad_flag["edges"][3]["is_recovery"] = "yes"
+        with self.assertRaisesRegex(ValueError, "is_recovery must be bool"):
+            profiler.profile_journey_graph(bad_flag)
+
+        bad_top = _clean_multi_surface_journey()
+        bad_top["undeclared_extra"] = True
+        with self.assertRaisesRegex(ValueError, "unsupported journey graph fields"):
+            profiler.profile_journey_graph(bad_top)
+
+        bad_pin = _clean_multi_surface_journey()
+        bad_pin["nodes"][1]["contract_seam"]["edition_pin"] = {
+            "origin_instance": "repo-code-review-workflows",
+            "record_id": "rec-1",
+            "revision": 1,
+            "sha256": "not-hex",
+            "body_sha256": "b" * 64,
+        }
+        with self.assertRaisesRegex(ValueError, "sha256"):
+            profiler.profile_journey_graph(bad_pin)
+
 
 if __name__ == "__main__":
     unittest.main()
