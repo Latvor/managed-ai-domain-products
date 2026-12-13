@@ -8,7 +8,7 @@ from typing import Protocol
 
 from products_claim_wording import KINDS, OBSERVED_CUES, PEAK_CUES, PROMISE_CUES, PROJECTION_CUES, TIMER
 from products_delivery_evidence import (
-    BoundEvidence, bound_evidence, complete_scope, event_binding, pending_verification_matches, verified_moment,
+    BoundEvidence, bound_evidence, event_binding, pending_verification_matches, verified_moment,
 )
 from products_delivery_fields import DeliveryProof, canonical_bytes, prints_counts, source_pin, text, window, word
 from products_delivery_measure import checks_reason, magnitude_findings, measure_reason
@@ -19,6 +19,8 @@ from products_proof import validate_summary
 FORMAT = "delivery-win/1"
 DELIVERED = frozenset({"shipped_outcome", "rising_health_delta"})
 APPROACHING = frozenset({"outer_frontier_anticipation"})
+# Goal-ring states before every check holds; a held delivery receipt has already passed them.
+_PRE_VERIFYING = frozenset({"dormant", "converging", "approaching", "almost-landed"})
 _BASELINES = ("measured-before-after", "simulated", "counterfactual", "budget")
 _RELATIVE_UNIT = re.compile(
     r"\b(?:\d+(?:\.\d+)?\s*(?:ms|s|sec(?:onds?)?|milliseconds?|µs|us|ns)\s+(?:faster|less|lower)"
@@ -170,13 +172,24 @@ def _event_window(pulse: Mapping) -> tuple[object, bool]:
     return None, True
 
 
+def _checks(measure: object) -> Mapping | None:
+    valid = isinstance(measure, Mapping) and measure.get("kind") == "checks" and checks_reason(measure) is None
+    return measure if valid else None
+
+
 def _has_verdict(evidence: BoundEvidence | None, family: str, measure: object) -> bool:
     if evidence is None or evidence.verdict != ("pending" if family == "forecast" else "held"):
         return False
-    if family == "receipt" and isinstance(measure, Mapping) and measure.get("kind") == "checks":
-        total = measure.get("total")
-        return checks_reason(measure) is None and measure["passed"] == total and complete_scope(evidence, total)
-    return True
+    if family == "export" or not (isinstance(measure, Mapping) and measure.get("kind") == "checks"):
+        return True
+    checks = _checks(measure)
+    if checks is None:
+        # A forecast's anticipation finding already names the measure.
+        return family == "forecast"
+    if family == "forecast" and evidence.scope is None:
+        return True
+    # The issuer's scope must count exactly what the bound measure prints.
+    return evidence.scope == {"done": checks["passed"], "total": checks["total"], "remaining": checks["remaining"]}
 
 
 def _smells(codes: list[str], path: str) -> tuple[Smell, ...]:
@@ -197,7 +210,7 @@ def _disposition(
     if source_kind == "forecast":
         return "anticipation" if kind in APPROACHING else "digest-only"
     if moment and moment["state"] not in ("landed", "settled"):
-        return "verifying" if moment["state"] == "verifying" else "historical"
+        return "verifying" if moment["state"] in ("verifying", "eligible") else "historical"
     return "delivered"
 
 
@@ -244,6 +257,9 @@ def qualify_pulse(
     if not anchor_ok:
         codes.append("win-anchor-missing")
     pin, source_kind = source_pin(pulse.get("source")), _source_kind(pulse, kind, moment)
+    checks = _checks(pulse.get("measure"))
+    if source_kind == "receipt" and checks is not None and checks["passed"] != checks["total"]:
+        codes.append("win-measure-missing")
     timed, consistent = _event_window(pulse)
     if not consistent:
         codes.append("win-window-malformed")
@@ -260,6 +276,8 @@ def qualify_pulse(
             verified = verified_moment(pulse, verification, event, proof)
         pending = not landed and isinstance(verification, Mapping) and pending_verification_matches(verification, event, proof)
         codes.extend(moment_findings(moment, event, verified is not None, pending))
+        if source_kind == "receipt" and moment["state"] in _PRE_VERIFYING:
+            codes.append("moment-malformed")
     if not enriched and not codes:
         return PulseQualification(kind, path, event_key, ())
     disposition = _disposition(set(codes), pulse, source_kind, moment, kind)

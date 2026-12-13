@@ -186,6 +186,65 @@ class PulseRulesTest(unittest.TestCase):
                 stack.enter_context(patch(name, side_effect=AssertionError(name)))
             self.assertEqual(qualify_pulse(self.bundle.marks, pulse, proof).smells, ())
 
+    def test_receipt_scope_ladder_and_completion_twins(self):
+        eligible = {
+            "origin": "delivery", "state": "eligible", "entry": "static",
+            "status_copy": "The report is being checked.",
+        }
+        partial = delivered(
+            measure={"kind": "checks", "passed": 2, "total": 3, "remaining": ["second report"]},
+            chip="2 of 3 checks passed",
+        )
+        pairs = [
+            ("win-measure-missing", partial, delivered(), "delivered"),
+            *(
+                ("moment-malformed", delivered(moment={**eligible, "state": state}),
+                 delivered(moment=dict(eligible)), "verifying")
+                for state in ("dormant", "converging", "approaching", "almost-landed")
+            ),
+        ]
+        for expected, bad, fixed, expected_disposition in pairs:
+            with self.subTest(code=expected, state=bad.get("moment", {}).get("state")):
+                rejected = self.qualified(bad)
+                self.assertEqual(codes(rejected), {expected})
+                self.assertEqual(rejected.disposition, "historical")
+                self.assertIsNone(rejected.event_bytes)
+                accepted = self.qualified(fixed)
+                self.assertEqual(accepted.smells, ())
+                self.assertEqual(accepted.disposition, expected_disposition)
+                self.assertIsNotNone(accepted.event_bytes)
+                if expected_disposition == "verifying":
+                    event = json.loads(accepted.event_bytes)
+                    self.assertEqual(event["state"], "eligible")
+                    self.assertFalse(event["live_claim"])
+
+        # Complete delivered receipt without scope still fails as win-source-unpinned.
+        no_scope_proof, no_scope_pulse = proof_context(), delivered()
+        attest(no_scope_pulse, no_scope_proof, omit_scope=True)
+        self.assertEqual(codes(qualify_pulse(self.bundle.marks, no_scope_pulse, no_scope_proof)), {"win-source-unpinned"})
+
+        # Forecast with matching or omitted scope stays clean; contradictory supplied scope fails as win-source-unpinned.
+        clean_proof, clean_forecast = proof_context(), forecast()
+        original = attest(clean_forecast, clean_proof)
+        clean_result = qualify_pulse(self.bundle.marks, clean_forecast, clean_proof)
+        self.assertEqual(clean_result.smells, ())
+        self.assertEqual(clean_result.disposition, "anticipation")
+
+        omitted_proof, omitted_forecast = proof_context(), forecast()
+        attest(omitted_forecast, omitted_proof, omit_scope=True)
+        self.assertEqual(qualify_pulse(self.bundle.marks, omitted_forecast, omitted_proof).smells, ())
+
+        bad_proof, bad_forecast = proof_context(), deepcopy(clean_forecast)
+        payload = json.loads(original)
+        payload["proof"]["scope"] = {"total": 3, "done": 0, "remaining": ["first report", "second report", "third report"]}
+        rewritten = wire_encode(payload)
+        bad_forecast["source"] = {**bad_forecast["source"], "sha256": digest(rewritten)}
+        bad_proof.receipts[bad_forecast["source"]["sha256"]] = rewritten
+        bad_result = qualify_pulse(self.bundle.marks, bad_forecast, bad_proof)
+        self.assertEqual(codes(bad_result), {"win-source-unpinned"})
+        self.assertEqual(bad_result.disposition, "historical")
+        self.assertIsNone(bad_result.event_bytes)
+
 
 class CaptureConsumerTest(unittest.TestCase):
     def report(self, rows, proof, *, scope=None):
@@ -395,3 +454,55 @@ class CaptureConsumerTest(unittest.TestCase):
                 self.assertEqual(main(args), 0)
             events = json.loads(stdout.getvalue())["delivery"]["events"]
             self.assertEqual([event["live_claim"] for event in events], [True, False])
+
+    def test_bundle_guide_reflects_scope_ladder_and_partial_receipts(self):
+        # Partial delivered receipt -> win-measure-missing only, no backing, no published event.
+        proof = proof_context()
+        partial = delivered(
+            "partial-check",
+            measure={"kind": "checks", "passed": 2, "total": 3, "remaining": ["second report"]},
+            chip="2 of 3 checks passed",
+        )
+        attest(partial, proof)
+        result, _, _ = self.report([partial], proof)
+        self.assertEqual(self.triple(result), (False, False, False))
+        self.assertEqual(result.delivery.events(), ())
+        self.assertEqual(codes(result.delivery_pulses[0]), {"win-measure-missing"})
+
+        # Early receipt state -> moment-malformed; eligible -> verifying with live_claim False.
+        early_proof, eligible_proof = proof_context(), proof_context()
+        early = delivered("early-win", moment={
+            "origin": "delivery", "state": "approaching", "entry": "static", "status_copy": "The report is being checked.",
+        })
+        eligible = delivered("eligible-win", moment={
+            "origin": "delivery", "state": "eligible", "entry": "static", "status_copy": "The report is being checked.",
+        })
+        attest(early, early_proof)
+        attest(eligible, eligible_proof)
+        early_result, _, _ = self.report([early], early_proof)
+        self.assertEqual(codes(early_result.delivery_pulses[0]), {"moment-malformed"})
+        self.assertEqual(early_result.delivery.events(), ())
+        eligible_result, _, _ = self.report([eligible], eligible_proof)
+        self.assertEqual(eligible_result.delivery_pulses[0].smells, ())
+        self.assertEqual(len(eligible_result.delivery.events()), 1)
+        event = eligible_result.delivery.events()[0]
+        self.assertEqual((event["disposition"], event["state"], event["live_claim"]), ("verifying", "eligible", False))
+
+        # Equivalent pending forecasts with matching vs contradictory supplied scope through bundle guide.
+        ok_proof, ok_forecast = proof_context(), forecast("forecast-ok")
+        raw_ok = attest(ok_forecast, ok_proof)
+        ok_result, _, _ = self.report([ok_forecast], ok_proof)
+        self.assertEqual(self.triple(ok_result), (True, False, True))
+        self.assertEqual(ok_result.delivery_pulses[0].smells, ())
+        self.assertEqual(len(ok_result.delivery.events()), 1)
+
+        bad_proof, bad_forecast = proof_context(), deepcopy(ok_forecast)
+        payload = json.loads(raw_ok)
+        payload["proof"]["scope"] = {"total": 3, "done": 0, "remaining": ["a", "b", "c"]}
+        rewritten = wire_encode(payload)
+        bad_forecast["source"] = {**bad_forecast["source"], "sha256": digest(rewritten)}
+        bad_proof.receipts[bad_forecast["source"]["sha256"]] = rewritten
+        bad_result, _, _ = self.report([bad_forecast], bad_proof)
+        self.assertEqual(self.triple(bad_result), (False, False, False))
+        self.assertEqual(codes(bad_result.delivery_pulses[0]), {"win-source-unpinned"})
+        self.assertEqual(bad_result.delivery.events(), ())
