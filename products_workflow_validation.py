@@ -1,5 +1,6 @@
 """Products-owned inventory and constraints for Coordination's workflow verifier."""
 
+from collections.abc import Iterable
 from types import MappingProxyType
 from typing import Any
 
@@ -84,13 +85,39 @@ def products_workflow_constraints(
     )
 
 
+def products_workflow_constraints_for_entries(
+    entry_ids: Iterable[str],
+) -> WorkflowConstraints:
+    """Select the Products workflow inventory from the mounted catalogue entry IDs."""
+    ids = frozenset(entry_ids)
+    return products_workflow_constraints(
+        coverage_member=COVERAGE_SOURCE in ids,
+        cru_schema_members=CRU_SCHEMA_SOURCES.issubset(ids),
+        sensor_and_probing_members=SENSOR_AND_PROBING_SOURCES.issubset(ids),
+    )
+
+
 def _validate_workflows(
-    raw: bytes, procedure_sources: set[str], predicates: set[str]
+    raw: bytes,
+    procedure_sources: set[str],
+    predicates: set[str],
+    *,
+    entry_ids: Iterable[str] | None = None,
 ) -> list[dict[str, Any]]:
-    has_probing = SENSOR_AND_PROBING_PROCEDURE_SOURCES.issubset(procedure_sources)
-    return list(validate_workflow_records(
-        raw,
-        products_workflow_constraints(sensor_and_probing_members=has_probing),
-        predicates=frozenset(predicates),
-        source_ids=frozenset(procedure_sources),
-    ))
+    constraints = (
+        products_workflow_constraints_for_entries(entry_ids)
+        if entry_ids is not None
+        else products_workflow_constraints(
+            sensor_and_probing_members=SENSOR_AND_PROBING_PROCEDURE_SOURCES.issubset(
+                procedure_sources
+            )
+        )
+    )
+    return list(
+        validate_workflow_records(
+            raw,
+            constraints,
+            predicates=frozenset(predicates),
+            source_ids=frozenset(procedure_sources),
+        )
+    )

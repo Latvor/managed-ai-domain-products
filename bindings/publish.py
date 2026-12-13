@@ -9,6 +9,7 @@ this port only describes it.
 from __future__ import annotations
 
 import re
+from types import MappingProxyType
 from typing import Any
 
 from managed_ai_domain_sdk.contracts import EvidenceVerdict, PublicationIntent
@@ -24,10 +25,10 @@ from ._common import (
 )
 
 CONTRACT = "publication-intent/1"
-TARGETS = {
+TARGETS = MappingProxyType({
     "supports": "qualified-claim-register",
     "contradicts": "claim-wording-findings",
-}
+})
 _REGISTER_PIN_REF = re.compile(r"^.+@[0-9]+#[0-9a-f]{64}$")
 
 

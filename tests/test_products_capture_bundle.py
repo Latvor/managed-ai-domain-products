@@ -84,6 +84,33 @@ class PinsTest(unittest.TestCase):
         export = Export().edit_world(lambda w: w.update(as_of="2026-12-03T00:00:00Z"))
         self.assertEqual(codes(*export.folders()), {"bundle-world-disagrees"})
 
+    def test_world_as_of_rejects_matched_missing_null_naive_and_malformed_timestamps(self):
+        def set_both_as_of(value, *, remove=False):
+            export = Export()
+            if remove:
+                export.edit_world(lambda w: w.pop("as_of", None))
+                export.edit("landing", BUNDLE_FILE, lambda b: b["world"].pop("as_of", None))
+            else:
+                export.edit_world(lambda w: w.update(as_of=value))
+                export.edit("landing", BUNDLE_FILE, lambda b: b["world"].update(as_of=value))
+            return export
+
+        for label, export in (
+            ("omitted", set_both_as_of(None, remove=True)),
+            ("null", set_both_as_of(None)),
+            ("empty", set_both_as_of("")),
+            ("naive", set_both_as_of("2026-12-02T03:24:41")),
+            ("date-only", set_both_as_of("2026-12-02")),
+            ("malformed", set_both_as_of("not-a-timestamp")),
+        ):
+            with self.subTest(case=label):
+                self.assertEqual(codes(*export.folders()), {"bundle-world-disagrees"})
+
+        # Explicit UTC Z and numeric timezone offsets are accepted when matched.
+        for valid in ("2026-12-02T03:24:41Z", "2026-12-02T03:24:41.123+00:00"):
+            with self.subTest(valid=valid):
+                self.assertEqual(codes(*set_both_as_of(valid).folders()), set())
+
     def test_an_unreadable_bundle_fails_closed(self):
         export = Export()
         export.landing[BUNDLE_FILE] = b"{\"format\": \"product-mock/1\"}\n"

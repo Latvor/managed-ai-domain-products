@@ -7,6 +7,7 @@ selects and runs that compiler. This port is pure and never compiles.
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import Any
 
 from managed_ai_domain_sdk.contracts import PlanIR, PlanLimits, PlanProposal, PlanStepIR
@@ -29,8 +30,8 @@ from ._common import (
 
 CONTRACT = "plan-proposal/1"
 CAPABILITIES = (
-    {"op": READ_OP, "effect": "read"},
-    {"op": GATE_OP, "effect": "pure"},
+    MappingProxyType({"op": READ_OP, "effect": "read"}),
+    MappingProxyType({"op": GATE_OP, "effect": "pure"}),
 )
 
 

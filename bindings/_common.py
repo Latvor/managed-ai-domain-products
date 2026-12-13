@@ -87,14 +87,34 @@ def _contract(value: Any, cls: type, expected: str, label: str) -> None:
         raise StaleSchema(f"{label} contract {found!r} is not {expected!r}")
 
 
+def _snapshot_tuple(value: Any, label: str) -> tuple[Any, ...]:
+    if isinstance(value, (str, bytes, bytearray, Mapping)):
+        raise BindingRefusal(f"{label} must be a sequence or iterable of items")
+    try:
+        return tuple(value)
+    except TypeError as exc:
+        raise BindingRefusal(f"{label} is not iterable ({exc})") from exc
+
+
 def as_observation(value: Any) -> ObservationEnvelope:
     _contract(value, ObservationEnvelope, OBSERVATION_ENVELOPE_CONTRACT, "observation")
-    if not isinstance(value, ObservationEnvelope):
+    if isinstance(value, ObservationEnvelope):
+        if not isinstance(value.pins, tuple):
+            value = ObservationEnvelope(
+                domain_id=value.domain_id,
+                source_cut=value.source_cut,
+                pins=_snapshot_tuple(value.pins, "observation pins"),
+                payload_digest=value.payload_digest,
+                complete=value.complete,
+                incomplete_reason=value.incomplete_reason,
+            )
+    else:
         try:
+            raw_pins = _snapshot_tuple(value["pins"], "observation pins")
             value = ObservationEnvelope(
                 domain_id=value["domain_id"],
                 source_cut=value["source_cut"],
-                pins=tuple(pin_from(pin, "observation pin") for pin in value["pins"]),
+                pins=tuple(pin_from(pin, "observation pin") for pin in raw_pins),
                 payload_digest=value["payload_digest"],
                 complete=value["complete"],
                 incomplete_reason=value["incomplete_reason"],
@@ -135,15 +155,28 @@ def as_proposal(value: Any) -> PlanProposal:
 
 def as_verdict(value: Any) -> EvidenceVerdict:
     _contract(value, EvidenceVerdict, EVIDENCE_VERDICT_CONTRACT, "verdict")
-    if not isinstance(value, EvidenceVerdict):
+    if isinstance(value, EvidenceVerdict):
+        if not isinstance(value.evidence_refs, tuple):
+            value = EvidenceVerdict(
+                domain_id=value.domain_id,
+                proposal_digest=value.proposal_digest,
+                step_id=value.step_id,
+                predicate=value.predicate,
+                outcome=value.outcome,
+                evidence_refs=_snapshot_tuple(
+                    value.evidence_refs, "verdict evidence_refs"
+                ),
+            )
+    else:
         try:
+            raw_refs = _snapshot_tuple(value["evidence_refs"], "verdict evidence_refs")
             value = EvidenceVerdict(
                 domain_id=value["domain_id"],
                 proposal_digest=value["proposal_digest"],
                 step_id=value["step_id"],
                 predicate=value["predicate"],
                 outcome=value["outcome"],
-                evidence_refs=tuple(value["evidence_refs"]),
+                evidence_refs=raw_refs,
             )
         except (KeyError, TypeError) as exc:
             raise BindingRefusal(f"verdict is malformed ({exc})") from exc

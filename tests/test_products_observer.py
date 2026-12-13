@@ -846,3 +846,31 @@ class ProductsObserverTests(unittest.TestCase):
             item["delta"].pop()
             with self.assertRaisesRegex(ValueError, "complete pinned"):
                 publish_reconciliation(system, item, "goal")
+
+    def test_capture_and_install_agree_on_incomplete_probing_catalogue(self):
+        # Complete probing catalogue succeeds in both read_edition and install_workflows.
+        pin = file_digest(self.package / "domain.json")
+        self.assertTrue(self.read("complete").members)
+        store_ok = self.root / "probing-complete"
+        self.assertEqual(self.materialize(store_ok, pin), store_ok)
+        self.assertEqual(len(self.workflow_heads(store_ok)), 40)
+
+        # Removing one probing schema while keeping probing procedures and probing workflows
+        # must fail consistently in BOTH read_edition (capture) and install_workflows.
+        catalogue = self.read_json("catalogue.json")
+        catalogue["sources"] = [
+            entry
+            for entry in catalogue["sources"]
+            if entry["id"] != "products/schemas/products-journey-graph.json"
+        ]
+        (self.package / "schemas" / "products-journey-graph.json").unlink()
+        self.reseal(catalogue)
+        bad_pin = file_digest(self.package / "domain.json")
+
+        with self.assertRaises(ValueError):
+            self.read("missing-probing-schema")
+
+        store_bad = self.root / "probing-missing-schema"
+        with self.assertRaises(ValueError):
+            self.materialize(store_bad, bad_pin)
+        self.assertEqual(self.workflow_heads(store_bad), {})

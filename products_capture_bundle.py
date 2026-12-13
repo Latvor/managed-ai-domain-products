@@ -34,6 +34,7 @@ import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 from typing import NamedTuple
 
@@ -638,6 +639,19 @@ def _compare(section: str, world: Mapping[str, object], drawn: Mapping[str, obje
     return smells
 
 
+def _valid_as_of(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    if not text or text != value or ("T" not in text and "t" not in text):
+        return False
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
 def _world_smells(bundle: CaptureBundle, data: bytes | None) -> list[Smell]:
     """The bundle draws exactly the world it names: every record, link, goal and line of copy."""
     route = f"landing:{WORLD_FILE}"
@@ -653,6 +667,14 @@ def _world_smells(bundle: CaptureBundle, data: bytes | None) -> list[Smell]:
         Smell("bundle-world-disagrees", "bundle:world", f"the bundle's world {key} is {header.get(key)!r}, the world's is {world.get(key)!r}")
         for key in _HEADER if header.get(key) != world.get(key)
     ]
+    if header.get("as_of") == world.get("as_of") and not _valid_as_of(world.get("as_of")):
+        smells.append(
+            Smell(
+                "bundle-world-disagrees",
+                "bundle:world",
+                f"world as_of must be an explicit timezone-aware ISO-8601 timestamp, not {world.get('as_of')!r}",
+            )
+        )
     change = world.get("change")
     drawn = _bundle_facets(bundle, change.keys() if isinstance(change, Mapping) else ())
     for section in _SECTIONS:

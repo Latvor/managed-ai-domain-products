@@ -364,6 +364,95 @@ def test_publish_admission_invariants_and_qualification_payload():
         project(contradicts_verdict.to_dict() | {"evidence_refs": [pin_ref, "note:not-a-smell"]})
 
 
+def test_binding_declarations_are_immutable():
+    propose_module = PORTS["propose"][0]
+    publish_module = PORTS["publish"][0]
+    for cap in propose_module.CAPABILITIES:
+        with pytest.raises(TypeError):
+            cap["op"] = "tool:mutated"
+    with pytest.raises(TypeError):
+        publish_module.TARGETS["supports"] = "mutated-target"
+
+
+def test_typed_envelopes_snapshot_iterators_and_mutable_containers():
+    recorded = fixture("observation-a")
+    observation, proposal, verdict, publication = run_chain(recorded)
+    project = PORTS["publish"][1]
+    qualification_payload = PORTS["publish"][0].qualification_payload
+    refusal = COMMON.BindingRefusal
+
+    # Typed EvidenceVerdict carrying a one-shot iterator must be snapshotted to a tuple
+    # once before validation, yielding identical qualification payload and PublicationIntent.
+    iter_verdict = sdk_contracts.EvidenceVerdict(
+        domain_id=verdict.domain_id,
+        proposal_digest=verdict.proposal_digest,
+        step_id=verdict.step_id,
+        predicate=verdict.predicate,
+        outcome=verdict.outcome,
+        evidence_refs=iter(verdict.evidence_refs),
+    )
+    snapshotted = COMMON.as_verdict(iter_verdict)
+    assert isinstance(snapshotted.evidence_refs, tuple)
+    assert snapshotted.evidence_refs == verdict.evidence_refs
+    assert qualification_payload(snapshotted) == qualification_payload(verdict)
+    assert project(snapshotted, None).digest() == publication.digest()
+
+    # Directly passing a fresh iterator verdict into project() succeeds with identical digest.
+    fresh_iter_verdict = sdk_contracts.EvidenceVerdict(
+        domain_id=verdict.domain_id,
+        proposal_digest=verdict.proposal_digest,
+        step_id=verdict.step_id,
+        predicate=verdict.predicate,
+        outcome=verdict.outcome,
+        evidence_refs=iter(verdict.evidence_refs),
+    )
+    assert project(fresh_iter_verdict, None).digest() == publication.digest()
+
+    # Typed EvidenceVerdict carrying a mutable list is isolated from post-coercion mutation.
+    caller_refs = list(verdict.evidence_refs)
+    list_verdict = sdk_contracts.EvidenceVerdict(
+        domain_id=verdict.domain_id,
+        proposal_digest=verdict.proposal_digest,
+        step_id=verdict.step_id,
+        predicate=verdict.predicate,
+        outcome=verdict.outcome,
+        evidence_refs=caller_refs,
+    )
+    coerced_list = COMMON.as_verdict(list_verdict)
+    caller_refs.clear()
+    assert coerced_list.evidence_refs == verdict.evidence_refs
+    assert project(coerced_list, None).digest() == publication.digest()
+
+    # Bare string evidence_refs must fail closed instead of iterating single characters.
+    with pytest.raises(refusal, match="sequence or iterable"):
+        COMMON.as_verdict(verdict.to_dict() | {"evidence_refs": verdict.evidence_refs[0]})
+    with pytest.raises(refusal, match="sequence or iterable"):
+        COMMON.as_verdict(
+            sdk_contracts.EvidenceVerdict(
+                domain_id=verdict.domain_id,
+                proposal_digest=verdict.proposal_digest,
+                step_id=verdict.step_id,
+                predicate=verdict.predicate,
+                outcome=verdict.outcome,
+                evidence_refs=verdict.evidence_refs[0],
+            )
+        )
+
+    # Typed ObservationEnvelope carrying a one-shot pins iterator snapshots cleanly.
+    iter_obs = sdk_contracts.ObservationEnvelope(
+        domain_id=observation.domain_id,
+        source_cut=observation.source_cut,
+        pins=iter(observation.pins),
+        payload_digest=observation.payload_digest,
+        complete=observation.complete,
+        incomplete_reason=observation.incomplete_reason,
+    )
+    coerced_obs = COMMON.as_observation(iter_obs)
+    assert isinstance(coerced_obs.pins, tuple)
+    assert coerced_obs.pins == observation.pins
+    assert PORTS["propose"][1](coerced_obs, None).digest() == proposal.digest()
+
+
 def _repo_module(name):
     path = ROOT / (name + ".py")
     return path if path.is_file() else None

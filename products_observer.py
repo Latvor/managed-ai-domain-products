@@ -446,7 +446,9 @@ def _capture(
         members.append(
             ("workflow_records.json", legacy_workflow_sha256, len(workflow_raw))
         )
-    workflow_records = _validate_workflows(workflow_raw, procedure_sources, predicates)
+    workflow_records = _validate_workflows(
+        workflow_raw, procedure_sources, predicates, entry_ids=entries.keys()
+    )
 
     return Edition(occurrence, tuple(sorted(members))), workflow_records
 
@@ -465,13 +467,8 @@ def read_edition(
 
 
 def _workflow_constraints(system: System):
-    entry_ids = {entry["id"] for entry in system.domain_selection.entries}
-    return _workflow_validation.products_workflow_constraints(
-        coverage_member=_workflow_validation.COVERAGE_SOURCE in entry_ids,
-        cru_schema_members=_workflow_validation.CRU_SCHEMA_SOURCES.issubset(entry_ids),
-        sensor_and_probing_members=_workflow_validation.SENSOR_AND_PROBING_SOURCES.issubset(
-            entry_ids
-        ),
+    return _workflow_validation.products_workflow_constraints_for_entries(
+        entry["id"] for entry in system.domain_selection.entries
     )
 
 
