@@ -20,7 +20,7 @@ from products_capture_qualification import main, qualify_export
 from products_delivery_wins import delivery_win_smells, qualify_pulse
 from products_settings_copy_gate import DEFAULT_LB5_PATTERNS
 
-_FROZEN_SHA = "2ec7ffca316283a5ed1939970ff533e02b21b704d0b146d7ab7ef4f9c1c69dd4"
+_FROZEN_SHA = "561d55f3dc1eacddcb4aa3d6e9ac5392dd0b3f8a7bbc6d7eb0fff476d12dc581"
 _ANCHOR_PIN = {"win-anchor-missing", "win-source-unpinned"}
 _ORACLE = (
     _ANCHOR_PIN | {"win-measure-missing"},

@@ -331,6 +331,20 @@ class RenderTest(unittest.TestCase):
                 node["apex"] = True
         self.assertEqual({s.code for s in landing_render_smells(apex_bundle, [encode(wrong_apex)])}, {"scene-diverges"})
 
+    def test_published_specimen_avoids_stale_static_spec_labels(self):
+        import re
+
+        landing, product = Export().folders(repin=False)
+        for label, raw in (
+            ("landing/world.json", landing[WORLD_FILE]),
+            ("product/world.json", product[WORLD_FILE]),
+            ("landing/capture-bundle.json", landing[BUNDLE_FILE]),
+        ):
+            text = raw.decode("utf-8")
+            self.assertIsNone(re.search(r"\bspec\b", text, re.IGNORECASE), label)
+        receipt_node = node(bundle_document(), "surface-design-and-receipts/receipt-hash-binding")
+        self.assertEqual(receipt_node["label"], "Cryptographic receipt binding contract")
+
 
 if __name__ == "__main__":
     unittest.main()

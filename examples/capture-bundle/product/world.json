@@ -34,6 +34,13 @@
       "stage": "revising"
     }
   ],
+  "lifecycle": {
+    "predicted": "predicted",
+    "composed": "predicted",
+    "promoted": "integrated",
+    "confirmed": "established",
+    "revised": "revised"
+  },
   "lenses": [
     {
       "artifact_types": [
@@ -427,7 +434,7 @@
         {
           "id": "surface-design-and-receipts/receipt-hash-binding",
           "key": "receipt-hash-binding",
-          "label": "Cryptographic receipt binding spec",
+          "label": "Cryptographic receipt binding contract",
           "type": "api-contract",
           "lens": "code",
           "note": "Every rendered invoice and reversal receipt binds to its immutable ledger digest.",
@@ -614,6 +621,18 @@
         "surface-design-and-receipts/keyboard-focus-invariant"
       ],
       "inverted": true
+    },
+    {
+      "key": "escape",
+      "label": "Bug-escape risk",
+      "reading": "Where a change is likeliest to slip past verification into a release: thin coverage under live churn.",
+      "hot": [
+        "pricing-packaging-evidence/pred-checkout-proof-strip"
+      ],
+      "cool": [
+        "dispute-hold-policy/pred-adaptive-reserve-floor"
+      ],
+      "inverted": false
     }
   ],
   "zones": [

@@ -69,7 +69,7 @@ class QualifyTest(unittest.TestCase):
         self.assertEqual(section_codes(result), {"parity": set(), "tour": UNBACKED, "frontier": set()})
         report = result.report()
         self.assertEqual((report["format"], tuple(report["sections"])), (REPORT_FORMAT, SECTIONS))
-        self.assertEqual(report["landing_sha256"][BUNDLE_FILE], "2ec7ffca316283a5ed1939970ff533e02b21b704d0b146d7ab7ef4f9c1c69dd4")
+        self.assertEqual(report["landing_sha256"][BUNDLE_FILE], "561d55f3dc1eacddcb4aa3d6e9ac5392dd0b3f8a7bbc6d7eb0fff476d12dc581")
         self.assertEqual(report["evidence"], {"product_export": True, "tree": "site", "sessions": 1, "renders": 0})
         self.assertTrue(example().passed)
 
