@@ -308,3 +308,24 @@ class MountedDiscoveryTest(unittest.TestCase):
         })
         opt_reader = MountedDiscovery(ws_pin, opt_fix.read, opt_fix.reader.captures)
         self.assertEqual(public_surface_smells({"/": opt_body}, IDENTITY, origin=URL, mounted=opt_reader), ())
+
+    def test_semantic_profile_declares_mounted_discovery_layer_and_gate_edges(self):
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        profile = json.loads((root / "semantic-profile.json").read_text(encoding="utf-8"))
+        layers = {layer["name"]: set(layer["globs"]) for layer in profile["layers"]}
+        self.assertIn("mounted-discovery", layers)
+        self.assertIn("products_mounted_discovery.py", layers["mounted-discovery"])
+        edges = {(e["from"], e["to"]) for e in profile["allowed_edges"]}
+        self.assertIn(("smell-gates", "mounted-discovery"), edges)
+        self.assertIn(("mounted-discovery", "page-reading"), edges)
+        for gate in (
+            "products_auth_gate.py",
+            "products_brand_gate.py",
+            "products_canvas_gate.py",
+            "products_positioning_gate.py",
+            "products_surface_gate.py",
+        ):
+            self.assertIn(gate, layers["smell-gates"])

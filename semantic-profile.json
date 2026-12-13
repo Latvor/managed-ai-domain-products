@@ -94,7 +94,8 @@
       "name": "capture-reader",
       "globs": [
         "products_capture_bundle.py",
-        "products_frontier_goals.py"
+        "products_frontier_goals.py",
+        "capture/geometry.py"
       ]
     },
     {
@@ -168,6 +169,12 @@
         "products_guided_tour.py",
         "products_design_metrics.py",
         "products_training_gate.py"
+      ]
+    },
+    {
+      "name": "mounted-discovery",
+      "globs": [
+        "products_mounted_discovery.py"
       ]
     }
   ],
@@ -303,6 +310,14 @@
     {
       "from": "capture-cli",
       "to": "tenant-context"
+    },
+    {
+      "from": "mounted-discovery",
+      "to": "page-reading"
+    },
+    {
+      "from": "smell-gates",
+      "to": "mounted-discovery"
     }
   ],
   "budgets": {

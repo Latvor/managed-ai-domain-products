@@ -197,7 +197,40 @@ class AnchorTest(unittest.TestCase):
     def test_heat_sits_on_its_records(self):
         self.assertEqual(anchor_codes(lambda b: b["heat"]["debt"]["info"][0].update(x=10)), {"heat-detached"})
         self.assertEqual(anchor_codes(lambda b: b["heat"]["debt"]["task"][0].update(x=1190, y=10)), {"heat-detached"})
-        self.assertEqual(anchor_codes(lambda b: b["heat"]["debt"]["info"][0].update(at="nowhere/record")), {"heat-detached"})
+        self.assertEqual(anchor_codes(lambda b: b["heat"]["debt"]["info"][0].update(at="nowhere/record")), {"heat-detached", "view-diverges"})
+
+    def test_the_task_view_lights_the_information_views_heat(self):
+        def invert(bundle):
+            for spot in bundle["heat"]["activity"]["task"]:
+                spot["level"] = "cool" if spot["level"] == "hot" else "hot"
+
+        def invent(bundle):
+            task = next(t for t in bundle["task"]["tasks"] if t["advances"] not in {s["at"] for s in bundle["heat"]["activity"]["info"]})
+            bundle["heat"]["activity"]["task"].append({"at": task["advances"], "level": "hot", "r": 54, "x": task["x"], "y": task["y"]})
+
+        def elsewhere(bundle):
+            spot = bundle["heat"]["activity"]["task"][0]
+            worked = next(t["objective"] for t in bundle["task"]["tasks"] if t["advances"] == spot["at"])
+            other = next(o for o in bundle["task"]["objectives"] if o["id"] != worked)
+            spot.update(x=other["x"], y=other["y"])
+
+        self.assertEqual(anchor_codes(invert), {"view-diverges"})
+        self.assertEqual(anchor_codes(lambda b: b["heat"]["activity"].update(task=[])), {"view-diverges"})
+        self.assertEqual(anchor_codes(invent), {"view-diverges"})
+        self.assertEqual(anchor_codes(elsewhere), {"heat-detached", "view-diverges"})
+
+    def test_the_bundle_draws_each_edge_and_zone_once(self):
+        def edge_twice(bundle):
+            bundle["info"]["edges"].append(dict(next(e for e in bundle["info"]["edges"] if e["kind"] == "internal")))
+
+        def internal_under_bridge(bundle):
+            bridge = next(e for e in bundle["info"]["edges"] if e["kind"] == "bridge")
+            bundle["info"]["edges"].insert(0, {"from": bridge["from"], "to": bridge["to"], "kind": "internal", "d": bridge["d"]})
+
+        self.assertEqual(codes(*Export().edit("landing", BUNDLE_FILE, edge_twice).folders()), {"bundle-relinks"})
+        self.assertEqual(codes(*Export().edit("landing", BUNDLE_FILE, internal_under_bridge).folders()), {"bundle-relinks"})
+        zone_twice = Export().edit("landing", BUNDLE_FILE, lambda b: b["info"]["zones"].append(dict(b["info"]["zones"][0])))
+        self.assertEqual(codes(*zone_twice.folders()), {"bundle-invents"})
 
     def test_the_task_view_shows_the_records_as_they_are(self):
         self.assertEqual(anchor_codes(lambda b: b["task"]["tasks"][0].update(maturity="revised")), {"view-diverges"})

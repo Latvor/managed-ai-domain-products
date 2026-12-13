@@ -32,6 +32,7 @@ compares `product-scene/1` measurements of what the landing drew with the bundle
 import json
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -40,6 +41,15 @@ from typing import NamedTuple
 
 from managed_ai_information.core.storage import strict_json_loads
 
+from capture.geometry import (
+    Ellipse,
+    Point,
+    near,
+    path_points,
+    path_segments,
+    point_in_polygon as _inside,
+    reach,
+)
 from products_capture_fidelity import MATURITY, CaptureManifestError, Scene, SceneNode, read_scene, replay_smells
 from products_page_reading import Smell, ordered
 
@@ -84,12 +94,6 @@ VIEWS = ("info", "task")
 LEVELS = ("hot", "cool")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _PIN = re.compile(r"^([0-9a-f]{64}) [ *](\S.*)$")
-_PATH_LETTERS = "MmLlHhVvCcSsQqTtAaZz"
-_PATH_COMMAND = re.compile(rf"([{_PATH_LETTERS}])([^{_PATH_LETTERS}]*)")
-_PATH_NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-_ARITY = {"M": 2, "L": 2, "Q": 4, "C": 6, "A": 7}
-
-Point = tuple[float, float]
 Folder = Mapping[str, bytes]
 
 
@@ -99,12 +103,6 @@ class CaptureBundleError(ValueError):
     def __init__(self, subject: str, problem: str):
         self.subject = subject
         super().__init__(f"{subject}: {problem}")
-
-
-@dataclass(frozen=True, slots=True)
-class Ellipse:
-    rx: float
-    ry: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,45 +226,6 @@ def read_pins(data: bytes) -> dict[str, str]:
             raise ValueError(f"{match[2]} is pinned twice")
         pins[match[2]] = match[1]
     return pins
-
-
-def path_segments(d: str) -> tuple[tuple[str, tuple[float, ...]], ...]:
-    """The segments of an absolute SVG path, one command and its numbers each.
-
-    Capture layouts write absolute `M`, `L`, `Q`, `C`, `A` and `Z` commands; a repeated set of
-    numbers is one more segment of the same command (after a move, a line). Anything else, or a
-    path that does not open with a move, raises ValueError.
-    """
-    text = d.strip() if isinstance(d, str) else ""
-    found = _PATH_COMMAND.findall(text)
-    if not text.startswith("M") or "".join(c + a for c, a in found) != text:
-        raise ValueError("a path is absolute commands, opening with a move")
-    segments = []
-    for command, args in found:
-        numbers = [float(n) for n in _PATH_NUMBER.findall(args)]
-        if _PATH_NUMBER.sub("", args).strip(" ,\t\n"):
-            raise ValueError(f"{command} carries something other than numbers")
-        if command == "Z":
-            if numbers:
-                raise ValueError("Z takes no numbers")
-            segments.append(("Z", ()))
-            continue
-        arity = _ARITY.get(command)
-        if arity is None or not numbers or len(numbers) % arity:
-            raise ValueError(f"{command} is not an absolute command with whole coordinate sets")
-        for start in range(0, len(numbers), arity):
-            segments.append((command if start == 0 or command != "M" else "L", tuple(numbers[start:start + arity])))
-    return tuple(segments)
-
-
-def path_points(d: str) -> tuple[Point, ...]:
-    """The points an absolute SVG path passes through: where its move and each segment end."""
-    return tuple((n[-2], n[-1]) for c, n in path_segments(d) if c != "Z")
-
-
-def reach(point: Point, centre: Point, ellipse: Ellipse) -> float:
-    """Where a point lies against an ellipse about the centre: 1 on it, below 1 inside it."""
-    return math.hypot((point[0] - centre[0]) / ellipse.rx, (point[1] - centre[1]) / ellipse.ry)
 
 
 def _fail(subject: str, problem: str) -> CaptureBundleError:
@@ -679,21 +638,19 @@ def _world_smells(bundle: CaptureBundle, data: bytes | None) -> list[Smell]:
     drawn = _bundle_facets(bundle, change.keys() if isinstance(change, Mapping) else ())
     for section in _SECTIONS:
         smells += _compare(section, facets[section], drawn[section])
+    return smells + _repeat_smells(bundle)
+
+
+def _repeat_smells(bundle: CaptureBundle) -> list[Smell]:
+    """One drawn edge per ordered pair of marks and one zone per id: `_compare` keys both by them."""
+    edges = Counter(f"{p.source}>{p.target}" for p in bundle.paths if p.view == "info")
+    zones = Counter(z.zone_id for z in bundle.zones)
+    smells = []
+    if twice := sorted(k for k, n in edges.items() if n > 1):
+        smells.append(Smell("bundle-relinks", "bundle:edge", f"the bundle draws edge {_few(twice)} more than once"))
+    if twice := sorted(k for k, n in zones.items() if n > 1):
+        smells.append(Smell("bundle-invents", "bundle:zone", f"the bundle draws zone {_few(twice)} more than once"))
     return smells
-
-
-def near(a: Point, b: Point, tolerance: float) -> bool:
-    """Whether two points lie within `tolerance` of each other on both axes."""
-    return abs(a[0] - b[0]) <= tolerance and abs(a[1] - b[1]) <= tolerance
-
-
-def _inside(point: Point, polygon: Sequence[Point]) -> bool:
-    """Whether a point lies inside a closed outline (even-odd rule)."""
-    x, y, inside = point[0], point[1], False
-    for (x1, y1), (x2, y2) in zip(polygon, [*polygon[1:], polygon[0]], strict=True):
-        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
-            inside = not inside
-    return inside
 
 
 def _xy(point: Point) -> str:
@@ -757,20 +714,46 @@ def _record_smells(bundle: CaptureBundle) -> list[Smell]:
 
 
 def _heat_smells(bundle: CaptureBundle, tolerance: float) -> list[Smell]:
-    """Heat lights records: on the information view at the record, on the task view at its work."""
+    """Heat lights records: on the information view at the record, on the task view at its work.
+
+    The task view lights a heatmap's records at the level the information view shows them: at every
+    task that advances the record or, when none does, inside an objective whose tasks work on the
+    record's neighborhood.
+    """
     info, smells = bundle.marks["info"], []
     tasks, objectives = bundle.of_kind("task", "task"), bundle.of_kind("task", "objective")
+    levels = {(s.heatmap, s.record): s.level for s in bundle.heat if s.view == "info"}
+
+    def feeding(record: Mark) -> set[str]:
+        return {t.group for t in tasks if (r := info.get(t.refers)) is not None and r.group == record.group}
+
     for spot in bundle.heat:
         record, label = info.get(spot.record), f"heat {spot.heatmap} spot on {spot.record}"
         if record is None or record.kind != "record":
             smells.append(Smell("heat-detached", f"bundle:{spot.view}", f"{label} names no record the canvas places"))
         elif spot.view == "info" and not near(spot.at, record.at, tolerance):
             smells.append(Smell("heat-detached", "bundle:info", f"{label} sits at {_xy(spot.at)}, its record at {_xy(record.at)}"))
-        elif spot.view == "task" and not (
-            any(t.refers == spot.record and near(spot.at, t.at, tolerance) for t in tasks)
-            or any(_inside(spot.at, o.outline) for o in objectives)
-        ):
-            smells.append(Smell("heat-detached", "bundle:task", f"{label} sits at {_xy(spot.at)}, on no task or objective"))
+        elif spot.view == "task":
+            doing = [t for t in tasks if t.refers == spot.record]
+            if not (
+                any(near(spot.at, t.at, tolerance) for t in doing)
+                or (not doing and any(o.mark_id in feeding(record) and _inside(spot.at, o.outline) for o in objectives))
+            ):
+                smells.append(Smell("heat-detached", "bundle:task", f"{label} sits at {_xy(spot.at)}, on no task or objective that works on it"))
+            shown = levels.get((spot.heatmap, spot.record))
+            if shown != spot.level:
+                smells.append(Smell("view-diverges", "bundle:task", f"{label} shows {spot.level}; the information view shows {shown or 'no such spot'}"))
+    for (heatmap, record_id), _level in sorted(levels.items()):
+        record = info.get(record_id)
+        if record is None or record.kind != "record":
+            continue
+        lit = [s for s in bundle.heat if s.view == "task" and s.heatmap == heatmap and s.record == record_id]
+        doing = [t for t in tasks if t.refers == record_id]
+        unlit = sorted(t.mark_id for t in doing if not any(near(s.at, t.at, tolerance) for s in lit))
+        if unlit:
+            smells.append(Smell("view-diverges", "bundle:task", f"heat {heatmap} leaves {record_id} unlit at {_few(unlit)}"))
+        elif not doing and not lit and feeding(record):
+            smells.append(Smell("view-diverges", "bundle:task", f"heat {heatmap} leaves {record_id} unlit on the objectives that work on it"))
     return smells
 
 
