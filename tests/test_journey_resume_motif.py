@@ -300,7 +300,13 @@ class DistinctOutcomeTests(unittest.TestCase):
         self.assertEqual(counts[motif.STATUS_OPTED_OUT], 1)
         self.assertEqual(counts[motif.STATUS_CANCELLED], 1)
         self.assertEqual(rep["denominators"]["eligible_roots"], 4)
+        self.assertEqual(rep["denominators"]["applicable_roots"], 3)
+        self.assertEqual(rep["denominators"]["explained_or_cancelled_roots"], 1)
         self.assertEqual(rep["denominators"]["drifted_roots"], 2)
+        # Cancelled root must not inflate missed_intended_outcomes or completion denominators.
+        self.assertEqual(rep["scalars"]["missed_intended_outcomes"], 2)
+        self.assertEqual(rep["scalars"]["aggregate_completion_rate"], 1.0)
+        self.assertEqual(rep["scalars"]["intended_completion_rate"], 1 / 3)
 
     def test_owner_verified_explanations_are_not_drift(self) -> None:
         for kind, status, extra in (
@@ -319,6 +325,11 @@ class DistinctOutcomeTests(unittest.TestCase):
                 rep = motif.detect_resume_drift(_cohort([opp]))
                 self.assertEqual(rep["verdict"], motif.VERDICT_CLEAR)
                 self.assertEqual(rep["roots"][0]["status"], status)
+                self.assertEqual(rep["denominators"]["applicable_roots"], 0)
+                self.assertEqual(rep["denominators"]["explained_or_cancelled_roots"], 1)
+                self.assertEqual(rep["scalars"]["missed_intended_outcomes"], 0)
+                self.assertIsNone(rep["scalars"]["aggregate_completion_rate"])
+                self.assertFalse(rep["aggregate_masked"])
 
     def test_unverified_explanation_forces_unknown_not_clear(self) -> None:
         for explanation in (
@@ -350,6 +361,19 @@ class IndependenceAndInvarianceTests(unittest.TestCase):
         self.assertEqual(rep["denominators"]["independent_roots"], 1)
         self.assertEqual(rep["verdict"], motif.VERDICT_DRIFT)
         self.assertEqual(rep["occurrences"][0]["opportunity_id"], "opp-1")
+
+    def test_prior_excluded_visit_does_not_shadow_later_drifted_attempt(self) -> None:
+        unexposed = _opp(1, "export-report", "dashboard-home", root="root-x")
+        del unexposed["promise_exposure"]
+        unexposed["entry_at"] = 900.0
+        drifted = _opp(2, "export-report", "invite-teammate", ["invite-teammate"], root="root-x")
+        drifted["entry_at"] = 1000.0
+        healthy = _opp(3, "connect-repo", "connect-repo", ["connect-repo"], root="root-y")
+        rep = motif.detect_resume_drift(_cohort([unexposed, drifted, healthy], readback_at=5000.0))
+        self.assertEqual(rep["verdict"], motif.VERDICT_DRIFT)
+        self.assertEqual(rep["denominators"]["eligible_roots"], 2)
+        self.assertEqual(rep["denominators"]["drifted_roots"], 1)
+        self.assertEqual(rep["occurrences"][0]["opportunity_id"], "opp-2")
 
     def test_reorder_preserves_report_except_digest(self) -> None:
         twin = _swapped_twin()
@@ -426,6 +450,16 @@ class InputValidationAndCliTests(unittest.TestCase):
             with contextlib.redirect_stderr(err):
                 self.assertEqual(motif.main([]), 64)
                 self.assertEqual(motif.main([str(Path(tmp) / "missing.json")]), 65)
+                bad_utf8 = Path(tmp) / "bad_utf8.json"
+                bad_utf8.write_bytes(b"\xff\xfe")
+                self.assertEqual(motif.main([str(bad_utf8)]), 65)
+                overflow = _healthy()
+                overflow["readback_at"] = 10**400
+                with self.assertRaises(motif.CohortError):
+                    motif.detect_resume_drift(overflow)
+                overflow_path = Path(tmp) / "overflow.json"
+                overflow_path.write_text('{"readback_at": ' + "9" * 400 + '}', encoding="utf-8")
+                self.assertEqual(motif.main([str(overflow_path)]), 65)
 
 
 if __name__ == "__main__":

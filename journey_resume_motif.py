@@ -80,6 +80,7 @@ DETERMINATE_STATUSES: frozenset[str] = frozenset(
         STATUS_PROMISE_REVISED,
     }
 )
+PROMISE_OUTCOME_STATUSES: frozenset[str] = frozenset({STATUS_DRIFTED, STATUS_RESUMED})
 EXCLUDED_STATUSES: frozenset[str] = frozenset(
     {STATUS_INELIGIBLE, STATUS_OPTED_OUT, STATUS_NOT_EXPOSED}
 )
@@ -144,9 +145,13 @@ def _require_text(value: Any, where: str) -> str:
 def _require_time(value: Any, where: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise CohortError(f"{where} must be a number of seconds")
-    if value != value or value in (float("inf"), float("-inf")):
+    try:
+        numeric = float(value)
+    except OverflowError as exc:
+        raise CohortError(f"{where} overflows float range") from exc
+    if numeric != numeric or numeric in (float("inf"), float("-inf")):
         raise CohortError(f"{where} must be finite")
-    return float(value)
+    return numeric
 
 
 def _optional_text(value: Any) -> str | None:
@@ -156,9 +161,13 @@ def _optional_text(value: Any) -> str | None:
 def _optional_time(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if value != value or value in (float("inf"), float("-inf")):
+    try:
+        numeric = float(value)
+    except OverflowError:
         return None
-    return float(value)
+    if numeric != numeric or numeric in (float("inf"), float("-inf")):
+        return None
+    return numeric
 
 
 def _canonical_digest(doc: Any) -> str:
@@ -342,8 +351,10 @@ def classify_opportunity(
 
 
 def _representative(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Repeated attempts of one root count once: earliest entry, then opportunity id."""
-    return min(records, key=lambda rec: (rec["entry_at"], rec["opportunity_id"]))
+    """Repeated attempts of one root count once: earliest eligible entry, else earliest excluded."""
+    eligible = [rec for rec in records if rec["status"] not in EXCLUDED_STATUSES]
+    pool = eligible if eligible else records
+    return min(pool, key=lambda rec: (rec["entry_at"], rec["opportunity_id"]))
 
 
 def detect_resume_drift(cohort: Mapping[str, Any]) -> dict[str, Any]:
@@ -382,13 +393,17 @@ def detect_resume_drift(cohort: Mapping[str, Any]) -> dict[str, Any]:
         status_counts[rec["status"]] = status_counts.get(rec["status"], 0) + 1
     eligible = [rec for rec in roots if rec["status"] not in EXCLUDED_STATUSES]
     determinate = [rec for rec in eligible if rec["status"] in DETERMINATE_STATUSES]
+    applicable = [rec for rec in determinate if rec["status"] in PROMISE_OUTCOME_STATUSES]
+    explained_or_cancelled = [
+        rec for rec in determinate if rec["status"] not in PROMISE_OUTCOME_STATUSES
+    ]
     incomplete = [rec for rec in eligible if rec["status"] in INCOMPLETE_STATUSES]
-    drifted = [rec for rec in determinate if rec["status"] == STATUS_DRIFTED]
+    drifted = [rec for rec in applicable if rec["status"] == STATUS_DRIFTED]
 
     sign_ins = sum(1 for rec in eligible if rec["signed_in"])
-    any_completed = sum(1 for rec in determinate if rec["completed_tasks"])
-    intended_completed = sum(1 for rec in determinate if rec["intended_completed"])
-    denominator = len(determinate)
+    any_completed = sum(1 for rec in applicable if rec["completed_tasks"])
+    intended_completed = sum(1 for rec in applicable if rec["intended_completed"])
+    denominator = len(applicable)
     scalars = {
         "sign_ins": sign_ins,
         "completed_any_task": any_completed,
@@ -467,6 +482,8 @@ def detect_resume_drift(cohort: Mapping[str, Any]) -> dict[str, Any]:
             "independent_roots": len(roots),
             "eligible_roots": len(eligible),
             "determinate_roots": len(determinate),
+            "applicable_roots": len(applicable),
+            "explained_or_cancelled_roots": len(explained_or_cancelled),
             "incomplete_roots": len(incomplete),
             "drifted_roots": len(drifted),
             "status_counts": dict(sorted(status_counts.items())),
@@ -500,7 +517,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         cohort = json.loads(Path(args[0]).read_text(encoding="utf-8"))
         report = detect_resume_drift(cohort)
-    except (OSError, json.JSONDecodeError, CohortError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, CohortError, ValueError, OverflowError) as exc:
         print(f"journey_resume_motif: {exc}", file=sys.stderr)
         return 65
     print(json.dumps(report, indent=2, sort_keys=True))

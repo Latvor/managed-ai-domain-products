@@ -282,6 +282,88 @@ def test_intake_propose_evidence_returns_verdict_for_unhashable_claim_id_and_bas
         assert any(ref.startswith(f"smell:{expected_code}:") for ref in verdict.evidence_refs), label
 
 
+def test_evidence_refuses_foreign_proposals_and_non_register_pins():
+    recorded = fixture("observation-b")
+    _, proposal, _, _ = run_chain(recorded)
+    verify = PORTS["evidence"][1]
+    refusal, stale = COMMON.BindingRefusal, COMMON.StaleSchema
+
+    # Foreign compiler / scope / registration_ref / steps must be refused.
+    foreign_compiler = proposal.to_dict() | {"compiler": "other-wrapper/1@schema-0000000000000000"}
+    with pytest.raises(refusal, match="unexpected compiler"):
+        verify(step_result(recorded, proposal), foreign_compiler)
+
+    bad_scope_plan = {k: v for k, v in proposal.to_dict()["plan"].items() if k != "replay_key"} | {"scope": "other_scope"}
+    bad_scope_ir = sdk_contracts.PlanIR.from_dict(bad_scope_plan)
+    bad_scope_prop = sdk_contracts.PlanProposal(
+        domain_id=proposal.domain_id,
+        compiler=proposal.compiler,
+        plan=bad_scope_ir,
+        observation_digest=proposal.observation_digest,
+    ).validate()
+    with pytest.raises(refusal, match="scope"):
+        verify(step_result(recorded, bad_scope_prop), bad_scope_prop)
+
+    bad_reg_plan = {k: v for k, v in proposal.to_dict()["plan"].items() if k != "replay_key"} | {"registration_ref": "domain-binding:products@99"}
+    bad_reg_ir = sdk_contracts.PlanIR.from_dict(bad_reg_plan)
+    bad_reg_prop = sdk_contracts.PlanProposal(
+        domain_id=proposal.domain_id,
+        compiler=proposal.compiler,
+        plan=bad_reg_ir,
+        observation_digest=proposal.observation_digest,
+    ).validate()
+    with pytest.raises(refusal, match="registration_ref"):
+        verify(step_result(recorded, bad_reg_prop), bad_reg_prop)
+
+    # Non-register / stale-format pin must raise StaleSchema rather than emit contradicts findings.
+    non_register_raw = canonical({"format": "other-document/1", "claims": []})
+    non_reg_pin = recorded["source_cut"]["register"] | {
+        "sha256": hashlib.sha256(non_register_raw).hexdigest(),
+    }
+    non_reg_plan_dict = {k: v for k, v in proposal.to_dict()["plan"].items() if k != "replay_key"} | {"inputs": [non_reg_pin]}
+    non_reg_plan = sdk_contracts.PlanIR.from_dict(non_reg_plan_dict)
+    non_reg_prop = sdk_contracts.PlanProposal(
+        domain_id=proposal.domain_id,
+        compiler=proposal.compiler,
+        plan=non_reg_plan,
+        observation_digest=proposal.observation_digest,
+    ).validate()
+    with pytest.raises(stale, match="register format"):
+        verify(
+            step_result(recorded, non_reg_prop, register_text=non_register_raw.decode("utf-8")),
+            non_reg_prop,
+        )
+
+
+def test_publish_admission_invariants_and_qualification_payload():
+    publish_mod, project = PORTS["publish"]
+    refusal = COMMON.BindingRefusal
+
+    for name in OBSERVATIONS:
+        _, _, verdict, publication = run_chain(fixture(name))
+        payload = publish_mod.qualification_payload(verdict)
+        assert payload["format"] == COMMON.QUALIFICATION_FORMAT
+        assert payload["verdict_digest"] == verdict.digest()
+        assert COMMON.digest(payload) == publication.payload_digest
+
+    _, _, supports_verdict, _ = run_chain(fixture("observation-b"))
+    _, _, contradicts_verdict, _ = run_chain(fixture("observation-a"))
+    pin_ref = supports_verdict.evidence_refs[0]
+
+    with pytest.raises(refusal, match="wording-gate"):
+        project(supports_verdict.to_dict() | {"step_id": "read-register"})
+    with pytest.raises(refusal, match="must cite evidence"):
+        project(supports_verdict.to_dict() | {"evidence_refs": []})
+    with pytest.raises(refusal, match="evidence_refs"):
+        project(supports_verdict.to_dict() | {"evidence_refs": ["not-a-pin-ref"]})
+    with pytest.raises(refusal, match="no wording smells"):
+        project(supports_verdict.to_dict() | {"evidence_refs": [pin_ref, "smell:bad:detail"]})
+    with pytest.raises(refusal, match="at least one wording smell"):
+        project(contradicts_verdict.to_dict() | {"evidence_refs": [pin_ref]})
+    with pytest.raises(refusal, match="smell records"):
+        project(contradicts_verdict.to_dict() | {"evidence_refs": [pin_ref, "note:not-a-smell"]})
+
+
 def _repo_module(name):
     path = ROOT / (name + ".py")
     return path if path.is_file() else None

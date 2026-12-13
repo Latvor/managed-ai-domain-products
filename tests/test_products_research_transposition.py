@@ -514,6 +514,32 @@ class CompareHypothesisTests(unittest.TestCase):
                 {"observations": observations(resume=[report("CLEAR")])},
                 {"observations": observations(resume=[report(None)])},
             ],
+            "resume motif report release pin does not match observed build": [
+                {
+                    "observations": observations(
+                        build={"build_id": "build-2", "flag_edition": "flags-7", "role_edition": "roles-2"},
+                        resume=[{
+                            **report(journey_resume_motif.VERDICT_CLEAR),
+                            "pins": {"release": {"build_id": "build-1", "flag_edition": "flags-7", "role_edition": "roles-2"}},
+                        }],
+                    ),
+                },
+                {
+                    "observations": observations(
+                        build={"build_id": "build-2"},
+                        resume=[report(journey_resume_motif.VERDICT_CLEAR)],
+                    ),
+                },
+                {
+                    "observations": observations(
+                        build="build-2",
+                        resume=[{
+                            **report(journey_resume_motif.VERDICT_CLEAR),
+                            "pins": {"release": {"build_id": "build-1", "flag_edition": "flags-7", "role_edition": "roles-2"}},
+                        }],
+                    ),
+                },
+            ],
             "observed must be (code, route) text rows": [
                 {"observations": observations(observed=[("proof-before-tour",)])},
             ],
@@ -535,6 +561,18 @@ class CompareHypothesisTests(unittest.TestCase):
             "compare_hypothesis", "_hypothesis", "_Observations", "canonical_bytes"
         )
         self.assertEqual(expected, tested)
+
+    def test_matching_resume_release_pin_succeeds(self):
+        pinned_report = {
+            **report(journey_resume_motif.VERDICT_CLEAR),
+            "pins": {"release": {"build_id": "build-2", "flag_edition": "flags-7", "role_edition": "roles-2"}},
+        }
+        seen = observations(
+            build={"build_id": "build-2", "flag_edition": "flags-7", "role_edition": "roles-2"},
+            resume=[pinned_report],
+        )
+        result = compare_hypothesis(self.hypothesis, seen)
+        self.assertEqual(result["verdict"], HELD)
 
     def test_the_port_shapes_match_the_gates_that_produce_them(self):
         self.assertEqual(Smell._fields, ("code", "route", "detail"))

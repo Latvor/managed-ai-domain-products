@@ -56,6 +56,7 @@ FINDING_VERDICTS = frozenset({DRIFT, INSUFFICIENT})
 # The resume-motif report contract: its format and how each motif verdict reads here.
 RESUME_REPORT_FORMAT = "products-journey-resume-motif/1"
 RESUME_VERDICTS = {"RESUME_DRIFT": DRIFT, "NO_DRIFT": HELD, "UNKNOWN": INSUFFICIENT}
+RESUME_RELEASE_KEYS = ("build_id", "flag_edition", "role_edition")
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -215,6 +216,21 @@ def _hypothesis(value: Any) -> dict[str, Any]:
     return value
 
 
+def _check_resume_release_pin(report: Mapping[str, Any], build: Any) -> None:
+    pins = report.get("pins")
+    release = pins.get("release") if isinstance(pins, Mapping) else None
+    if isinstance(build, Mapping):
+        required = {key: build[key] for key in RESUME_RELEASE_KEYS if key in build}
+        if required and (
+            not isinstance(release, Mapping)
+            or any(release.get(key) != expected for key, expected in required.items())
+        ):
+            raise ValueError("resume motif report release pin does not match observed build")
+    elif isinstance(build, str) and build:
+        if isinstance(release, Mapping) and "build_id" in release and release.get("build_id") != build:
+            raise ValueError("resume motif report release pin does not match observed build")
+
+
 class _Observations:
     __slots__ = ("build", "covered", "smells", "findings", "resume", "observed")
 
@@ -251,6 +267,7 @@ class _Observations:
             verdict = report.get("verdict")
             if not isinstance(verdict, str) or verdict not in RESUME_VERDICTS:
                 raise ValueError("unknown resume motif verdict")
+            _check_resume_release_pin(report, self.build)
             resume.setdefault(report["motif"], set()).add(verdict)
         self.resume = resume
         self.observed = frozenset(_tuples(value["observed"], 2, "observed must be (code, route) text rows"))

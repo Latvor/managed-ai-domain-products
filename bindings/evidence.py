@@ -16,12 +16,18 @@ from typing import Any
 from managed_ai_domain_sdk.contracts import EvidenceVerdict
 from managed_ai_domain_sdk.types import DomainSdkError, sha256_bytes, strict_json_loads
 
-from products_claim_gate import claim_wording_smells
+from products_claim_gate import REGISTER_FORMAT, claim_wording_smells
 
 from ._common import (
+    COMPILER,
     DOMAIN,
+    GATE_OP,
     GATE_STEP,
     PREDICATE,
+    READ_OP,
+    READ_STEP,
+    REGISTRATION_REF,
+    SCOPE,
     STEP_RESULT_FORMAT,
     BindingRefusal,
     as_proposal,
@@ -38,6 +44,17 @@ def verify(step_result: Mapping[str, Any], proposal: Any, ports: Any = None) -> 
     del ports
     proposed = as_proposal(proposal)
     require(proposed.domain_id == DOMAIN, "proposal belongs to another domain")
+    require(proposed.compiler == COMPILER, "proposal uses an unexpected compiler")
+    require(proposed.plan.scope == SCOPE, "proposal plan scope is not accepted")
+    require(
+        proposed.plan.registration_ref == REGISTRATION_REF,
+        "proposal registration_ref is not accepted",
+    )
+    require(
+        tuple((step.id, step.op) for step in proposed.plan.steps)
+        == ((READ_STEP, READ_OP), (GATE_STEP, GATE_OP)),
+        "proposal plan steps do not match the wording-gate plan",
+    )
     expect(step_result, "format", STEP_RESULT_FORMAT, "step result")
     proposal_digest = proposed.digest()
     require(step_result.get("proposal_digest") == proposal_digest,
@@ -58,6 +75,7 @@ def verify(step_result: Mapping[str, Any], proposal: Any, ports: Any = None) -> 
         register = strict_json_loads(raw, label="register")
     except DomainSdkError as exc:
         raise BindingRefusal(str(exc)) from exc
+    expect(register, "format", REGISTER_FORMAT, "register")
     smells = claim_wording_smells(register)
     refs = (f"{pin.ref}#{pin.sha256}", *(f"smell:{smell.code}:{smell.detail}" for smell in smells))
     return EvidenceVerdict(
