@@ -21,13 +21,23 @@ def _drawn(element: Element) -> bool:
             and not (element.tag == "input" and element.attrs.get("type", "").lower() == "hidden"))
 
 
+def _summary(details: Element) -> Element | None:
+    """The rendered summary of a details element: its first summary child, if any."""
+    return next((c for c in details.children if isinstance(c, Element) and c.tag == "summary"), None)
+
+
+def _closed(root: Element) -> tuple[Element, ...]:
+    """Closed details under the root; only their summary is drawn, so their own text is not."""
+    return tuple(e for e in walk(root) if e.tag == "details" and "open" not in e.attrs)
+
+
 def _visible(element: Element) -> bool:
     child = element
     for node in (element, *ancestors(element)):
         if not _drawn(node):
             return False
         if (node.tag == "details" and "open" not in node.attrs
-                and child is not node and child.tag != "summary"):
+                and child is not node and child is not _summary(node)):
             return False
         child = node
     return True
@@ -43,8 +53,9 @@ class Governance:
         return tuple(e for e in walk(self.root) if e in self.visible and e.attrs.get(COMPONENT) == name)
 
     def elements(self, root: Element, skip: Sequence[Element] = ()) -> Iterator[Element]:
+        skipped = frozenset(skip)
         for node in walk(root):
-            if node in self.visible and not any(within(node, excluded) for excluded in skip):
+            if node in self.visible and not any(e in skipped for e in (node, *ancestors(node))):
                 yield node
 
     def exclusions(self, root: Element) -> tuple[Element, ...]:
@@ -59,13 +70,16 @@ class Governance:
         if any(e.classes & SCREEN_READER_ONLY for e in (root, *ancestors(root))):
             return ""
         screen_reader_only = tuple(e for e in walk(root) if e.classes & SCREEN_READER_ONLY)
-        return text_of(root, skip=(*self.exclusions(root), *screen_reader_only))
+        return text_of(root, skip=(*self.exclusions(root), *screen_reader_only), muted=_closed(root))
 
     def copy(self, root: Element, skip: Sequence[Element] = ()) -> str:
         hidden = tuple(e for e in walk(root) if e not in self.visible)
         excluded = (*skip, *hidden)
-        lines = segments_of(root, excluded)
-        by_id = {e.attrs["id"]: e for e in walk(self.document) if e.attrs.get("id")}
+        lines = segments_of(root, excluded, muted=_closed(root))
+        by_id: dict[str, Element] = {}
+        for e in walk(self.document):  # The first element with an ID wins, as in the DOM.
+            if e.attrs.get("id"):
+                by_id.setdefault(e.attrs["id"], e)
         for node in self.elements(root, excluded):
             lines.extend(node.attrs[k] for k in (
                 "aria-label", "aria-description", "title", "alt", "placeholder",
@@ -117,9 +131,10 @@ def bound_components(
 
 
 def modal_consent(page: Governance) -> bool:
-    """Find an active modal in the consent subtree or a modal enclosing the consent card."""
+    """Find an active modal in the consent subtree or a modal enclosing the consent card,
+    including one that encloses the whole governance component."""
     consent = (*page.components("consent"), *page.components("fence"))
-    for node in page.elements(page.root):
+    for node in (*page.elements(page.root), *ancestors(page.root)):
         if not any(within(node, card) or within(card, node) for card in consent):
             continue
         if (node.tag == "dialog" or node.attrs.get("aria-modal", "").lower() == "true"

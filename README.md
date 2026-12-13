@@ -280,6 +280,19 @@ and, where the judgement depends on the tenant, the discovered `context`.
   recorded output or, with a `context`, the tenant's live canvas; icons in controls and decoration
   do not count), tells at most 150 words for each thing it shows, and no innermost section tells
   more than 80 words without showing anything.
+- `training_surface_smells(online, offline, context=..., route=None)` from `products_training_gate`
+  reads the connected and offline captures of a training or evaluation page under the
+  `products-training-gate/1` markup contract. Surfaces carry `data-surface` (`bay`, `lineup`,
+  `bench`, `parity-matrix`, `evidence-strip`). A number inside a surface is read in its innermost
+  `data-value-state` up to that surface; an absent or unknown state counts as `not_measured_yet`,
+  and `not_measured_yet`, `not_measurable` or `no_baseline` drawn as zero is a smell. A cell whose
+  innermost declared `data-comparable` is anything but `true` is non-comparable: a `data-delta`
+  inside it is a smell, and so is a matrix aggregate whose `data-aggregate-of` (`row:<key>` or
+  `col:<key>`, matched against the innermost `data-row` or `data-col`) covers it or whose binding is
+  absent or unreadable. A Pause control on a run whose innermost `data-checkpointable` is anything
+  but `true`, a Promote control outside the `bench` surface, and a `dialog`, `alertdialog` or
+  `aria-modal` confirmation of the lineup or a promotion (`data-confirm-for`) are smells. Default
+  copy, everything outside `data-focus-detail`, shows no 40 to 64 character hex digest and no raw JSON.
 - `signed_out_canvas_smells(artifacts, oracle, context=..., route=None, viewports=DEFAULT_VIEWPORTS,
   min_domains=2)` from `products_signed_out_gate` qualifies the signed-out canvas from the exact
   bytes of `signed-out-capture/2` browser artifacts. Each artifact includes `run`, `route`, `phase`

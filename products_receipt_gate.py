@@ -39,21 +39,26 @@ _PLURAL_IDENTIFYING = frozenset({
 IDENTIFYING_FIELDS = _SINGULAR_IDENTIFYING | _PLURAL_IDENTIFYING
 _COUNT_TOKENS = frozenset({"count", "counts", "total", "totals", "num", "number"})
 _NON_COUNT_TOKENS = frozenset({"id", "ids", "name", "names", "slug", "slugs", "key", "keys", "handle", "handles"})
-_FIELD_TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|[0-9]+")
+_FLAT_IDENTIFYING = frozenset(stem + suffix for stem in _SINGULAR_IDENTIFYING for suffix in _NON_COUNT_TOKENS)
+_FIELD_TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[^A-Za-z]|$)|[A-Z]?[a-z]+|[0-9]+")
 # A tenant or customer named in a key=value, key: value or path form (`tenant: x`, `customers/x`).
 _SLUG = re.compile(
-    r"\b(?:tenants?|customers?)(?:[_-](?:id|slug|name))?\s*[:=/]\s*[\"']?[a-z0-9][\w.-]*", re.IGNORECASE
+    r"\b(?:tenants?|customers?)(?:[\s_.-]?(?:id|slug|name))?\s*[:=/]\s*[\"']?[a-z0-9][\w.-]*", re.IGNORECASE
 )
 _EXT = r"(?:py|pyi|ts|tsx|js|jsx|mjs|rs|go|java|kt|rb|cs|cpp|cc|c|h|hpp|sql|sh|ps1|swift)"
 _CODE = (
     re.compile(r"```"),
     re.compile(r"\b(?:def|class|function|fn|import|const|let|var)\s+[A-Za-z_]\w*\s*[(=:{<]"),
-    re.compile(r"=>|[{};]\s*$|\breturn\s+\w"),
+    re.compile(r"=>|[{};]\s*$|^\s*return\s+[\w({\[\'\"]"),
     # A source file inside a path, or any source file cited at a line (`Home.tsx:157`).
     re.compile(rf"(?:[\w.-]+/)+[\w.-]+\.{_EXT}\b|[\w.-]+\.{_EXT}:\d+"),
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_URL = re.compile(r"\b[a-z][a-z0-9+.-]*://([^/\s?#:]+)", re.IGNORECASE)
+_URL = re.compile(r"(?:^|[\s(\[\"'<]|\b[a-z][a-z0-9+.-]*:)//([^/\s?#:)\"'>]+)", re.IGNORECASE)
+
+
+def _text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
 
 def _number(value: object) -> bool:
@@ -94,7 +99,7 @@ def _quality(axis: Mapping, _hours: float | None) -> list[str]:
     scale, value = axis.get("scale"), axis.get("value")
     if not isinstance(scale, Mapping) or not _number(scale.get("min")) or not _number(scale.get("max")):
         return ["scale needs numeric min and max"]
-    if scale["min"] >= scale["max"] or not str(scale.get("meaning", "")).strip():
+    if scale["min"] >= scale["max"] or not _text(scale.get("meaning")):
         return ["scale needs min below max and a stated meaning"]
     if not _number(value) or not scale["min"] <= value <= scale["max"]:
         return [f"value {value!r} is not on the scale {scale['min']}..{scale['max']}"]
@@ -107,7 +112,7 @@ def _cost(axis: Mapping, hours: float | None) -> list[str]:
     tokens, rate, usd = axis.get("tokens"), axis.get("tokens_per_hour"), axis.get("usd_per_hour")
     if not _count(tokens) or not _number(rate) or rate < 0 or not _number(usd) or usd < 0:
         return ["tokens, tokens_per_hour and usd_per_hour must be non-negative numbers"]
-    if not str(axis.get("tariff", "")).strip():
+    if not _text(axis.get("tariff")):
         return ["usd_per_hour names no tariff"]
     if hours is not None and not _agrees(rate, tokens, hours):
         return [f"tokens_per_hour {rate} disagrees with {tokens} tokens in {hours:g} h"]
@@ -124,7 +129,7 @@ def _axis_smells(receipt: Mapping, route: str) -> list[Smell]:
             continue
         smells += [Smell("receipt-axis-invalid", route, f"{name}: {problem}") for problem in check(axis, hours)]
     method = receipt.get("method")
-    if not str(receipt.get("scope", "")).strip():
+    if not _text(receipt.get("scope")):
         smells.append(Smell("receipt-axis-missing", route, "no scope note"))
     if not isinstance(method, list) or not method or not all(isinstance(m, str) and m.strip() for m in method):
         smells.append(Smell("receipt-axis-missing", route, "no methodology notes"))
@@ -137,9 +142,10 @@ def _source_smells(receipt: Mapping, route: str) -> list[Smell]:
         return [Smell("receipt-source-unpinned", route, "cites no source record")]
     smells = []
     for index, source in enumerate(sources):
-        pinned = isinstance(source, Mapping) and all(str(source.get(k, "")).strip() for k in ("namespace", "id"))
+        pinned = isinstance(source, Mapping) and all(_text(source.get(k)) for k in ("namespace", "id"))
         pinned = pinned and _count(source.get("revision")) and source["revision"] >= 1
-        if not pinned or not _SHA256.match(str(source.get("sha256", ""))):
+        digest = source.get("sha256") if isinstance(source, Mapping) else None
+        if not pinned or not (isinstance(digest, str) and _SHA256.fullmatch(digest)):
             smells.append(Smell("receipt-source-unpinned", route, f"sources[{index}] lacks namespace, id, revision or SHA-256"))
     return smells
 
@@ -155,7 +161,7 @@ def _field_tokens(field: str) -> tuple[str, ...]:
 
 def _is_identifying_field(field: str) -> bool:
     tokens = _field_tokens(field)
-    return bool(tokens) and any(token in IDENTIFYING_FIELDS for token in tokens)
+    return bool(tokens) and any(token in IDENTIFYING_FIELDS or token in _FLAT_IDENTIFYING for token in tokens)
 
 
 def _allows_count_scalar(field: str) -> bool:
@@ -190,14 +196,16 @@ def _strings(value: object, path: str = "", field: str = "") -> Iterator[tuple[s
             yield here, enclosing, item
 
 
-def _name_pattern(name: str) -> re.Pattern[str]:
+def _name_pattern(name: str) -> re.Pattern[str] | None:
     cleaned = _normalize_text(name).strip()
-    words = [w for w in re.split(r"[\s_-]+", cleaned) if w]
-    return re.compile(r"(?<![A-Za-z0-9])" + r"[\s_-]*".join(map(re.escape, words)) + r"(?![A-Za-z0-9])", re.IGNORECASE)
+    words = [w for w in re.split(r"[\W_]+", cleaned) if w]
+    if not words:
+        return None
+    return re.compile(r"(?<![A-Za-z0-9])" + r"[\W_]*".join(map(re.escape, words)) + r"(?![A-Za-z0-9])", re.IGNORECASE)
 
 
 def _anonymity_smells(receipt: Mapping, route: str, customers: Iterable[str], hosts: frozenset[str]) -> list[Smell]:
-    names = [(name, _name_pattern(name)) for name in customers if _normalize_text(str(name)).strip()]
+    names = [(name, pat) for name in customers if (pat := _name_pattern(str(name))) is not None]
     smells = []
     for path, field, item, in_list in _walk_values(receipt):
         if isinstance(item, str):
@@ -233,6 +241,10 @@ def tunnel_receipt_smells(
     """
     if not isinstance(receipt, Mapping):
         raise TypeError("a receipt is a JSON object")
+    if isinstance(customers, (str, bytes)):
+        raise TypeError("customers must be an iterable of names, not a string")
+    if isinstance(allowed_hosts, (str, bytes)):
+        raise TypeError("allowed_hosts must be an iterable of hostnames, not a string")
     if receipt.get("schema") != SCHEMA:
         return (Smell("receipt-invalid", route, f"schema is {receipt.get('schema')!r}, not {SCHEMA}"),)
     hosts = frozenset(h.lower() for h in allowed_hosts)

@@ -104,8 +104,11 @@ def _receipt_smells(page: Governance, card: Element, fixture: ReceiptFixture, ro
         raise PolicyFixtureError("receipt has no captured reader copy")
     broken = "broken" in fixture.links.values()
     positive = broken and claims_verified(copy)
-    positive |= any(fixture.links[ident] == "broken" and claims_verified(page.copy(node, excluded))
-                    for ident, node in links.items())
+    positive |= any(  # A badge claims only its own words, never a nested badge's.
+        fixture.links[ident] == "broken"
+        and claims_verified(page.copy(node, (*excluded, *(other for other in links.values() if other is not node))))
+        for ident, node in links.items()
+    )
     return [
         Smell("verified-over-broken", route, f"receipt {fixture.receipt_id!r} claims verification over a broken link")
     ] if positive else []

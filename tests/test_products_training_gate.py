@@ -240,5 +240,77 @@ class TrainingGateTest(unittest.TestCase):
         self.assertEqual([finding.code for finding in smells('<pre>["loss", 1]</pre>')], [RAW])
 
 
+class TrainingGateEscapeTest(unittest.TestCase):
+    def codes(self, markup):
+        return [finding.code for finding in smells(markup, markup)]
+
+    def test_alert_dialogs_and_modal_tokens_are_modal(self):
+        for markup in (
+            '<div role="alertdialog" data-confirm-for="promotion">Advance?</div>',
+            '<div role="alertdialog"><button>Stop run</button></div>',
+            '<div role="dialog alertdialog" data-confirm-for="lineup">Leave?</div>',
+            '<div aria-modal="TRUE" data-confirm-for="lineup">Leave?</div>',
+        ):
+            with self.subTest(markup=markup):
+                self.assertEqual(self.codes(markup), [MODAL])
+
+    def test_raw_json_and_hashes_read_through_inline_markup(self):
+        for markup in (
+            '<pre>[{"step": 1, "loss": 0.3}]</pre>', '<code>[[1, 0.3]]</code>',
+            '<pre><span>{</span><span>"loss"</span>: <span>1</span>}</pre>',
+            '<pre>{"loss": <b>1</b>}</pre>', '<pre>{"loss":<wbr> 1}</pre>',
+            f'<code>{HASH.upper()}</code>',
+        ):
+            with self.subTest(markup=markup):
+                self.assertEqual(self.codes(markup), [RAW])
+        for markup in ('<p>[1] See the run notes.</p>', '<p>{run} queued</p>', '<p>Loss: [0.3]</p>'):
+            with self.subTest(markup=markup):
+                self.assertEqual(self.codes(markup), [])
+
+    def test_aggregate_binding_fails_closed(self):
+        matrix = (
+            '<section data-surface="parity-matrix"><table><tr data-row="a">'
+            '<td data-col="x" data-comparable="true">Aligned</td>'
+            '<td data-col="y" data-comparable="false">Different suite</td></tr></table>{}</section>'
+        )
+        for binding, detail in (
+            ("all", "matrix"), ("", "matrix"), ("row:", "matrix"), ("Row:a", "Row:a"),
+            ("row:a", "row:a"), ("col:y", "col:y"),
+        ):
+            with self.subTest(binding=binding):
+                findings = smells(matrix.format(f'<output data-delta data-aggregate-of="{binding}">D</output>'))
+                self.assertEqual([(f.code, f.detail.split()[0]) for f in findings], [(DELTA, detail)])
+        clean = matrix.format('<output data-delta data-aggregate-of="col:x">D</output>')
+        self.assertEqual(smells(clean), ())
+        in_cell = matrix.replace("Aligned", "<span data-delta>Aligned</span>").format("")
+        self.assertEqual(smells(in_cell), ())
+        flagged = smells(matrix.replace("Different suite", "<span data-delta>Changed</span>").format(""))
+        self.assertEqual([f.detail for f in flagged], ["cell a,y shows a delta"])
+
+    def test_innermost_declaration_wins_and_fails_closed(self):
+        cases = (
+            ('<div data-checkpointable="false"><div data-checkpointable="true"><button>Pause</button></div></div>', []),
+            ('<div data-checkpointable="true"><div data-checkpointable="false"><button>Pause</button></div></div>', [PAUSE]),
+            ('<div data-checkpointable="no"><button>Pause</button></div>', [PAUSE]),
+            ('<table><tr data-comparable="false"><td data-comparable="true"><span data-delta>c</span></td></tr></table>', []),
+            ('<table><tr><td data-comparable="no"><span data-delta>c</span></td></tr></table>', [DELTA]),
+        )
+        for markup, expected in cases:
+            with self.subTest(markup=markup):
+                self.assertEqual(self.codes(markup), expected)
+
+    def test_unknown_zero_number_grammar(self):
+        for text, expected in (
+            *((zero, [UNKNOWN]) for zero in (
+                "0 tokens", "0 steps", "0 \u00b5s", "~0", "\u2248 0", "+0", "$0", "00", "0 GiB/s", "0 \u00b0C",
+            )),
+            ("12 tokens", []), ("~3 \u00b5s", []), ("0 tokens queued", []),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.codes(f'<section data-surface="bay"><span>{text}</span></section>'), expected)
+        measured = '<section data-surface="bay"><span data-value-state="measured">0 tokens</span></section>'
+        self.assertEqual(self.codes(measured), [])
+
+
 if __name__ == "__main__":
     unittest.main()

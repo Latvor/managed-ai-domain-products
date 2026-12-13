@@ -145,25 +145,33 @@ def _collapse(parts: Iterable[str]) -> str:
     return re.sub(r"\s+", " ", " ".join(parts)).strip()
 
 
-def text_of(node: Element, *, drawn_only: bool = True, skip: Sequence[Element] = ()) -> str:
-    """Whitespace-collapsed text under the node; hidden subtrees and `skip` subtrees left out."""
+def text_of(
+    node: Element, *, drawn_only: bool = True, skip: Sequence[Element] = (), muted: Sequence[Element] = (),
+) -> str:
+    """Whitespace-collapsed text under the node; hidden subtrees and `skip` subtrees left out.
+
+    A `muted` element keeps its element children but contributes none of its own text.
+    """
     parts: list[str] = []
+    skipped, quieted = frozenset(skip), frozenset(muted)  # Elements hash by identity.
     stack: list[Element | str] = [node]
     while stack:
         item = stack.pop()
         if isinstance(item, str):
             parts.append(item)
-        elif not any(item is s for s in skip) and (not drawn_only or drawn(item)):
-            stack.extend(reversed(item.children))
+        elif item not in skipped and (not drawn_only or drawn(item)):
+            quiet = item in quieted
+            stack.extend(c for c in reversed(item.children) if not (quiet and isinstance(c, str)))
     return _collapse(parts)
 
 
 def visible_elements(node: Element, skip: Sequence[Element] = ()) -> Iterator[Element]:
     """Elements a reader can see: every ancestor up to the node is drawn and none is skipped."""
+    skipped = frozenset(skip)
     stack = [node]
     while stack:
         current = stack.pop()
-        if any(current is s for s in skip) or (current is not node and not drawn(current)):
+        if current in skipped or (current is not node and not drawn(current)):
             continue
         yield current
         stack.extend(c for c in reversed(current.children) if isinstance(c, Element))
@@ -178,7 +186,7 @@ def _inline_label(node: Element) -> str | None:
     return None
 
 
-def segments_of(node: Element, skip: Sequence[Element] = ()) -> list[str]:
+def segments_of(node: Element, skip: Sequence[Element] = (), *, muted: Sequence[Element] = ()) -> list[str]:
     """Drawn text in reading order, one segment per run that no block or control boundary breaks.
 
     An image or `role="img"` element contributes its label inside the run, so a lockup such as
@@ -186,6 +194,7 @@ def segments_of(node: Element, skip: Sequence[Element] = ()) -> list[str]:
     """
     segments: list[str] = []
     run: list[str] = []
+    skipped, quieted = frozenset(skip), frozenset(muted)  # Elements hash by identity.
 
     def close() -> None:
         text = _collapse(run)
@@ -197,7 +206,7 @@ def segments_of(node: Element, skip: Sequence[Element] = ()) -> list[str]:
         if isinstance(item, str):
             run.append(item)
             return
-        if any(item is s for s in skip) or not drawn(item):
+        if item in skipped or not drawn(item):
             return
         label = _inline_label(item)
         if label is not None:
@@ -206,8 +215,10 @@ def segments_of(node: Element, skip: Sequence[Element] = ()) -> list[str]:
         block = item.tag not in INLINE
         if block:
             close()
+        quiet = item in quieted
         for child in item.children:
-            visit(child)
+            if not (quiet and isinstance(child, str)):
+                visit(child)
         if block:
             close()
 
@@ -248,7 +259,10 @@ def accessible_name(node: Element, document: Element) -> str:
     """The name assistive technology reads for a control, following the usual precedence."""
     labelled = node.attrs.get("aria-labelledby", "").split()
     if labelled:
-        by_id = {e.attrs.get("id"): e for e in walk(document) if "id" in e.attrs}
+        by_id: dict[str, Element] = {}
+        for e in walk(document):  # The first element with an ID wins, as in the DOM.
+            if "id" in e.attrs:
+                by_id.setdefault(e.attrs["id"], e)
         return _collapse(text_of(by_id[i], drawn_only=False) for i in labelled if i in by_id)
     if node.attrs.get("aria-label", "").strip():
         return _collapse([node.attrs["aria-label"]])

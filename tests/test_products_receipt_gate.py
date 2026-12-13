@@ -162,5 +162,55 @@ class ReceiptAnonymityTest(unittest.TestCase):
         self.assertEqual(found(linked, allowed_hosts=[ORIGIN]), [("receipt-host-leak", "method[0] links ci.example.net")])
 
 
+
+    def test_required_text_full_digest_and_iterable_guards(self):
+        # Non-string required text fields (None, []) must not pass via str() coercion.
+        self.assertEqual(codes(edited(scope=[])), ["receipt-axis-missing"])
+        self.assertEqual(codes(edited(cost__tariff=[])), ["receipt-axis-invalid"])
+        self.assertEqual(codes(edited(quality__scale__meaning=[])), ["receipt-axis-invalid"])
+        self.assertEqual(codes(edited(sources=[{**PIN, "id": None}])), ["receipt-source-unpinned"])
+        # Trailing newline in sha256 must fail fullmatch.
+        self.assertEqual(codes(edited(sources=[{**PIN, "sha256": PIN["sha256"] + "\n"}])), ["receipt-source-unpinned"])
+        # Bare string customers or allowed_hosts must raise TypeError instead of iterating characters.
+        with self.assertRaises(TypeError):
+            tunnel_receipt_smells(RECEIPT, customers="Northwind Freight")
+        with self.assertRaises(TypeError):
+            tunnel_receipt_smells(RECEIPT, allowed_hosts=ORIGIN)
+
+    def test_upper_flat_slug_protocol_relative_punctuation_and_prose_controls(self):
+        # Uppercase snake_case and flattened identifying fields.
+        for extra in (
+            {"TENANT_ID": "acme"}, {"CUSTOMER_NAME": "acme"},
+            {"tenantid": "acme"}, {"customername": "acme"}, {"orgname": "acme"},
+        ):
+            with self.subTest(extra=extra):
+                rec = copy.deepcopy(RECEIPT)
+                rec.update(extra)
+                self.assertIn("receipt-identifier-field", codes(rec))
+
+        # Slug forms with camelCase, space, dot.
+        for text in ("tenantId=acme", "customerId: 8812", "tenant id: acme", "tenant.id=acme"):
+            with self.subTest(text=text):
+                self.assertEqual(codes(edited(scope=text)), ["receipt-customer-leak"])
+
+        # Protocol-relative external link.
+        self.assertEqual(codes(edited(method=["See //ci.example.net/run/9."]), allowed_hosts=[ORIGIN]), ["receipt-host-leak"])
+
+        # Punctuated customer name matching.
+        for text in ("Measured for Acme Inc.", "Measured for acme-inc."):
+            with self.subTest(text=text):
+                self.assertEqual(codes(edited(scope=text), customers=["Acme, Inc."]), ["receipt-customer-leak"])
+
+        # Must-pass controls: prose return, non-identifying compound fields, path //, punctuation-only customer, HTTPServer, repo_count.
+        rec = edited(
+            scope="Our own work; Northwindy lanes with path/a//b.",
+            method=["Agents return results on HTTPServer."],
+        )
+        rec["accounting_method"] = "fixed"
+        rec["reporting_window"] = "utc"
+        rec["repo_count"] = 31
+        self.assertEqual(found(rec, customers=["-", "Northwind"], allowed_hosts=[ORIGIN]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

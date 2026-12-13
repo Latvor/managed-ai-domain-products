@@ -261,6 +261,35 @@ class PolicyUXGateTest(unittest.TestCase):
                 with self.assertRaises(PolicyFixtureError):
                     findings(captures, context, receipts, radii)
 
+    def test_enclosing_modal_closed_details_duplicate_ids_and_nested_badges(self):
+        context = context_for("wording")
+        # A modal around the whole governance component interrupts its consent card too.
+        for start, end in (('<dialog open>', '</dialog>'), ('<div role="dialog" aria-modal="true">', '</div>')):
+            with self.subTest(start=start):
+                cap = PolicyCapture(ROUTE, EDITION, "fence-open", f"<main>{start}{wrap(fence())}{end}</main>",
+                                    request_id=REQUEST)
+                self.assertEqual([s.code for s in findings([cap], context)], ["modal-consent"])
+        enclosed = PolicyCapture(ROUTE, EDITION, "default", f"<dialog open>{wrap('<p>Rules</p>')}</dialog>")
+        self.assertEqual(findings([enclosed], context), ())
+        # A closed <details> draws only its summary; an explicit reference still reads the rest.
+        closed = '<details{}><summary>More</summary>OWNER_REQUIRED</details>'
+        self.assertEqual(findings([default_capture(closed.format(""))], context), ())
+        self.assertEqual([s.code for s in findings([default_capture(closed.format(" open"))], context)],
+                         ["reason-code-leak"])
+        referenced = '<button aria-describedby="more">?</button>' + closed.format(' id="more"')
+        self.assertEqual([s.code for s in findings([default_capture(referenced)], context)], ["reason-code-leak"])
+        # Duplicate ids resolve to the first element, as the browser resolves them.
+        for first, second, expected in (("OWNER_REQUIRED", "Rules", ["reason-code-leak"]),
+                                        ("Rules", "OWNER_REQUIRED", [])):
+            with self.subTest(first=first):
+                cap = default_capture('<button aria-labelledby="n">?</button>',
+                                      outside=f'<span id="n" hidden>{first}</span><span id="n" hidden>{second}</span>')
+                self.assertEqual([s.code for s in findings([cap], context)], expected)
+        # A link badge claims only its own words, not a nested badge's.
+        nested = '<span data-policy-link-id="{}">{} <span data-policy-link-id="{}">Verified</span></span>'
+        self.assertEqual(findings([receipt_capture(NEGATIVE, nested.format("edition", "Broken", "action"))], context), ())
+        self.assertEqual([s.code for s in findings([receipt_capture(NEGATIVE, nested.format("action", "Linked", "edition"))],
+                                                   context)], ["verified-over-broken"])
 
 if __name__ == "__main__":
     unittest.main()

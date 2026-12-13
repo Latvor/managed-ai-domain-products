@@ -166,7 +166,8 @@
         "products_goal_affordance.py",
         "products_capture_fidelity.py",
         "products_guided_tour.py",
-        "products_design_metrics.py"
+        "products_design_metrics.py",
+        "products_training_gate.py"
       ]
     }
   ],
