@@ -101,6 +101,18 @@ class ClaimWordingTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             claim_wording_smells([])
 
+    def test_malformed_unhashable_claim_ids_and_basis_return_smells(self):
+        bad_id = copy.deepcopy(REGISTER)
+        bad_id["claims"][0]["claim_id"] = ["peak-throughput"]
+        self.assertIn("register-invalid", codes(bad_id))
+
+        obj_id = copy.deepcopy(REGISTER)
+        obj_id["claims"][0]["claim_id"] = {"id": "peak-throughput"}
+        self.assertIn("register-invalid", codes(obj_id))
+
+        bad_basis = with_claim("projected-week", basis=[["peak-throughput"]])
+        self.assertEqual(codes(bad_basis), ["projection-basis-missing"])
+
 
 class ComprehensionTrialTest(unittest.TestCase):
     def report(self, trial=TRIAL, registers=None):
@@ -161,6 +173,69 @@ class ComprehensionTrialTest(unittest.TestCase):
         trial = copy.deepcopy(TRIAL)
         trial["responses"].append({"reader": "reader-05", "claim_id": "projected-week", "question": "timed", "answer": "The busiest hour of one two-hour window", "ms": 6000})
         self.assertEqual(self.report(trial).result("b", "timed").correct, 5)
+
+    def test_malformed_registers_readers_responses_fail_closed(self):
+        # 1. Non-mapping timed in register version -> trial-invalid (no AttributeError).
+        bad_timed = json.loads(B_BYTES)
+        bad_timed["claims"][0]["timed"] = "the busiest hour"
+        data, digest = pinned(bad_timed)
+        trial = {**TRIAL, "versions": {"a": register_digest(A_BYTES), "b": digest}}
+        self.assertIn("trial-invalid", {s.code for s in self.report(trial, {"a": A_BYTES, "b": data}).smells})
+
+        # 2. Non-list projection basis -> trial-invalid (no TypeError).
+        bad_basis = json.loads(B_BYTES)
+        bad_basis["claims"][1]["basis"] = 7
+        data, digest = pinned(bad_basis)
+        trial = {**TRIAL, "versions": {"a": register_digest(A_BYTES), "b": digest}}
+        self.assertIn("trial-invalid", {s.code for s in self.report(trial, {"a": A_BYTES, "b": data}).smells})
+
+        # 3. Unhashable reader.version -> trial-invalid (no TypeError).
+        bad_reader = copy.deepcopy(TRIAL)
+        bad_reader["readers"][0]["version"] = ["a"]
+        self.assertIn("trial-invalid", {s.code for s in self.report(bad_reader).smells})
+
+        # 4. Unhashable response.reader -> trial-response-invalid (no TypeError).
+        bad_resp = copy.deepcopy(TRIAL)
+        bad_resp["responses"][0]["reader"] = ["reader-01"]
+        self.assertIn("trial-response-invalid", {s.code for s in self.report(bad_resp).smells})
+
+        # 5. String covers="own-work" must fail structural admission rather than substring-match "work".
+        str_a, str_b = json.loads(A_BYTES), json.loads(B_BYTES)
+        for doc in (str_a, str_b):
+            for claim in doc["claims"]:
+                claim["covers"] = "own-work"
+        da, ha = pinned(str_a)
+        db, hb = pinned(str_b)
+        str_trial = copy.deepcopy(TRIAL)
+        str_trial["versions"] = {"a": ha, "b": hb}
+        str_trial["readers"][0]["workload"] = "work"
+        rep = self.report(str_trial, {"a": da, "b": db})
+        self.assertIn("trial-invalid", {s.code for s in rep.smells})
+        self.assertEqual(rep.result("a", "covered").correct, 0)
+
+    def test_substance_comparison_includes_window_checked_and_scope(self):
+        # Moving timed.window triggers trial-substance-differs.
+        moved_win = json.loads(B_BYTES)
+        moved_win["claims"][0]["timed"]["window"] = {
+            "start": "2025-01-01T00:00:00+00:00", "end": "2025-01-01T00:05:00+00:00",
+        }
+        data, digest = pinned(moved_win)
+        trial = {**TRIAL, "versions": {"a": register_digest(A_BYTES), "b": digest}}
+        self.assertEqual([s.code for s in self.report(trial, {"a": A_BYTES, "b": data}).smells], ["trial-substance-differs"])
+
+        # Changing checked verification name triggers trial-substance-differs.
+        changed_chk = json.loads(B_BYTES)
+        changed_chk["claims"][2]["checked"] = "different smoke check"
+        data, digest = pinned(changed_chk)
+        trial = {**TRIAL, "versions": {"a": register_digest(A_BYTES), "b": digest}}
+        self.assertEqual([s.code for s in self.report(trial, {"a": A_BYTES, "b": data}).smells], ["trial-substance-differs"])
+
+        # Changing scope triggers trial-substance-differs.
+        changed_scope = json.loads(B_BYTES)
+        changed_scope["claims"][0]["scope"] = "Any customer workload in production."
+        data, digest = pinned(changed_scope)
+        trial = {**TRIAL, "versions": {"a": register_digest(A_BYTES), "b": digest}}
+        self.assertEqual([s.code for s in self.report(trial, {"a": A_BYTES, "b": data}).smells], ["trial-substance-differs"])
 
 
 class FixtureHygieneTest(unittest.TestCase):

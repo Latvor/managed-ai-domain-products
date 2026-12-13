@@ -51,6 +51,9 @@ REGISTER_FORMAT = "conversion-register/1"
 TRIAL_FORMAT = "claim-comprehension-trial/1"
 OBSERVED_KINDS = frozenset({"peak", "check"})
 QUESTIONS = ("observed", "timed", "covered")
+_STRUCTURAL_SMELLS = frozenset({
+    "register-invalid", "claim-invalid", "claim-scope-missing", "claim-untimed", "projection-basis-missing",
+})
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -137,7 +140,7 @@ def _projection_smells(claim: Mapping, cid: str, text: str, route: str, kinds: M
     if "timed" in claim or "sources" in claim:
         smells.append(Smell("projection-worded-as-observed", route, f"{cid}: a projection carries its own timing or sources"))
     basis = claim.get("basis")
-    if not isinstance(basis, list) or not basis or not all(kinds.get(b) in OBSERVED_KINDS for b in basis):
+    if not isinstance(basis, list) or not basis or not all(_texty(b) and kinds.get(b) in OBSERVED_KINDS for b in basis):
         smells.append(Smell("projection-basis-missing", route, f"{cid}: the basis must name observed claims of this register"))
     return smells
 
@@ -195,9 +198,23 @@ def claim_wording_smells(register: Mapping, *, route: str | None = None) -> tupl
     claims = _claims(register)
     if not claims or len(claims) != len(register.get("claims", [])):
         return (Smell("register-invalid", route, "a register lists its claims as objects"),)
-    ids = [c.get("claim_id") for c in claims]
-    smells = [Smell("register-invalid", route, f"claim id {i!r} is missing or repeated") for i in dict.fromkeys(ids) if not _texty(i) or ids.count(i) > 1]
-    kinds = {str(c.get("claim_id")): str(c.get("kind")) for c in claims}
+    smells: list[Smell] = []
+    seen_ids: set[str] = set()
+    repeated_ids: set[str] = set()
+    kinds: dict[str, str] = {}
+    for c in claims:
+        cid = c.get("claim_id")
+        if not _texty(cid):
+            smells.append(Smell("register-invalid", route, f"claim id {cid!r} is missing or repeated"))
+            continue
+        if cid in seen_ids:
+            if cid not in repeated_ids:
+                repeated_ids.add(cid)
+                smells.append(Smell("register-invalid", route, f"claim id {cid!r} is missing or repeated"))
+        else:
+            seen_ids.add(cid)
+        if isinstance(c.get("kind"), str):
+            kinds[cid] = c["kind"]
     for claim in claims:
         smells += _claim_smells(claim, route, kinds)
     return ordered(smells)
@@ -226,41 +243,66 @@ class ComprehensionReport:
         return next(r for r in self.results if r.version == version and r.question == question)
 
 
+def _window_key(timed: object) -> tuple[str, str] | None:
+    if not isinstance(timed, Mapping) or not _window(timed.get("window")):
+        return None
+    win = timed["window"]
+    return (str(win["start"]), str(win["end"]))
+
+
 def _substance(register: Mapping) -> dict[str, tuple]:
-    """What a wording-only comparison must keep equal: each claim's kind, number, coverage and basis."""
-    return {
-        str(c.get("claim_id")): (
-            c.get("kind"), c.get("value"), c.get("unit"), tuple(sorted(map(str, c.get("covers") or ()))),
-            tuple(map(str, c.get("basis") or ())), _normal(str((c.get("timed") or {}).get("span", ""))),
+    """What a wording-only comparison must keep equal: every non-wording claim field."""
+    out: dict[str, tuple] = {}
+    for c in _claims(register):
+        timed = c.get("timed")
+        span = _normal(timed["span"]) if isinstance(timed, Mapping) and _texty(timed.get("span")) else ""
+        covers = c.get("covers")
+        basis = c.get("basis")
+        out[str(c.get("claim_id"))] = (
+            c.get("kind"), c.get("value"), c.get("unit"),
+            tuple(sorted(map(str, covers))) if isinstance(covers, list) else (),
+            tuple(map(str, basis)) if isinstance(basis, list) else (),
+            span, _window_key(timed),
+            _normal(c["checked"]) if _texty(c.get("checked")) else None,
+            _normal(c["scope"]) if _texty(c.get("scope")) else None,
             c.get("sample"), c.get("passed"),
         )
-        for c in _claims(register)
-    }
+    return out
 
 
 def _pins(register: Mapping) -> frozenset[tuple]:
-    return frozenset(_pin_key(p) for c in _claims(register) for p in c.get("sources") or () if _pinned(p))
+    return frozenset(
+        _pin_key(p)
+        for c in _claims(register)
+        for p in (c.get("sources") if isinstance(c.get("sources"), list) else ())
+        if _pinned(p)
+    )
 
 
 def _timed_span(claim: Mapping, by_id: Mapping[str, Mapping]) -> str | None:
     if claim.get("kind") == "projection":
-        basis = claim.get("basis") or ()
-        claim = by_id.get(str(basis[0]), {}) if basis else {}
-    span = (claim.get("timed") or {}).get("span") if isinstance(claim.get("timed"), Mapping) else None
+        basis = claim.get("basis")
+        first = basis[0] if isinstance(basis, list) and basis and _texty(basis[0]) else None
+        claim = by_id.get(first, {}) if first is not None else {}
+    timed = claim.get("timed")
+    span = timed.get("span") if isinstance(timed, Mapping) else None
     return _normal(span) if _texty(span) else None
 
 
 def _score(question: str, answer: object, claim: Mapping, by_id: Mapping[str, Mapping], workload: str) -> bool | None:
     """True or False for a scorable answer, None for one outside the question's answer set."""
     if question == "observed":
-        if answer not in ("observed", "projected"):
+        if not isinstance(answer, str) or answer not in ("observed", "projected"):
             return None
         return (answer == "observed") == (claim.get("kind") in OBSERVED_KINDS)
     if question == "timed":
         return _normal(answer) == _timed_span(claim, by_id) if _texty(answer) else None
-    if answer not in ("yes", "no"):
+    if not isinstance(answer, str) or answer not in ("yes", "no"):
         return None
-    return (answer == "yes") == (workload in (claim.get("covers") or ()))
+    covers = claim.get("covers")
+    if not isinstance(covers, list) or not all(_texty(c) for c in covers):
+        return None
+    return (answer == "yes") == (workload in covers)
 
 
 def _load(label: str, data: object, pinned: object, route: str) -> tuple[Mapping | None, list[Smell]]:
@@ -274,6 +316,8 @@ def _load(label: str, data: object, pinned: object, route: str) -> tuple[Mapping
         return None, [Smell("trial-invalid", route, f"version {label}: the register is not JSON")]
     if not isinstance(register, Mapping) or register.get("format") != REGISTER_FORMAT or not _claims(register):
         return None, [Smell("trial-invalid", route, f"version {label}: not a {REGISTER_FORMAT} with claims")]
+    if any(s.code in _STRUCTURAL_SMELLS for s in claim_wording_smells(register, route=route)):
+        return None, [Smell("trial-invalid", route, f"version {label}: register claims are structurally invalid")]
     return register, []
 
 
@@ -283,7 +327,11 @@ def _readers(trial: Mapping, versions: Iterable[str], route: str) -> tuple[dict[
     labels = set(versions)
     readers = trial.get("readers")
     for entry in readers if isinstance(readers, list) else ():
-        if not isinstance(entry, Mapping) or not _texty(entry.get("reader")) or entry.get("version") not in labels or not _texty(entry.get("workload")):
+        if (
+            not isinstance(entry, Mapping) or not _texty(entry.get("reader"))
+            or not _texty(entry.get("version")) or entry["version"] not in labels
+            or not _texty(entry.get("workload"))
+        ):
             smells.append(Smell("trial-invalid", route, "a reader has an id, a trial version and a workload"))
             continue
         rid = entry["reader"]
@@ -309,7 +357,10 @@ def comprehension_report(trial: Mapping, registers: Mapping[str, bytes]) -> Comp
         raise TypeError("a trial is a JSON object")
     route = str(trial.get("trial_id", "trial"))
     versions = trial.get("versions")
-    if trial.get("format") != TRIAL_FORMAT or not isinstance(versions, Mapping) or len(versions) != 2:
+    if (
+        trial.get("format") != TRIAL_FORMAT or not isinstance(versions, Mapping)
+        or len(versions) != 2 or not all(_texty(k) for k in versions)
+    ):
         smell = Smell("trial-invalid", route, f"a {TRIAL_FORMAT} pins exactly two register versions")
         return ComprehensionReport((), {q: None for q in QUESTIONS}, (smell,))
     smells: list[Smell] = []
@@ -330,14 +381,20 @@ def comprehension_report(trial: Mapping, registers: Mapping[str, bytes]) -> Comp
     tallies: dict[tuple[str, str], list[tuple[bool, float]]] = {(v, q): [] for v in sorted(versions) for q in QUESTIONS}
     responses = trial.get("responses")
     for index, response in enumerate(responses if isinstance(responses, list) else ()):
-        reader = readers.get(response.get("reader")) if isinstance(response, Mapping) else None
+        rid = response.get("reader") if isinstance(response, Mapping) else None
+        reader = readers.get(rid) if _texty(rid) else None
         register = loaded.get(reader[0]) if reader else None
         if reader is None or register is None:
             smells.append(Smell("trial-response-invalid", route, f"responses[{index}] names no reader of a loaded version"))
             continue
-        by_id = {str(c.get("claim_id")): c for c in _claims(register)}
-        claim, question, ms = by_id.get(str(response.get("claim_id"))), response.get("question"), response.get("ms")
-        verdict = _score(question, response.get("answer"), claim, by_id, reader[1]) if claim and question in QUESTIONS else None
+        by_id = {c["claim_id"]: c for c in _claims(register) if _texty(c.get("claim_id"))}
+        cid = response.get("claim_id")
+        claim = by_id.get(cid) if _texty(cid) else None
+        question, ms = response.get("question"), response.get("ms")
+        verdict = (
+            _score(question, response.get("answer"), claim, by_id, reader[1])
+            if claim and isinstance(question, str) and question in QUESTIONS else None
+        )
         if verdict is None or not _number(ms) or ms < 0:
             smells.append(Smell("trial-response-invalid", route, f"responses[{index}] is not a scorable answer with a time"))
             continue

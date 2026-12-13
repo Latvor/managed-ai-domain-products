@@ -259,6 +259,29 @@ def test_unreadable_tampered_or_unanswered_inputs_are_refused():
         project(failed)
 
 
+def test_intake_propose_evidence_returns_verdict_for_unhashable_claim_id_and_basis():
+    recorded = fixture("observation-b")
+    observe, propose, verify = PORTS["intake"][1], PORTS["propose"][1], PORTS["evidence"][1]
+    base_reg = json.loads((EXAMPLES / recorded["source_cut"]["register"]["key"]).read_bytes())
+
+    for label, mutate, expected_code in (
+        ("list-claim-id", lambda d: d["claims"][0].__setitem__("claim_id", ["peak-throughput"]), "register-invalid"),
+        ("list-basis", lambda d: d["claims"][1].__setitem__("basis", [["peak-throughput"]]), "projection-basis-missing"),
+    ):
+        reg = json.loads(json.dumps(base_reg))
+        mutate(reg)
+        raw = canonical(reg)
+        pin = recorded["source_cut"]["register"] | {"sha256": hashlib.sha256(raw).hexdigest()}
+        key = (pin["namespace"], pin["key"], pin["version"])
+        source = recorded["source_cut"] | {"register": pin}
+        obs = observe(source, records_for(recorded, {key: raw}))
+        assert obs.complete is True, label
+        prop = propose(obs, None)
+        verdict = verify(step_result(recorded, prop, register_text=raw.decode("utf-8")), prop, None)
+        assert verdict.outcome == "contradicts", label
+        assert any(ref.startswith(f"smell:{expected_code}:") for ref in verdict.evidence_refs), label
+
+
 def _repo_module(name):
     path = ROOT / (name + ".py")
     return path if path.is_file() else None
