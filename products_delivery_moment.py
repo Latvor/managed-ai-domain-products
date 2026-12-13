@@ -50,7 +50,7 @@ def moment_findings(
         if not (counted or named):
             codes.append("moment-verify-uncountable")
     if not landed and raw is not None and not (
-        _pending_shape(verification, event) and pending_matches
+        _pending_shape(verification, event, state) and pending_matches
     ):
         codes.append("moment-verification-malformed")
     if entry == "burst" and not (landed or moment["origin"] == "cru"):
@@ -58,9 +58,17 @@ def moment_findings(
     return tuple(codes)
 
 
-def _pending_shape(verification: Mapping, event: dict | None) -> bool:
+def _pending_shape(verification: Mapping, event: dict | None, state: str) -> bool:
     # Count copy alone can describe a running final check before a receipt has been issued.
     if not word(verification.get("status"), _VALID_STATUSES):
+        return False
+    # The moment ladder moves a failed verification to slipped.
+    if verification["status"] == "failed" and state != "slipped":
+        return False
+    # Declared sub-check counts stay countable before a receipt binds them; verifying reports them itself.
+    if state != "verifying" and {"passed", "total"} & verification.keys() and not counts(
+        verification.get("passed"), verification.get("total"),
+    ):
         return False
     if "source" in verification and source_pin(verification["source"]) is None:
         return False

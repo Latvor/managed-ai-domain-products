@@ -321,6 +321,46 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 self.assertIn(node.module.split(".")[0], allowed_stdlib)
 
+    def test_validator_aligns_with_schema_on_q_levels_open_residual_and_closed_properties(
+        self,
+    ) -> None:
+        valid = _valid_binding()
+        valid["channels"][0]["q_levels"] = 4
+        valid["transducer_policy"]["max_dimensions_per_prompt"] = 6
+        res = binding.validate_sensor_binding(valid)
+        self.assertTrue(res["valid"])
+        sdk_doc = binding.to_domain_sdk_sensor_binding(valid)
+        self.assertEqual(sdk_doc["channels"][0]["q_levels"], 4)
+
+        for bad_q in ("four", 0, -1, True, 2.5, None):
+            doc = copy.deepcopy(valid)
+            doc["channels"][0]["q_levels"] = bad_q
+            with self.subTest(q_levels=bad_q), self.assertRaises(ValueError):
+                binding.validate_sensor_binding(doc)
+            with self.subTest(sdk_q_levels=bad_q), self.assertRaises(ValueError):
+                binding.to_domain_sdk_sensor_binding(doc)
+
+        for bad_open in ("yes", 1, None):
+            doc = copy.deepcopy(valid)
+            doc["channels"][0]["open_residual"] = bad_open
+            with self.subTest(open_residual=bad_open), self.assertRaises(ValueError):
+                binding.validate_sensor_binding(doc)
+
+        bad_dims = copy.deepcopy(valid)
+        bad_dims["transducer_policy"]["max_dimensions_per_prompt"] = True
+        with self.assertRaises(ValueError):
+            binding.validate_sensor_binding(bad_dims)
+
+        extra_top = copy.deepcopy(valid)
+        extra_top["unexpected_key"] = 1
+        with self.assertRaises(ValueError):
+            binding.validate_sensor_binding(extra_top)
+
+        extra_ch = copy.deepcopy(valid)
+        extra_ch["channels"][0]["unexpected_field"] = True
+        with self.assertRaises(ValueError):
+            binding.validate_sensor_binding(extra_ch)
+
 
 if __name__ == "__main__":
     unittest.main()

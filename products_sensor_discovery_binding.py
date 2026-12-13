@@ -117,11 +117,32 @@ def read_bounded_file(path: Path, max_bytes: int) -> bytes:
     return raw
 
 
+_TOP_LEVEL_KEYS = frozenset({"format", "profiling_engine", "chunking", "transducer_policy", "channels"})
+_ENGINE_KEYS = frozenset({"command", "registry_format", "operations"})
+_CHUNKING_KEYS = frozenset({"no_middle_truncation", "max_chunk_bytes", "overlap_bytes"})
+_TRANSDUCER_KEYS = frozenset({
+    "model_floor",
+    "mechanism",
+    "max_dimensions_per_prompt",
+    "products_max_batch_size",
+    "code_max_batch_size",
+    "scout",
+})
+_SCOUT_KEYS = frozenset({"scout_tier", "model_id", "effort", "calibration_receipt_sha"})
+_CHANNEL_KEYS = frozenset({"sensor_id", "tier", "q_levels", "open_residual", "covered_surfaces"})
+
+
+def _check_closed_keys(mapping: Mapping[str, Any], allowed: frozenset[str], label: str) -> None:
+    extra = sorted(set(mapping.keys()) - allowed)
+    _require(not extra, f"{label} contains unsupported properties: {extra}")
+
+
 def _validate_engine_and_chunking(doc: Mapping[str, Any]) -> None:
     engine = doc.get("profiling_engine")
     if engine is not None:
         if not isinstance(engine, Mapping):
             raise TypeError("profiling_engine must be an object")
+        _check_closed_keys(engine, _ENGINE_KEYS, "profiling_engine")
         cmd = engine.get("command")
         _require(isinstance(cmd, str) and bool(cmd.strip()), "profiling_engine.command must be non-empty")
         reg = engine.get("registry_format")
@@ -137,6 +158,7 @@ def _validate_engine_and_chunking(doc: Mapping[str, Any]) -> None:
     chunking = doc.get("chunking")
     if not isinstance(chunking, Mapping):
         raise TypeError("chunking must be an object")
+    _check_closed_keys(chunking, _CHUNKING_KEYS, "chunking")
     _require(
         chunking.get("no_middle_truncation") is True,
         "No-Middle-Truncation Law requires no_middle_truncation=true",
@@ -159,11 +181,23 @@ def _validate_engine_and_chunking(doc: Mapping[str, Any]) -> None:
 def _validate_observer_spec(scout: Any) -> dict[str, str]:
     if not isinstance(scout, Mapping):
         raise TypeError("transducer_policy.scout must be an object")
-    model_id = str(scout.get("model_id", "")).strip()
-    _require(bool(model_id), "observer model_id must be non-empty")
-    effort = str(scout.get("effort", "")).strip().lower()
-    tier = str(scout.get("scout_tier", "")).strip()
-    sha_hex = str(scout.get("calibration_receipt_sha", "")).strip()
+    _check_closed_keys(scout, _SCOUT_KEYS, "transducer_policy.scout")
+    raw_model = scout.get("model_id")
+    _require(isinstance(raw_model, str) and bool(raw_model.strip()), "observer model_id must be non-empty")
+    assert isinstance(raw_model, str)
+    model_id = raw_model.strip()
+    raw_effort = scout.get("effort", "")
+    _require(isinstance(raw_effort, str), "observer effort must be a string")
+    assert isinstance(raw_effort, str)
+    effort = raw_effort.strip().lower()
+    raw_tier = scout.get("scout_tier", "")
+    _require(isinstance(raw_tier, str), "observer scout_tier must be a string")
+    assert isinstance(raw_tier, str)
+    tier = raw_tier.strip()
+    raw_sha = scout.get("calibration_receipt_sha", "")
+    _require(isinstance(raw_sha, str), "calibration_receipt_sha must be a string")
+    assert isinstance(raw_sha, str)
+    sha_hex = raw_sha.strip()
     if sha_hex:
         _require(
             len(sha_hex) == 64 and all(c in "0123456789abcdef" for c in sha_hex),
@@ -185,16 +219,27 @@ def _validate_transducer_policy(doc: Mapping[str, Any]) -> str | None:
         return None
     if not isinstance(transducer, Mapping):
         raise TypeError("transducer_policy must be an object")
+    _check_closed_keys(transducer, _TRANSDUCER_KEYS, "transducer_policy")
     model_floor_raw = transducer.get("model_floor")
     model_floor: str | None = None
     if model_floor_raw is not None:
-        model_floor = str(model_floor_raw).strip()
-        _require(bool(model_floor), "model_floor must be non-empty when provided")
+        _require(
+            isinstance(model_floor_raw, str) and bool(model_floor_raw.strip()),
+            "model_floor must be non-empty when provided",
+        )
+        assert isinstance(model_floor_raw, str)
+        model_floor = model_floor_raw.strip()
     if "scout" in transducer and transducer["scout"] is not None:
         _validate_observer_spec(transducer["scout"])
     mech = transducer.get("mechanism")
     if mech is not None:
         _require(isinstance(mech, str) and bool(mech.strip()), "mechanism must be non-empty when provided")
+    max_dims = transducer.get("max_dimensions_per_prompt")
+    if max_dims is not None:
+        _require(
+            type(max_dims) is int and max_dims >= 1,
+            "max_dimensions_per_prompt must be a positive integer",
+        )
     prod_batch = transducer.get("products_max_batch_size")
     if prod_batch is not None:
         _require(
@@ -220,6 +265,7 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
     for ch in channels:
         if not isinstance(ch, Mapping):
             raise TypeError("every channel entry must be an object")
+        _check_closed_keys(ch, _CHANNEL_KEYS, "channel")
         cid = ch.get("sensor_id")
         tier = ch.get("tier")
         if not isinstance(cid, str) or not cid.strip():
@@ -228,6 +274,17 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
         seen_ids.add(cid)
         _require(isinstance(tier, str) and bool(tier.strip()), f"channel {cid!r} requires non-empty tier")
         assert isinstance(tier, str)
+        if "q_levels" in ch:
+            q_levels = ch["q_levels"]
+            _require(
+                type(q_levels) is int and q_levels >= 1,
+                f"channel {cid!r} q_levels must be a positive integer",
+            )
+        if "open_residual" in ch:
+            _require(
+                type(ch["open_residual"]) is bool,
+                f"channel {cid!r} open_residual must be a boolean",
+            )
         surfaces = ch.get("covered_surfaces")
         if not isinstance(surfaces, list):
             raise TypeError(f"channel {cid!r} requires list covered_surfaces")
@@ -244,6 +301,7 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
 def validate_sensor_binding(doc: Mapping[str, Any]) -> dict[str, Any]:
     """Validate a products-sensor-binding/1 structural framing contract."""
     _require(isinstance(doc, Mapping), "binding must be a JSON object")
+    _check_closed_keys(doc, _TOP_LEVEL_KEYS, "binding")
     _require(doc.get("format") == BINDING_FORMAT, f"expected format {BINDING_FORMAT!r}")
     _validate_engine_and_chunking(doc)
     model_floor = _validate_transducer_policy(doc)

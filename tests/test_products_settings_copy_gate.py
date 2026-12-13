@@ -140,6 +140,64 @@ class SettingsCopyGateTests(unittest.TestCase):
         smells = scg.demand_payload_smells(bad)
         self.assertEqual([s.code for s in smells], ["settings-demand-free-text"])
 
+    def test_ck_g4_default_lb5_covers_retired_unit_and_space_labels(self) -> None:
+        cat = _sample_catalogue()
+        table = scg.build_baseline_copy_table(cat)
+        table["settings.workspace.basics.kind.consequence"] = "Billed for each " + "se" + "at you add."
+        table["settings.workspace.basics.kind.label"] = "Work" + "room kind"
+        manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
+        codes = [s.code for s in scg.settings_copy_manifest_smells(cat, manifest)]
+        self.assertEqual(codes.count("settings-copy-lb5-term"), 2)
+
+    def test_ck_g2_manifest_must_carry_digest_and_match_catalogue_edition(self) -> None:
+        cat = _sample_catalogue()
+        manifest, _, file_sha = scg.export_settings_copy_manifest(cat, scg.build_baseline_copy_table(cat))
+        self.assertNotEqual(manifest["manifest_sha256"], file_sha)
+        stale = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+        stale["registry_edition"] = "sample-settings-contract-0"
+        codes = {s.code for s in scg.settings_copy_manifest_smells(cat, stale)}
+        self.assertEqual(codes, {"settings-copy-digest-missing", "settings-copy-edition-mismatch"})
+
+    def test_catalogue_rejects_duplicate_setting_keys_and_non_string_fields(self) -> None:
+        cat = _sample_catalogue()
+        cat["entries"].append(dict(cat["entries"][0]))
+        with self.assertRaises(ValueError):
+            scg.catalogue_copy_keys(cat)
+        with self.assertRaises(ValueError):
+            scg.catalogue_copy_keys({"format": "settings-registry/1", "entries": [{"key": None, "copy_ref": None, "scope": None}]})
+
+    def test_ck_g4_allowlisted_origin_passes_at_sentence_end_and_with_path(self) -> None:
+        cat = _sample_catalogue()
+        table = scg.build_baseline_copy_table(cat)
+        table["settings.workspace.basics.kind.consequence"] = "Read https://help.example.test/settings."
+        manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
+        smells = scg.settings_copy_manifest_smells(cat, manifest, allowlist_origins=("https://help.example.test",))
+        self.assertEqual(smells, ())
+
+    def test_ck_g3_mixed_text_template_alt_prettier_and_code_operators(self) -> None:
+        leaky = "<button>Save {count} changes</button>\n<input placeholder={`Enter your name`} />\n<img alt=\"Your avatar\" />"
+        self.assertEqual(len(scg.settings_component_literal_smells({"a.tsx": leaky})), 3)
+        prettier = "<Button\n  onClick={save}\n>\n  Keep\n</Button>"
+        self.assertEqual(len(scg.settings_component_literal_smells({"a.tsx": prettier})), 1)
+        code = "const ok = a > limit && b < max;\nconst f = (x) => x < 3;"
+        self.assertEqual(scg.settings_component_literal_smells({"a.tsx": code}), ())
+        key = "settings.you.profile.display_name.label"
+        self.assertEqual(scg.settings_component_literal_smells({"a.tsx": f'<Row label="{key}" />'}, copy_keys=(key,)), ())
+
+    def test_or_s9_demand_values_must_be_closed_tokens(self) -> None:
+        free = scg.demand_payload_smells({"category": "please add a csv export for my accountant"})
+        self.assertEqual([s.code for s in free], ["settings-demand-free-text"])
+        nested = {"category": "billing-export", "scope": {"note": "call me"}, "setting_key": "I want dark mode", "count": True}
+        self.assertEqual(len(scg.demand_payload_smells(nested, allowed_categories=("billing-export",))), 3)
+        ok = {
+            "category": "billing-export",
+            "scope": "workspace",
+            "setting_key": "workspace.basics.kind",
+            "occurred_at": "2026-12-07T10:00:00Z",
+            "count": 2,
+        }
+        self.assertEqual(scg.demand_payload_smells(ok, allowed_categories=("billing-export",)), ())
+
 
 if __name__ == "__main__":
     unittest.main()

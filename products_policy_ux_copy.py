@@ -10,17 +10,17 @@ _CEDAR = re.compile(
 )
 _JSON = re.compile(
     r'\{\s*(?:"(?:[^"\\]|\\.)*"\s*:|\})'
-    r'|\[\s*(?:\{|\]|"(?:[^"\\]|\\.)*"\s*[,\]]|(?:-?\d+(?:\.\d+)?|true|false|null)\s*[,\]])'
+    r'|\[\s*(?:\{|\]|"(?:[^"\\]|\\.)*"\s*[,\]]|(?:true|false|null)\s*[,\]])'
 )
 _REASON = re.compile(
-    r"(?<![\w.])(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![\w.])"
+    r"(?<!\w)(?<!\w\.)(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?!\w|\.\w)"
 )
 _UNKNOWN = re.compile(
     r"\b(?:unknown|undetermined|unmeasured|unavailable|no\s+(?:estimate|measurement)\s+(?:yet|available)|"
-    r"not\s+(?:yet\s+)?"
-    r"(?:known|visible|measured|computed|available)|"
+    r"(?:not|isn['’]t|aren['’]t|hasn['’]t|haven['’]t|wasn['’]t|weren['’]t)\s+(?:yet\s+)?(?:been\s+)?(?:yet\s+)?"
+    r"(?:known|visible|measured|computed|available|estimated)|"
     r"(?:can(?:not|['’]t)|unable to)\s+(?:see|tell|determine|measure)|"
-    r"(?:do not|don['’]t)\s+know)\b",
+    r"(?:do not|don['’]t)\s+(?:yet\s+)?know)\b",
     re.IGNORECASE,
 )
 _ZERO = re.compile(r"\b(?:0+(?:\.0+)?|zero|none)\b", re.IGNORECASE)
@@ -30,13 +30,14 @@ _VERIFIED = re.compile(
 )
 _NON_ASSERTION = re.compile(
     r"(?:\b(?:not|never|cannot|can['’]t|could not|couldn['’]t|hasn['’]t|haven['’]t|"
-    r"hadn['’]t|wasn['’]t|weren['’]t|unable to|"
+    r"hadn['’]t|wasn['’]t|weren['’]t|isn['’]t|aren['’]t|won['’]t|wouldn['’]t|"
+    r"shouldn['’]t|didn['’]t|doesn['’]t|unable to|"
     r"will|can|could|should|must|to|may|might)\s+"
     r"(?:(?:yet|fully|currently|be|been|have|all|links?)\s+)*"
-    r"|\bno\s+(?:\w+\s+){0,3}(?:is|are|was|were)\s+)$",
+    r"|\b(?:no|none|nothing|0)\b(?:\s+of)?\s+(?:\w+\s+){0,3}(?:(?:is|are|was|were)\s+)?)$",
     re.IGNORECASE,
 )
-_CLAUSE = re.compile(r"[.!?;\n]+|\b(?:but|however|although|yet,)\b", re.IGNORECASE)
+_CLAUSE = re.compile(r"[.!?;\n]+|\b(?:but|however|although)\b|\byet,", re.IGNORECASE)
 
 
 def raw_policy(text: str) -> bool:

@@ -291,5 +291,29 @@ class PolicyUXGateTest(unittest.TestCase):
         self.assertEqual([s.code for s in findings([receipt_capture(NEGATIVE, nested.format("action", "Linked", "edition"))],
                                                    context)], ["verified-over-broken"])
 
+    def test_copy_lexicon_admits_citations_and_contracted_negations_and_catches_sentence_final_reasons(self):
+        context = context_for("wording")
+        # Numeric citation markers like [1] are prose, not raw JSON leaks; boolean/string JSON arrays still leak.
+        self.assertEqual(findings([default_capture("<p>Policy guidance [1] applies here.</p>")], context), ())
+        self.assertEqual([s.code for s in findings([default_capture("<p>[true, false]</p>")], context)], ["raw-policy-leak"])
+        # Sentence-final machine reason codes are detected while dotted identifiers stay quiet.
+        self.assertEqual([s.code for s in findings([default_capture("<p>Denied with OWNER_REQUIRED.</p>")], context)],
+                         ["reason-code-leak"])
+        self.assertEqual(findings([default_capture("<p>See section a.b_c for details.</p>")], context), ())
+        # Contracted unknown/negation forms pass in fence reach and broken-link receipts.
+        for unknown_text in ("Reach isn't known yet.", "Impact hasn't been estimated.", "We don't yet know the reach."):
+            with self.subTest(unknown=unknown_text):
+                self.assertEqual(
+                    findings([fence_capture(fence(yes=unknown_text))], context, radii=(replace(RADIUS, if_yes=None),)),
+                    (),
+                )
+        for negated_text in (
+            "None of the links are verified.",
+            "This receipt isn't verified yet, so review links manually.",
+            "Nothing here is verified.",
+        ):
+            with self.subTest(negated=negated_text):
+                self.assertEqual(findings([receipt_capture(negated_text)], context), ())
+
 if __name__ == "__main__":
     unittest.main()

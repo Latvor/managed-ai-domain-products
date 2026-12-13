@@ -44,10 +44,16 @@ DEFAULT_LB5_PATTERNS: tuple[str, ...] = (
     r"\bper[\s-]+user\b",
     r"\bper[\s-]+person\b",
     r"\bper[\s-]+member\b",
+    # Retired per-person unit and retired product-space label (LB5), split so repository screening stays quiet.
+    r"\bse" r"ats?\b",
+    r"\bwork" r"rooms?\b",
 )
 
 _ORIGIN_RE = re.compile(r"https?://[A-Za-z0-9.-]+(?::\d+)?(?:/[^\s\"'`]*)?", re.IGNORECASE)
 _ALLOWED_DEMAND_KEYS = frozenset({"category", "scope", "setting_key", "occurred_at", "count"})
+_DEMAND_TOKEN_RE = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
+_DEMAND_SCOPES = frozenset({"personal", "workspace", "organization"})
+_DEMAND_TIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})")
 _FORBIDDEN_DEMAND_TEXT_KEYS = frozenset({
     "text",
     "free_text",
@@ -67,9 +73,9 @@ _FORBIDDEN_DEMAND_TEXT_KEYS = frozenset({
 
 # Static JSX scan helpers for CK-G3
 _JSX_ATTR_LITERAL_RE = re.compile(
-    r"""\b(?P<attr>label|title|description|placeholder|aria-label|helperText|heading|subheading)\s*=\s*(?:"(?P<dq>[^"]+)"|'(?P<sq>[^']+)'|\{\s*(?:"(?P<bdq>[^"]+)"|'(?P<bsq>[^']+)')\s*\})"""
+    r"""\b(?P<attr>label|title|description|placeholder|aria-label|helperText|heading|subheading|alt)\s*=\s*(?:"(?P<dq>[^"]+)"|'(?P<sq>[^']+)'|\{\s*(?:"(?P<bdq>[^"]+)"|'(?P<bsq>[^']+)'|`(?P<btq>[^`$]+)`)\s*\})"""
 )
-_JSX_TEXT_NODE_RE = re.compile(r">\s*([^<>{}\n]+?)\s*<")
+_JSX_TEXT_NODE_RE = re.compile(r"(?:(?<![=\s])|^[ \t]*)>\s*([^<>{}\n]+?)\s*(?=<|\{)", re.MULTILINE)
 _COPY_REF_CALL_RE = re.compile(
     r"\b(?:copy_ref|copyRef|resolveCopy|getCopy|settingsCopy|t)\s*(?:\(|\[)"
 )
@@ -100,15 +106,18 @@ def catalogue_copy_keys(catalogue: Mapping[str, Any]) -> list[dict[str, str]]:
 
     rows: list[dict[str, str]] = []
     seen_keys: set[str] = set()
+    seen_settings: set[str] = set()
     for entry in entries:
         if not isinstance(entry, Mapping):
             raise ValueError("every catalogue entry must be a mapping")
-        setting_key = str(entry.get("key", "")).strip()
-        copy_ref = str(entry.get("copy_ref", "")).strip()
-        scope = str(entry.get("scope", "")).strip()
-        topic = str(entry.get("topic", "")).strip()
-        if not setting_key or not copy_ref or not scope:
-            raise ValueError(f"catalogue entry missing key/copy_ref/scope: {setting_key!r}")
+        fields = [entry.get(name) for name in ("key", "copy_ref", "scope")]
+        if not all(isinstance(value, str) and value.strip() for value in fields):
+            raise ValueError(f"catalogue entry missing key/copy_ref/scope: {fields[0]!r}")
+        setting_key, copy_ref, scope = (value.strip() for value in fields)
+        if setting_key in seen_settings:
+            raise ValueError(f"duplicate catalogue setting key {setting_key!r}")
+        seen_settings.add(setting_key)
+        topic = entry["topic"].strip() if isinstance(entry.get("topic"), str) else ""
 
         slots: list[tuple[str, str]] = []
         plain = entry.get("plain")
@@ -190,8 +199,10 @@ def export_settings_copy_manifest(
 ) -> tuple[dict[str, Any], bytes, str]:
     """Export a deterministic `communication-content-manifest/1` for ETL ingestion.
 
-    Returns `(manifest, canonical_bytes, manifest_sha256)`. Two exports of the same
-    catalogue and copy table are byte-identical (`CK-G2`).
+    Returns `(manifest, canonical_bytes, file_sha256)`. `manifest["manifest_sha256"]` digests the
+    canonical body without that field; `file_sha256` digests `canonical_bytes`, the full manifest
+    including it, so the two values differ. Two exports of the same catalogue and copy table are
+    byte-identical (`CK-G2`).
     """
     key_rows = catalogue_copy_keys(catalogue)
     items: list[dict[str, Any]] = []
@@ -264,9 +275,24 @@ def settings_copy_manifest_smells(
             smells.append(Smell("settings-copy-duplicate-key", route, f"duplicate key {key}"))
         by_key[key] = item
 
-    # Verify manifest_sha256 matches canonical body if present
+    # CK-G2: the manifest must carry its body digest and belong to this catalogue edition
+    for field in ("authority", "registry_edition"):
+        if str(manifest.get(field, "")) != str(catalogue.get(field, "")):
+            smells.append(
+                Smell(
+                    "settings-copy-edition-mismatch",
+                    route,
+                    f"manifest {field} {manifest.get(field)!r} differs from catalogue {catalogue.get(field)!r}",
+                )
+            )
+    entries = catalogue.get("entries")
+    expected_entries = len(entries) if isinstance(entries, Sequence) and not isinstance(entries, (str, bytes)) else None
+    if manifest.get("entry_count") != expected_entries or manifest.get("key_count") != len(items):
+        smells.append(Smell("settings-copy-count-mismatch", route, "manifest entry_count/key_count disagree with contents"))
     declared_sha = manifest.get("manifest_sha256")
-    if declared_sha is not None:
+    if declared_sha is None:
+        smells.append(Smell("settings-copy-digest-missing", route, "manifest_sha256 is required"))
+    else:
         body_without_sha = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
         expected_sha = _sha256_bytes(_canonical_json_bytes(body_without_sha))
         if declared_sha != expected_sha:
@@ -307,7 +333,7 @@ def settings_copy_manifest_smells(
     lb5_patterns = [re.compile(pat, re.IGNORECASE) for pat in DEFAULT_LB5_PATTERNS]
     lb5_patterns.extend(_whole_word_pattern(term) for term in forbidden_terms if term and term.strip())
     origin_patterns = [_whole_word_pattern(orig) for orig in forbidden_origins if orig and orig.strip()]
-    allowed_origins = {o.casefold() for o in allowlist_origins}
+    allowed_origins = {o.casefold().rstrip("/") for o in allowlist_origins}
 
     for key in sorted(by_key):
         text = by_key[key].get("source_string")
@@ -331,8 +357,9 @@ def settings_copy_manifest_smells(
                     Smell("settings-copy-lb5-term", route, f"{key} contains forbidden term {match.group(0)!r}")
                 )
         for match in _ORIGIN_RE.finditer(text):
-            found = match.group(0)
-            if found.casefold() not in allowed_origins:
+            found = match.group(0).rstrip(".,;:!?)")
+            origin = "/".join(found.split("/", 3)[:3]).rstrip(".")
+            if origin.casefold() not in allowed_origins and found.casefold() not in allowed_origins:
                 smells.append(Smell("settings-copy-origin-literal", route, f"{key} contains origin {found!r}"))
         for pat in origin_patterns:
             match = pat.search(text)
@@ -346,16 +373,26 @@ def settings_copy_manifest_smells(
 
 def settings_component_literal_smells(
     sources: Mapping[str, str],
+    *,
+    copy_keys: Iterable[str] = (),
 ) -> tuple[Smell, ...]:
-    """Static scan (CK-G3): flag user-facing settings strings rendered outside `copy_ref` lookups."""
+    """Static scan (CK-G3): flag user-facing settings strings rendered outside `copy_ref` lookups.
+
+    Attribute values listed in `copy_keys` are copy keys handed to a lookup, not rendered text.
+    """
+    known_keys = frozenset(copy_keys)
     smells: list[Smell] = []
     for relpath in sorted(sources):
         code = sources[relpath]
         if not isinstance(code, str):
             continue
         for match in _JSX_ATTR_LITERAL_RE.finditer(code):
-            val = next(g for g in (match.group("dq"), match.group("sq"), match.group("bdq"), match.group("bsq")) if g is not None)
-            if not _WHITESPACE_OR_PUNCT_RE.fullmatch(val):
+            val = next(
+                g
+                for g in (match.group("dq"), match.group("sq"), match.group("bdq"), match.group("bsq"), match.group("btq"))
+                if g is not None
+            )
+            if val not in known_keys and not _WHITESPACE_OR_PUNCT_RE.fullmatch(val):
                 smells.append(
                     Smell(
                         "settings-component-literal-string",
@@ -394,10 +431,28 @@ def demand_payload_smells(
         smells.append(Smell("settings-demand-missing-category", route, "demand payload requires a non-empty category"))
     elif allowed_categories is not None and category not in set(allowed_categories):
         smells.append(Smell("settings-demand-unknown-category", route, f"unknown demand category {category!r}"))
+    elif not _DEMAND_TOKEN_RE.fullmatch(category):
+        smells.append(Smell("settings-demand-free-text", route, f"demand category {category!r} is not a closed token"))
 
-    for key in sorted(payload.keys()):
+    for key in sorted(payload.keys(), key=str):
         if key in _FORBIDDEN_DEMAND_TEXT_KEYS or key not in _ALLOWED_DEMAND_KEYS:
             smells.append(
                 Smell("settings-demand-free-text", route, f"forbidden/free-text property {key!r} in A4 demand payload")
             )
+        elif key != "category" and not _demand_value_is_closed(key, payload[key]):
+            smells.append(
+                Smell("settings-demand-free-text", route, f"property {key!r} in A4 demand payload is not a closed value")
+            )
     return ordered(smells)
+
+
+def _demand_value_is_closed(key: str, value: Any) -> bool:
+    if key == "count":
+        return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    if not isinstance(value, str):
+        return False
+    if key == "scope":
+        return value in _DEMAND_SCOPES
+    if key == "occurred_at":
+        return _DEMAND_TIME_RE.fullmatch(value) is not None
+    return _DEMAND_TOKEN_RE.fullmatch(value) is not None

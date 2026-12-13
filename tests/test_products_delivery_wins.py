@@ -113,6 +113,8 @@ class PulseRulesTest(unittest.TestCase):
     def test_moment_twins_have_one_behavioral_finding_each(self):
         verifying = {"origin": "delivery", "state": "verifying", "entry": "static",
                      "status_copy": "1 of 2 checks", "verification": {"status": "pending", "passed": 1, "total": 2}}
+        almost = {"origin": "delivery", "state": "almost-landed", "entry": "static",
+                  "status_copy": "1 of 3 checks left: report", "verification": {"status": "running", "passed": 2, "total": 3}}
         cru = {"origin": "cru", "state": "approaching", "entry": "reveal", "status_copy": "See the update."}
         pairs = [
             ("moment-landed-unverified", landed(delivered()), landed(delivered())),
@@ -121,6 +123,14 @@ class PulseRulesTest(unittest.TestCase):
             ("moment-copy-premature", delivered(moment={**verifying, "status_copy": "Live. 1 of 2 checks."}),
              delivered(moment=deepcopy(verifying))),
             ("moment-capability-bursts", delivered(moment={**cru, "entry": "burst"}), delivered(moment=cru)),
+            ("moment-verification-malformed",
+             forecast(moment={**almost, "verification": {"status": "running", "passed": 5, "total": 2}}),
+             forecast(moment=deepcopy(almost))),
+            ("moment-verification-malformed",
+             delivered(moment={**verifying, "verification": {"status": "failed", "passed": 1, "total": 2}}),
+             delivered(moment={**verifying, "state": "slipped",
+                               "status_copy": "report needs another pass: 1 of 2 runs held",
+                               "verification": {"status": "failed", "passed": 1, "total": 2}})),
         ]
         del pairs[0][1]["moment"]["verification"]
         for expected, bad, fixed in pairs:
