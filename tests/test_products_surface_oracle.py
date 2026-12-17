@@ -4,6 +4,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import unittest
+
+from synthetic_fixture_data import CONTACT_RECIPIENT, ELSEWHERE_RECIPIENT, PILOT_RECIPIENT, WRONG_RECIPIENT
 from dataclasses import replace
 
 from products_surface_oracle import (
@@ -14,10 +16,10 @@ from products_surface_oracle import (
 
 
 TENANTS = (
-    {"id": "a", "maker": "Oulipoly", "provider": "Google", "recipient": "pilot" "@" "alpha.example",
+    {"id": "a", "maker": "Oulipoly", "provider": "Google", "recipient": PILOT_RECIPIENT,
      "email": "Email", "password": "Password", "submit": "Sign in",
      "signup": "Create account", "reset": "Reset password", "draft": "Request pilot access"},
-    {"id": "b", "maker": "Maison Étoile", "provider": "Orchard", "recipient": "contact" "@" "beta.example",
+    {"id": "b", "maker": "Maison Étoile", "provider": "Orchard", "recipient": CONTACT_RECIPIENT,
      "email": "Courriel", "password": "Mot de passe", "submit": "Entrer",
      "signup": "Inscription", "reset": "Récupérer", "draft": "Demander un essai"},
 )
@@ -257,7 +259,7 @@ class IndependentOracleTest(unittest.TestCase):
             self.assertIsNone(matches_terminal(bindings, "goal", {}))
             changes = {"maker": {"painted_text": "other maker"}, "credentials": {"form": False},
                        "provider": {"challenge": False}, "signup": {"account_create": False},
-                       "reset": {"password_reset": False}, "draft": {"recipient": "wrong" "@" "example.test"}}
+                       "reset": {"password_reset": False}, "draft": {"recipient": WRONG_RECIPIENT}}
             for cell in cells:
                 for slot in cell["slots"]:
                     name = slot["item"].split(":")[1]
@@ -272,7 +274,7 @@ class IndependentOracleTest(unittest.TestCase):
             facts = dict(captures[0]["slots"][0]["facts"])
             self.assertTrue(matches_terminal(proofs, "goal", facts))
             self.assertFalse(matches_terminal(proofs, "goal", {**facts, "sent": True}))
-            self.assertFalse(matches_terminal(proofs, "goal", {**facts, "recipient": "elsewhere" "@" "example.test"}))
+            self.assertFalse(matches_terminal(proofs, "goal", {**facts, "recipient": ELSEWHERE_RECIPIENT}))
 
     def test_wrong_cell_and_missing_recognition_do_not_pass(self):
         inventory, intent, cells = documents("C1")

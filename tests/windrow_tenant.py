@@ -40,7 +40,7 @@ RETIRED_PRODUCTS = tuple("".join(p) for p in (("Fold", "leaf"), ("Ash", "craft")
 REJECTED_PRODUCTS = tuple("".join(p) for p in (("Clear", "purl"), ("Pale", "wake"), ("Fern", "sprocket"), ("Crag", "well")))
 IDENTITY_PLATFORMS = {
     "Nor" + "thkey": ["ak-[a-z]"],
-    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v[0-9]-c-login"],
+    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
     "Glass" + "pass": ["gp-lock"],
     "Hearth" + "sign": ["hearthsign-"],
     "Sign" + "port": [],

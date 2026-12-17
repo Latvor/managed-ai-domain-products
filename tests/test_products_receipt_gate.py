@@ -1,6 +1,8 @@
 import copy
 import unittest
 
+from synthetic_fixture_data import OPS_EMAIL
+
 from products_receipt_gate import AXES, SCHEMA, tunnel_receipt_smells
 
 PIN = {"namespace": "research", "id": "tunnel-flow", "revision": 2, "sha256": "ab" * 32}
@@ -149,7 +151,7 @@ class ReceiptAnonymityTest(unittest.TestCase):
     def test_source_code_and_source_locators_are_refused(self):
         for text in (
             "```\nrun()\n```", "def landings(window):", "const rate = commits / hours;",
-            "Counted by src/stats/flow.py.", "See Home.tsx:157.",
+            "Counted by src/metrics/flow.py.", "See Home.tsx:157.",
         ):
             with self.subTest(text=text):
                 self.assertEqual(codes(edited(method=[text])), ["receipt-code-leak"])
@@ -157,7 +159,7 @@ class ReceiptAnonymityTest(unittest.TestCase):
         self.assertEqual(found(edited(method=[prose])), [])
 
     def test_contacts_and_off_origin_links_are_refused(self):
-        self.assertEqual(codes(edited(method=["Ask ops" "@" "example.com."])), ["receipt-contact-leak"])
+        self.assertEqual(codes(edited(method=[f"Ask {OPS_EMAIL}."])), ["receipt-contact-leak"])
         linked = edited(method=[f"Method at https://{ORIGIN}/code/receipts/ and https://ci.example.net/run/9."])
         self.assertEqual(found(linked, allowed_hosts=[ORIGIN]), [("receipt-host-leak", "method[0] links ci.example.net")])
 
