@@ -151,7 +151,7 @@ class ReceiptAnonymityTest(unittest.TestCase):
     def test_source_code_and_source_locators_are_refused(self):
         for text in (
             "```\nrun()\n```", "def landings(window):", "const rate = commits / hours;",
-            "Counted by src/metrics/flow.py.", "See Home.tsx:157.",
+            "Counted by src/rates/flow.py.", "See Home.tsx:157.",
         ):
             with self.subTest(text=text):
                 self.assertEqual(codes(edited(method=[text])), ["receipt-code-leak"])
