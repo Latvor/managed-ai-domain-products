@@ -13,7 +13,7 @@ import ssl
 import subprocess
 from tempfile import TemporaryDirectory
 
-from synthetic_fixture_data import PRIVATE_NETWORK_URL, VISITOR_EMAIL
+from synthetic_fixture_data import NON_GLOBAL_IPV6_URL, VISITOR_EMAIL
 from threading import Thread
 import unittest
 from unittest.mock import patch
@@ -363,12 +363,12 @@ class ServedBytesTests(unittest.TestCase):
                     server.shutdown()
                     worker.join()
 
-    def test_fv1_rejects_lan_cgnat_ula_wildcard_dns_and_falsy_c7_s2_presence(self):
+    def test_fv1_rejects_lan_cgnat_non_global_ipv6_wildcard_dns_and_falsy_c7_s2_presence(self):
         # 1) Non-public IPs, numeric shorthand, and wildcard dev DNS must fail FV1.
         for bad_url in (
             "https://192.168.1.10/story/",
             "https://10.0.0.5/",
-            PRIVATE_NETWORK_URL,
+            NON_GLOBAL_IPV6_URL,
             "https://100.64.0.1/",
             "https://127.0.0.1.nip.io/story/",
             "https://localtest.me/",

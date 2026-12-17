@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import unittest
 
+from synthetic_fixture_data import SCRUB_SAMPLE_EMAIL, SCRUB_SAMPLE_EMAIL_TWO
 import products_copy_trial as ct
 import products_copy_trial_session as cts
 
@@ -108,7 +109,7 @@ class CopyTrialSessionTests(unittest.TestCase):
         self.assertEqual(row["exclusion_reason"], "reload")
 
     def test_f4_scrub_removes_emails_and_phones_before_storage(self) -> None:
-        sample_email = "a" + "@" + "b.co"
+        sample_email = SCRUB_SAMPLE_EMAIL
         raw = f"reach me at {sample_email} or +1 555 0100"
         self.assertEqual(cts.scrub_pii(raw), "reach me at [removed] or [removed]")
         # Plain numbers in normal recall answers are preserved
@@ -126,7 +127,7 @@ class CopyTrialSessionTests(unittest.TestCase):
         assert session is not None
         session.mark_fixture_decoded(FROZEN_DIGEST)
         session.start_exposure(0.0, 5000.0, visibility_ok=True, dpr=2.0)
-        session.submit_probes([raw, "contact (555) 123-4567", "normal text", "email user.test" + "@" + "example.org"])
+        session.submit_probes([raw, "contact (555) 123-4567", "normal text", f"email {SCRUB_SAMPLE_EMAIL_TWO}"])
         session.submit_reveal(["clean", "clean", "clean", "call 555-0199"])
         row = harness.store(session)
 
