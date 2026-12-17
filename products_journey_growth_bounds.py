@@ -78,29 +78,53 @@ def _strict_bool(val: Any, label: str) -> bool:
     return val
 
 
+def _sdk_source_candidates(anchor: Path) -> list[Path]:
+    """Source directories to probe for the SDK, from configuration first, then the nearby checkouts.
+
+    `MANAGED_AI_DOMAIN_SDK_SRC` names the SDK source directory itself. `MANAGED_AI_SIBLING_SRC` is
+    a path-separator list of source directories to probe. Last, each directory beside this one, up
+    to four levels up, is probed for `<directory>/trunk/src` holding the SDK package, by what the
+    directory contains and not by what it is called.
+    """
+    candidates: list[Path] = []
+    env_sdk = os.environ.get("MANAGED_AI_DOMAIN_SDK_SRC")
+    if env_sdk:
+        candidates.append(Path(env_sdk).expanduser())
+    candidates.extend(
+        Path(entry).expanduser()
+        for entry in os.environ.get("MANAGED_AI_SIBLING_SRC", "").split(os.pathsep)
+        if entry.strip()
+    )
+    for ancestor in anchor.parents[:4]:
+        if not ancestor.is_dir():
+            continue
+        try:
+            candidates.extend(sibling / "trunk" / "src" for sibling in sorted(ancestor.iterdir()))
+        except OSError:
+            continue
+    return candidates
+
+
 def load_domain_sdk(domain_root: Path | None = None) -> ModuleType:
-    """Import `managed_ai_domain_sdk` from site-packages, env var, or sibling checkout."""
+    """Import `managed_ai_domain_sdk` from site-packages, the configured source directories, or a nearby checkout."""
     try:
         import managed_ai_domain_sdk as sdk
 
         return sdk
     except ImportError:
         pass
-    candidates: list[Path] = []
-    env_sdk = os.environ.get("MANAGED_AI_DOMAIN_SDK_SRC")
-    if env_sdk:
-        candidates.append(Path(env_sdk).expanduser())
     anchor = (domain_root or Path(__file__).resolve().parent).resolve()
-    for ancestor in anchor.parents[:4]:
-        candidates.append(ancestor / "managed-ai-domain-sdk" / "trunk" / "src")
-    for cand in candidates:
+    for cand in _sdk_source_candidates(anchor):
         if (cand / "managed_ai_domain_sdk" / "__init__.py").is_file():
             if str(cand) not in sys.path:
                 sys.path.insert(0, str(cand))
             import managed_ai_domain_sdk as sdk
 
             return sdk
-    raise ImportError("managed_ai_domain_sdk is not installed and no sibling checkout was found")
+    raise ImportError(
+        "managed_ai_domain_sdk is not installed and no source directory was found; "
+        "set MANAGED_AI_DOMAIN_SDK_SRC or MANAGED_AI_SIBLING_SRC"
+    )
 
 
 def node_has_growth_metadata(node: Mapping[str, Any]) -> bool:

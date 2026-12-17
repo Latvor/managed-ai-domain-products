@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import unittest
 
 import products_settings_copy_gate as scg
@@ -148,6 +149,36 @@ class SettingsCopyGateTests(unittest.TestCase):
         manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
         codes = [s.code for s in scg.settings_copy_manifest_smells(cat, manifest)]
         self.assertEqual(codes.count("settings-copy-retired-term"), 2)
+
+    def test_ck_g4_each_default_lb5_pattern_flags_its_term_and_respects_word_boundaries(self) -> None:
+        # Every entry of DEFAULT_LB5_PATTERNS gets cases, derived from the pattern itself, so a pattern
+        # added later is covered without this file having to repeat the retired terms.
+        cat = _sample_catalogue()
+        key = "settings.workspace.basics.kind.consequence"
+        self.assertGreaterEqual(len(scg.DEFAULT_LB5_PATTERNS), 5)
+        for pattern in scg.DEFAULT_LB5_PATTERNS:
+            plain = pattern.replace(r"\b", "").replace(r"[\s-]+", " ")
+            # The optional trailing letter yields the singular and the plural form.
+            terms = [plain.replace("?", "")[:-1], plain.replace("?", "")] if plain.endswith("s?") else [plain]
+            for term in terms:
+                for text, flagged in (
+                    (f"Billed for each {term} you add.", True),
+                    (f"x{term}", False),
+                    (f"{term}y", False),
+                ):
+                    with self.subTest(pattern=pattern, text=text):
+                        self.assertEqual(re.search(pattern, text, re.IGNORECASE) is not None, flagged)
+                        table = scg.build_baseline_copy_table(cat)
+                        table[key] = text
+                        manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
+                        smells = [
+                            smell
+                            for smell in scg.settings_copy_manifest_smells(cat, manifest)
+                            if smell.code == "settings-copy-retired-term"
+                        ]
+                        self.assertEqual(len(smells), 1 if flagged else 0)
+                        if flagged:
+                            self.assertIn(key, smells[0].detail)
 
     def test_ck_g2_manifest_must_carry_digest_and_match_catalogue_edition(self) -> None:
         cat = _sample_catalogue()

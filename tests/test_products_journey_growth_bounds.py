@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -387,6 +388,45 @@ class ProductsJourneyGrowthBoundsTests(unittest.TestCase):
         self.assertNotIn("top_growth_cliff_step", rep_optout)
         self.assertNotIn("growth_weighted_daily_cost", rep_optout["growth_compounding_cost"])
         self.assertIn("growth_capacity_assessments", rep_optout)
+
+
+class SdkSourceConfiguration(unittest.TestCase):
+    """The SDK source directories come from configuration or from what a neighbouring directory holds."""
+
+    def _candidates(self, anchor: Path, **env: str) -> list[Path]:
+        from unittest import mock
+
+        import products_journey_growth_bounds as bounds
+
+        clean = {k: v for k, v in os.environ.items() if k not in ("MANAGED_AI_DOMAIN_SDK_SRC", "MANAGED_AI_SIBLING_SRC")}
+        with mock.patch.dict(os.environ, {**clean, **env}, clear=True):
+            return bounds._sdk_source_candidates(anchor)
+
+    def test_configured_directories_come_first_in_order(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            anchor = Path(tmp) / "a" / "b" / "c"
+            anchor.mkdir(parents=True)
+            sdk, one, two = (str(Path(tmp) / name) for name in ("sdk-src", "one", "two"))
+            found = self._candidates(
+                anchor, MANAGED_AI_DOMAIN_SDK_SRC=sdk, MANAGED_AI_SIBLING_SRC=one + os.pathsep + two
+            )
+            self.assertEqual(found[:3], [Path(sdk), Path(one), Path(two)])
+
+    def test_neighbours_are_probed_by_content_not_by_name(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            anchor = root / "here" / "trunk"
+            anchor.mkdir(parents=True)
+            holder = root / "any-name-at-all" / "trunk" / "src" / "managed_ai_domain_sdk"
+            holder.mkdir(parents=True)
+            (holder / "__init__.py").write_text("", encoding="utf-8")
+            found = self._candidates(anchor)
+            self.assertIn(holder.parent, found)
+            self.assertTrue(all(path.parts[-2:] == ("trunk", "src") for path in found))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Verify the shared text-list validator at the three domain entry points."""
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -8,21 +9,36 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# The Media and Writing readers live in sibling packages that are not published to an index. Their
+# source directories come from configuration: `MANAGED_AI_SIBLING_SRC` (a path-separator list) and
+# `REPOSITORY_ROOTS` (a JSON map to checkout roots). Failing both, the directories next to this one
+# are probed for the packages by what they contain, not by what they are called.
+WANTED = ("managed_ai_domain_media", "communication", "managed_ai_domain_runtime")
 ROOTS = json.loads(os.environ.get("REPOSITORY_ROOTS", "{}"))
 
 
-def checkout(repo):
-    if repo in ROOTS:
-        return Path(ROOTS[repo])
-    return next((p for p in (ROOT.parent / repo, ROOT.parents[1] / repo / "trunk")
-                 if p.is_dir()), ROOT.parent / repo)
+def _holds_wanted(directory):
+    return any((directory / name).is_dir() for name in WANTED)
 
 
-sys.path[:0] = [
-    str(ROOT),
-    str(checkout("managed-ai-domain-media") / "src"),
-    str(checkout("managed-ai-domain-writing") / "operations"),
-]
+def sibling_sources():
+    found = [Path(p) for p in os.environ.get("MANAGED_AI_SIBLING_SRC", "").split(os.pathsep) if p.strip()]
+    checkouts = [Path(value) for value in ROOTS.values()]
+    for parent in (ROOT.parent, ROOT.parents[1]):
+        checkouts += [child for child in sorted(parent.iterdir()) if child.is_dir()]
+    for checkout in checkouts:
+        for base in (checkout, checkout / "trunk"):
+            found += [base / part for part in ("src", "operations") if _holds_wanted(base / part)]
+    return found
+
+
+sys.path[:0] = [str(ROOT), *dict.fromkeys(str(path) for path in sibling_sources())]
+_missing = [name for name in WANTED if importlib.util.find_spec(name) is None]
+if _missing:
+    raise unittest.SkipTest(
+        "needs sibling import modules that are not importable: " + ", ".join(_missing)
+        + " (set MANAGED_AI_SIBLING_SRC to their source directories)"
+    )
 
 from managed_ai_domain_media import tenant_context as media
 from communication import tenant_context as writing
