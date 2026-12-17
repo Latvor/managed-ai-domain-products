@@ -169,6 +169,10 @@ def build(out: Path, source_tree: str | None) -> dict:
         "shipped_tests": plan_["tests"],
         "omitted": omitted,
         "omitted_because_of": dict(sorted(by_module.items())),
+        "private_dependencies": {
+            module: {"omitted_files": count, "loads_in_turn": list(pe.LOADS_IN_TURN.get(module, ()))}
+            for module, count in sorted(by_module.items())
+        },
         "generated": sorted([*generated, "SUBSET.json", "SUBSET.txt"]),
     }
     generated["SUBSET.json"] = json.dumps(manifest, indent=1, sort_keys=True) + "\n"
@@ -180,7 +184,9 @@ def build(out: Path, source_tree: str | None) -> dict:
         "by build_subset.py, which is not shipped; the full package keeps its complete test suite.\n\n"
         f"Shipped: {len(manifest['shipped_python'])} Python files, {len(manifest['shipped_tests'])} test modules.\n"
         f"Omitted Python files: {len(omitted)}, of which {n_omitted_tests} are test modules. SUBSET.json lists each with its reason\n"
-        "and the sibling import modules it needs. The sibling packages are not published to an index.\n\n"
+        "and the sibling import modules it needs. The sibling packages are not published to an index.\n"
+        "private_dependencies in SUBSET.json counts the omitted files per sibling import module and names\n"
+        "the packages a sibling loads in turn, which no file here imports: coord_ecosystem loads managed_ai_node.\n\n"
         "Install and test:\n\n    python -m pip install \".[test]\"\n    python -m pytest\n\n"
         "domain.json, catalogue.json and bindings/binding.json are those of the full package. The entry\n"
         "points that binding.json names are among the omitted modules, so this subset is not mountable as a\n"

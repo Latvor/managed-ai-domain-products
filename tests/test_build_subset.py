@@ -64,6 +64,14 @@ class SubsetBuild(unittest.TestCase):
             with self.subTest(file=rel):
                 self.assertIn(rel, set(self.manifest["shipped_tests"]) | set(self.manifest["omitted"]))
 
+    def test_private_dependencies_are_accounted_for_with_what_they_load_in_turn(self):
+        deps = self.manifest["private_dependencies"]
+        self.assertEqual(set(deps), set(self.manifest["omitted_because_of"]))
+        self.assertEqual(deps["coord_ecosystem"]["loads_in_turn"], ["managed_ai_node"])
+        for module, row in deps.items():
+            self.assertGreater(row["omitted_files"], 0, module)
+        self.assertLessEqual(set(sum((r["loads_in_turn"] for r in deps.values()), [])), set(pe.SIBLINGS))
+
     def test_manifest_and_generated_files(self):
         out = _tree(self.first)
         self.assertEqual(json.loads(out["SUBSET.json"]), self.manifest)

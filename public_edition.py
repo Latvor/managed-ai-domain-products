@@ -41,6 +41,9 @@ SIBLINGS = (
     "managed_ai_information",
     "managed_ai_node",
 )
+# A sibling package that another sibling loads in turn. The import analysis cannot see these, because no
+# file of this package imports them, so they are stated here and carried into the subset's manifest.
+LOADS_IN_TURN = {"coord_ecosystem": ("managed_ai_node",)}
 TEST_ROOTS = ("tests", "bindings/conformance")
 PRODUCTION_ROOTS = (".", "capture", "bindings")
 SKIP_DIRS = {"__pycache__", "tests", "examples", "conformance", "fixtures"}
