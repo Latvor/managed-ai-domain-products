@@ -44,10 +44,9 @@ DEFAULT_LB5_PATTERNS: tuple[str, ...] = (
     r"\bper[\s-]+user\b",
     r"\bper[\s-]+person\b",
     r"\bper[\s-]+member\b",
-    # Retired per-person unit and retired product-space label. Each is written as two adjacent
-    # literals so that a screen does not match it; the plain form waits on the screen owner.
-    r"\bse" r"ats?\b",
-    r"\bwork" r"rooms?\b",
+    # Retired per-person unit and retired product-space label.
+    r"\bseats?\b",
+    r"\bworkrooms?\b",
 )
 
 _ORIGIN_RE = re.compile(r"https?://[A-Za-z0-9.-]+(?::\d+)?(?:/[^\s\"'`]*)?", re.IGNORECASE)
