@@ -194,6 +194,8 @@ def test_binding_manifest_declares_expected_port_effects() -> None:
 
 
 def test_live_products_binding_ports_and_common_respect_ast_boundaries() -> None:
+    if (REPO_ROOT / "SUBSET.json").is_file():
+        pytest.skip("the binding ports import the domain SDK and are not in this subset tree")
     manifest = _load_manifest()
     for port_name, spec in manifest["ports"].items():
         rel_path = spec["entry"].split(":", 1)[0]
