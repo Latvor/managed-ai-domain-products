@@ -29,7 +29,7 @@ def test_journey_profiler_orthogonal_recovery_surface_hop_and_goal_terminal() ->
         },
         "entry_node": "pilot-request",
         "terminal_nodes": ["support", "activated"],
-        "objective_terminals": ["activated"],
+        "goal_terminals": ["activated"],
         "nodes": [
             {
                 "id": "pilot-request",
@@ -113,7 +113,7 @@ def test_journey_profiler_orthogonal_recovery_surface_hop_and_goal_terminal() ->
     assert "missing-recovery-path" not in codes
     assert "unmodeled-surface-hop" not in codes
     assert report["end_to_end_path"] == ["pilot-request", "pairing-offer", "activated"]
-    assert report["objective_terminals"] == ["activated"]
+    assert report["goal_terminals"] == ["activated"]
 
 
 def test_derive_journey_graph_from_routes_profiles_cleanly(tmp_path: Path) -> None:
@@ -126,11 +126,11 @@ def test_derive_journey_graph_from_routes_profiles_cleanly(tmp_path: Path) -> No
         tmp_path,
         journey_id="derived-console",
         entry_node="route-home",
-        objective_terminals=("route-runtime",),
+        goal_terminals=("route-runtime",),
     )
     report = profile_journey_graph(graph)
     assert report["anomalies"] == []
-    assert report["objective_terminals"] == ["route-runtime"]
+    assert report["goal_terminals"] == ["route-runtime"]
     assert "route-runtime" in report["end_to_end_path"]
 
 

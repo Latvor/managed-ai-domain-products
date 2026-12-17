@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "d501e209d10b17270dabe61ebc1d527d6b550398edf3f5e0dcc0b5a031373aa6"
+    "sha256": "f8249c5958d78921de531ac4968f9a7945d35edf89c4225fb2fcb691f3d174bb"
   },
   "binding": {
     "path": "bindings/binding.json",
@@ -4531,7 +4531,7 @@
             "pattern": "\\S"
           }
         },
-        "objective_terminals": {
+        "goal_terminals": {
           "type": "array",
           "minItems": 1,
           "items": {

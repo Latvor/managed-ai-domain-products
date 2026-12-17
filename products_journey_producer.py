@@ -72,7 +72,7 @@ def derive_journey_graph_from_routes(
     journey_id: str,
     lens: str = "onboarding-activation",
     entry_node: str | None = None,
-    objective_terminals: Sequence[str] = (),
+    goal_terminals: Sequence[str] = (),
     default_daily_frequency: float = 5.0,
 ) -> dict[str, Any]:
     """Derive a valid `products-journey-graph/1` document from real route or page declarations."""
@@ -84,7 +84,7 @@ def derive_journey_graph_from_routes(
 
     node_ids = [nid for nid, _ in discovered]
     selected_entry = entry_node if entry_node in node_ids else node_ids[0]
-    goal_set = [g for g in objective_terminals if g in node_ids]
+    goal_set = [g for g in goal_terminals if g in node_ids]
     terminal_ids = goal_set if goal_set else [node_ids[-1]]
     terminal_lookup = set(terminal_ids)
 
@@ -120,7 +120,7 @@ def derive_journey_graph_from_routes(
         "edges": edges,
         "entry_node": selected_entry,
         "format": JOURNEY_GRAPH_FORMAT,
-        "objective_terminals": list(terminal_ids),
+        "goal_terminals": list(terminal_ids),
         "journey_id": journey_id,
         "lens": lens,
         "nodes": nodes,

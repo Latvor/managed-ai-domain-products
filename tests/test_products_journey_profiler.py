@@ -405,7 +405,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         }
         for mode, seam_domain in (("journey", "ai-system-building"), ("journey_free", "coordination")):
             doc = _clean_multi_surface_journey()
-            doc["objective_terminals"] = ["n-pr-merged"]
+            doc["goal_terminals"] = ["n-pr-merged"]
             doc["workload_mode"] = mode
             doc["distribution_envelope"] = {
                 "envelope_id": f"env-{mode}",
@@ -436,7 +436,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
 
             report = profiler.profile_journey_graph(doc)
             self.assertEqual(report["anomalies"], [])
-            self.assertEqual(report["objective_terminals"], ["n-pr-merged"])
+            self.assertEqual(report["goal_terminals"], ["n-pr-merged"])
             self.assertEqual(report["workload_mode"], mode)
             self.assertEqual(report["distribution_envelope"]["envelope_id"], f"env-{mode}")
             self.assertEqual(report["rejoin_overlaps"][0]["domain"], seam_domain)
