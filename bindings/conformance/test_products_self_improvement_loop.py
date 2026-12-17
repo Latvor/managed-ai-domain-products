@@ -272,6 +272,7 @@ def test_zero_platform_internal_imports(path, allowed_extra):
             seen.add(top)
     assert not {"managed_ai_domain_sdk", "coord_ecosystem", "managed_ai_information", "managed_ai_etl"} & seen
     source = path.read_text(encoding="utf-8")
+    # Kept in parts so this scan does not match its own source: the test file is itself one of the sources it reads.
     assert "sys." + "path" not in source and "PYTHON" + "PATH" not in source
 
 

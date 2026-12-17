@@ -1028,6 +1028,7 @@ def test_adapter_imports_only_the_standard_library():
 
 
 def test_adapter_neither_mutates_the_import_path_nor_loads_code_dynamically():
+    # Kept in parts so this scan does not match its own source: the test file is itself one of the sources it reads.
     path_variable = "".join(("PYTHON", "PATH"))
     for node in ast.walk(_adapter_tree()):
         if isinstance(node, ast.Attribute):

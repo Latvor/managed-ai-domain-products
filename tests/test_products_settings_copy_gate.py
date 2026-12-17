@@ -141,15 +141,6 @@ class SettingsCopyGateTests(unittest.TestCase):
         smells = scg.demand_payload_smells(bad)
         self.assertEqual([s.code for s in smells], ["settings-demand-free-text"])
 
-    def test_ck_g4_default_lb5_covers_retired_unit_and_space_labels(self) -> None:
-        cat = _sample_catalogue()
-        table = scg.build_baseline_copy_table(cat)
-        table["settings.workspace.basics.kind.consequence"] = "Billed for each " + "se" + "at you add."
-        table["settings.workspace.basics.kind.label"] = "Work" + "room kind"
-        manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
-        codes = [s.code for s in scg.settings_copy_manifest_smells(cat, manifest)]
-        self.assertEqual(codes.count("settings-copy-retired-term"), 2)
-
     def test_ck_g4_each_default_lb5_pattern_flags_its_term_and_respects_word_boundaries(self) -> None:
         # Every entry of DEFAULT_LB5_PATTERNS gets cases, derived from the pattern itself, so a pattern
         # added later is covered without this file having to repeat the retired terms.

@@ -472,6 +472,7 @@ def _imports(path):
 def test_bindings_reach_no_platform_internals_or_import_paths():
     """Walk bindings/ and every repository module it imports, transitively."""
     stdlib = set(sys.stdlib_module_names) - {"site", "runpy"}
+    # Kept in parts so this scan does not match its own source: the test file is itself one of the sources it reads.
     path_variable = "".join(("PYTHON", "PATH"))
     sources = sorted(path for path in BINDINGS.rglob("*.py") if "__pycache__" not in path.parts)
     queue, seen, violations, repo_modules = list(sources), set(), [], set()
