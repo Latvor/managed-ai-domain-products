@@ -121,8 +121,8 @@ class PublicSurfaceGateTest(unittest.TestCase):
         for body in (
             f"<p>Formerly {RETIRED}.</p>",
             f'<img src="/x.png" alt="{RETIRED} map">',
-            "<p>No per-" + "se" + "at pricing.</p>",
-            "<p>Open your " + "Work" + "room.</p>",
+            "<p>No per-oldseat pricing.</p>",
+            "<p>Open your Oldroom.</p>",
         ):
             with self.subTest(body=body):
                 found = smells(site(**{"/pricing/": html("/pricing/", body, title="Pricing · Rivetrun")}))

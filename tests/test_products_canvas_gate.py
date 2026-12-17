@@ -12,7 +12,7 @@ from products_canvas_gate import (
 from products_tenant_context import CanvasMarkup, TenantContextError
 
 
-ROOM = "Work" + "room"
+ROOM = "Oldroom"
 INDICATOR = (
     '<div class="lvc-connectivity" data-phase="offline"><span role="status">Offline</span>'
     '<span class="lvc-countdown">retry in 5 s</span>'
@@ -170,7 +170,7 @@ class CanvasChromeGateTest(unittest.TestCase):
     def test_retired_names_and_labels_are_refused_anywhere_in_the_canvas(self):
         for words in (
             "Shared workspace", ROOM, "Sample work", "How was this made",
-            "per " + "se" + "at",
+            "per oldseat",
         ):
             with self.subTest(words=words):
                 found = smells(online=canvas(header=f"<span>{words}</span>"))

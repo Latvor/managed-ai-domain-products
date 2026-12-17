@@ -79,7 +79,7 @@ PILLARS = {
     },
 }
 COPY_RULES = {
-    "retired-term": [["work" + "room"], ["work" + "rooms"], ["se" + "at"], ["se" + "ats"]],
+    "retired-term": [["oldroom"], ["oldrooms"], ["oldseat"], ["oldseats"]],
     "internal-vocabulary": [
         ["relaybus"], ["cw-task"], ["ledger"], ["frontier"], ["namespace"], ["swarm"], ["shipscreen"],
         ["falsifier"], ["prediction-id"], ["lease", "generation"], ["epistemic"], ["viewwatch"],
