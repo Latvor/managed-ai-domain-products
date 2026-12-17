@@ -2,11 +2,11 @@
   "schema_version": 1,
   "producer": {
     "version": "0.1.0",
-    "git_commit": "a88d8b51a6fb0e2c848cf3608defac5bd8516eff",
+    "git_commit": null,
     "binary_sha256": "e7fc9a4d3d07f960f2e820369a2306e5fee58aa76674de809f3f8def77d9fd09"
   },
   "repo_label": "trunk",
-  "commit": "46aa37ae320bf0ff8e6fecf907e964a35f69ab8a",
+  "commit": null,
   "clean_checkout": true,
   "git_available": true,
   "git_window": 7,

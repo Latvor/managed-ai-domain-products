@@ -107,7 +107,7 @@ TOP_LEVEL_FIELDS: frozenset[str] = frozenset(
         "journey_id",
         "entry_node",
         "terminal_nodes",
-        "goal_terminals",
+        "objective_terminals",
         "lens",
         "workload_mode",
         "distribution_envelope",
@@ -519,7 +519,7 @@ def _detect_structural_anomalies(
 
     if e2e_cost is None:
         anomalies.append({
-            "code": "unreachable-goal-terminal",
+            "code": "unreachable-objective-terminal",
             "node_id": entry,
             "detail": "no non-error path reaches any goal terminal",
         })
@@ -596,10 +596,10 @@ def _detect_structural_anomalies(
 
 
 def _validate_goal_terminals(raw_goals: Any, terminals: set[str]) -> tuple[set[str], bool]:
-    _require(isinstance(raw_goals, list) and len(raw_goals) > 0, "goal_terminals must be a non-empty list when provided")
+    _require(isinstance(raw_goals, list) and len(raw_goals) > 0, "objective_terminals must be a non-empty list when provided")
     goals: set[str] = set()
     for goal in raw_goals:
-        _require(isinstance(goal, str) and goal in terminals, f"goal_terminal {goal!r} must be listed in terminal_nodes")
+        _require(isinstance(goal, str) and goal in terminals, f"objective_terminal {goal!r} must be listed in terminal_nodes")
         goals.add(goal)
     return goals, True
 
@@ -645,10 +645,10 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         _require(isinstance(term, str) and term in nodes, f"unknown terminal_node {term!r}")
         terminals.add(term)
 
-    if "goal_terminals" in doc:
-        goal_terminals, has_explicit_goals = _validate_goal_terminals(doc["goal_terminals"], terminals)
+    if "objective_terminals" in doc:
+        objective_terminals, has_explicit_goals = _validate_goal_terminals(doc["objective_terminals"], terminals)
     else:
-        goal_terminals, has_explicit_goals = set(terminals), False
+        objective_terminals, has_explicit_goals = set(terminals), False
 
     edges = _validate_edges(doc.get("edges"), nodes)
     outgoing: dict[str, list[dict[str, Any]]] = {}
@@ -657,9 +657,9 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         outgoing.setdefault(edge["source"], []).append(edge)
         incoming.setdefault(edge["target"], []).append(edge)
 
-    target_terminals = goal_terminals if has_explicit_goals else terminals
+    target_terminals = objective_terminals if has_explicit_goals else terminals
     reachable, can_reach_target, gated_only = _reachability(entry, target_terminals, outgoing, incoming)
-    e2e_cost, e2e_path, e2e_hops = _shortest_path_cost(entry, goal_terminals, nodes, outgoing)
+    e2e_cost, e2e_path, e2e_hops = _shortest_path_cost(entry, objective_terminals, nodes, outgoing)
     _require(e2e_cost is None or math.isfinite(e2e_cost), "non-finite end-to-end journey cost")
 
     hotspots: list[dict[str, Any]] = []
@@ -714,7 +714,7 @@ def profile_journey_graph(doc: Mapping[str, Any]) -> dict[str, Any]:
         "triad_contract": triad,
     }
     if has_explicit_goals:
-        report["goal_terminals"] = sorted(goal_terminals)
+        report["objective_terminals"] = sorted(objective_terminals)
     if workload_mode is not None:
         report["workload_mode"] = workload_mode
     if distribution_envelope is not None:

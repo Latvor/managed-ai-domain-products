@@ -297,7 +297,7 @@
         "pattern": "\\S"
       }
     },
-    "goal_terminals": {
+    "objective_terminals": {
       "type": "array",
       "minItems": 1,
       "items": {

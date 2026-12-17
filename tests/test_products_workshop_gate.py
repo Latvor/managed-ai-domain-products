@@ -55,12 +55,12 @@ class OverviewTest(unittest.TestCase):
         self.assertEqual(codes(unmarked), ["islands-overview-missing"])
 
     def test_a_task_graph_as_the_primary_overview_is_refused(self):
-        tasks = "".join(f'<div class="task-node" data-kind="products.task">t{i}</div>' for i in range(6))
+        tasks = "".join(f'<div class="job-node" data-kind="products.task">t{i}</div>' for i in range(6))
         self.assertEqual(codes(canvas(islands=ISLANDS[:1], layer_extra=tasks)), [
-            "islands-overview-missing", "task-graph-overview"
+            "islands-overview-missing", "job-graph-overview"
         ])
-        self.assertEqual(codes(canvas(layer_extra='<svg class="dag-graph"></svg>' * 4)), ["task-graph-overview"])
-        self.assertEqual(codes(canvas(layer_extra='<div class="task-node">one</div>')), [])
+        self.assertEqual(codes(canvas(layer_extra='<svg class="dag-graph"></svg>' * 4)), ["job-graph-overview"])
+        self.assertEqual(codes(canvas(layer_extra='<div class="job-node">one</div>')), [])
 
     def test_the_intent_field_names_the_stage_it_guides(self):
         self.assertEqual(codes(canvas(bound=False)), ["intent-canvas-unbound"])

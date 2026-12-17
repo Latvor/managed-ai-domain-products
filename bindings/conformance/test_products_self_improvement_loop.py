@@ -132,7 +132,7 @@ def drift_case():
         "journey_token_post": "jt-71",
         "promise_edition_pinned": True,
         "precondition": "identity handoff drops the return_to task parameter",
-        "failing_readback_id": "readback-intended-task-missing-71",
+        "failing_readback_id": "readback-intended-job-missing-71",
         "near_miss_id": "near-miss-sso-resume-71",
     })
     return occ, _terms("products.sign-in-resume", probe=_probe(name="resume-route-trace", unlocks_patch_on=None))

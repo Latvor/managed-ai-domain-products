@@ -33,9 +33,9 @@ from products_page_reading import (
 from products_positioning_gate import positioning_smells
 from products_tenant_context import discover_tenant_context
 
-CAPTURE_COMMIT = "3e87000acbcdc34147cbcd2400e957ff16137af5"
+CAPTURE_COMMIT = "0123456789abcdef0123456789abcdef01234567"
 PINS = {
-    "product-capture/manifest.json": "f91307981f76aec4baea732bc80d890c50b913693a04571dfdc322573c51807f",
+    "product-capture/manifest.json": "d802049da159cfc33fe077336eb985843c6334290543aaca4acc533435a8fc72",
     "product-capture/tenant-records.json": "da098804628406cf035cdcda2a75aa53dd32bc63a17bca17d325c90ccf9a87c5",
     "landing-competence/conversion-register-b.json": "c93b8694647b14dddac4dede9edb6a433627a40684609ed6fb20718eb0f84a2c",
     "landing-competence/first-result-exercise.json": "4eecc65beb099459506981ee51535a6b8682bdcbbf95b84dd5c13c71449e9ceb",

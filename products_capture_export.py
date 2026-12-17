@@ -31,7 +31,7 @@ from products_capture_bundle import (
     text_digest,
 )
 from products_delivery_fields import DeliveryProof, DeliveryPublication, delivery_publication
-from products_frontier_goals import frontier_smells
+from products_frontier_goals import horizon_smells
 from products_page_reading import Smell, ordered
 from products_tenant_context import TenantContext
 
@@ -153,7 +153,7 @@ def qualify_export(
     if bundle is None:
         frontier: tuple[Smell, ...] = (Smell("bundle-unread", "frontier", "no readable bundle places the goals"),)
     else:
-        frontier = frontier_smells(bundle, centre_share=limits.centre_share, min_goal_gap_deg=limits.min_goal_gap_deg)
+        frontier = horizon_smells(bundle, centre_share=limits.centre_share, min_goal_gap_deg=limits.min_goal_gap_deg)
     delivery = None
     if bundle is not None and delivery_proof is not None and not parity:
         events = tuple(row.event_bytes for row in guided.pulses if row.event_bytes is not None)

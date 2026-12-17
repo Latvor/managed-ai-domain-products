@@ -10,7 +10,7 @@
     "code-graph-health-maintenance": "Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0",
     "code-graph-health-measured": "Not illustrative: these labels and counts come from Windrow's own research graph, each traced to a commit and a graph record on the receipts page.",
     "code-graph-health-miss": "One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.",
-    "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
+    "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at the qualifying profiler revision; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
     "code-health-lede": "Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.",
     "code-lede": "Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.",
     "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",

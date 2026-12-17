@@ -49,7 +49,7 @@ _SCALAR = (str, int, float, bool)
 _LOCAL = (
     re.compile(r"\blocalhost\b|\b127(?:\.\d{1,3}){3}\b|\[::1\]|\b0\.0\.0\.0\b", re.IGNORECASE),
     re.compile(r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b"),
-    re.compile(r"\bfile://|(?<![\w/])[A-Za-z]:[\\/]|(?<![\w.])(?:/home/|/Users/|~/)", re.IGNORECASE),
+    re.compile(r"\bfile://|(?<![\w/])[A-Za-z]:[\\/]|(?<![\w.])(?:/(?:home|Users)/|~/)", re.IGNORECASE),
     re.compile(r"\b[\w-]+\.(?:local|internal|lan|corp)\b", re.IGNORECASE),
 )
 

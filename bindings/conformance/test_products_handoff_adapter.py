@@ -661,7 +661,7 @@ def test_floating_upstream_lineage_is_refused(lineage):
 
 
 ADAPTER = H.AdapterRef(
-    adapter_id="products.research-finding-v0-to-v1",
+    adapter_id="products.research-finding-adapter-v1",
     edition="1",
     manifest_digest=d("adapter-manifest"),
     from_schema="research-graded-finding/0",

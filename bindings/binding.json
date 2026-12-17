@@ -2,7 +2,7 @@
   "format": "domain-binding/1",
   "domain": "products",
   "edition": "1",
-  "sdk": "managed-ai-domain-sdk with domain-binding/1 contracts and envelopes",
+  "sdk": "the domain SDK with domain-binding/1 contracts and envelopes",
   "ports": {
     "intake": {
       "entry": "bindings/intake.py:observe",

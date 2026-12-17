@@ -41,7 +41,7 @@
     ]
   },
   "read_cut": {
-    "owner": "managed-ai-information",
+    "owner": "information-store",
     "require": [
       "exact-edition-pins",
       "scope-authorization",

@@ -90,7 +90,7 @@ def measured_frame(edition: str, commit: str, width_offset: int, side: str):
     for scene in world.scenes.values():
         scene["frame"]["width"] += width_offset
     raw, custody, oracle = world.encoded()
-    capture = read_manifest(raw).capture("task-graph")
+    capture = read_manifest(raw).capture("job-graph")
     pin = {"namespace": "invented", "record_id": "manifest", "edition": commit, "sha256": sha256(raw).hexdigest()}
     attestation = payload(
         "frame-attestation",

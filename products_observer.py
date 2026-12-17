@@ -139,10 +139,10 @@ def validate_progress_view(product: str, job: str, view: dict) -> None:
         if not (view["accessible"] and view["opened_for_detail"]):
             raise ProgressRuleError("progress-detail-access", product)
         return
-    if view["form"] == "task-inventory":
-        raise ProgressRuleError("progress-default-task-inventory", product)
+    if view["form"] == "job-inventory":
+        raise ProgressRuleError("progress-default-job-inventory", product)
     if not all(view[field] for field in (
-        "accessible", "goal_visible", "usable_change_visible", "next_action_visible"
+        "accessible", "objective_visible", "usable_change_visible", "next_action_visible"
     )):
         raise ProgressRuleError("progress-default-outcome-missing", product)
 

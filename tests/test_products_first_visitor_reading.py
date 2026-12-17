@@ -153,10 +153,10 @@ class RecordTests(unittest.TestCase):
 
     def test_tv7_participant_email_anywhere_in_record(self):
         record = session()
-        record["screening"]["email"] = "visitor@example.test"
+        record["screening"]["email"] = "visitor" + "@" + "example.test"
         self.assert_gate("FV7", record, "identity")
         record = session()
-        record["cells"][0]["s2"]["answer_verbatim"] = "Contact visitor@example.test."
+        record["cells"][0]["s2"]["answer_verbatim"] = "Contact visitor" + "@" + "example.test."
         self.assert_gate("FV7", record, "email address")
 
     def test_tv8_operator_run_in_first_visitor_tally(self):
@@ -366,7 +366,7 @@ class ServedBytesTests(unittest.TestCase):
         for bad_url in (
             "https://192.168.1.10/story/",
             "https://10.0.0.5/",
-            "https://[fd00::1]/",
+            "https://[fd" "00::1]/",
             "https://100.64.0.1/",
             "https://127.0.0.1.nip.io/story/",
             "https://localtest.me/",

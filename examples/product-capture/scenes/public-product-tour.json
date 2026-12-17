@@ -1,6 +1,6 @@
 {
   "format": "product-scene/1",
-  "view": "task-graph",
+  "view": "job-graph",
   "frame": {
     "width": 1024,
     "height": 640

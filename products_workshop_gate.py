@@ -34,9 +34,9 @@ __all__ = (
 )
 BIG_PICTURE_LEVELS = frozenset({"L0", "L1"})
 ZOOM_LEVELS = frozenset({"L0", "L1", "L2", "L3"})
-# Task-level marks: a canvas drawing these at rest has regressed to one task graph.
-TASK_KIND = re.compile(r"(?:^|[.:/-])(?:task|tasks|subtask|step|todo)(?:$|[.:/-])", re.IGNORECASE)
-TASK_CLASS = re.compile(r"(?:^|[-_])(?:task|dag|subtask)(?:[-_](?:graph|node|edge|list|card))?(?:$|[-_])")
+# Job-level marks: a canvas drawing these at rest has regressed to one task graph.
+JOB_KIND = re.compile(r"(?:^|[.:/-])(?:task|tasks|subtask|step|todo)(?:$|[.:/-])", re.IGNORECASE)
+JOB_CLASS = re.compile(r"(?:^|[-_])(?:task|dag|subtask)(?:[-_](?:graph|node|edge|list|card))?(?:$|[-_])")
 # Elements that show the work itself, including a table of recorded output; their own captions
 # count as part of the showing.
 SHOW_TAGS = frozenset({"img", "picture", "video", "canvas", "svg", "figure", "iframe", "table"})
@@ -89,7 +89,7 @@ def _level_smells(
 def _task_marks(document: Element, markup: CanvasMarkup) -> list[Element]:
     return [
         e for layer in with_class(document, markup.layer) for e in visible_elements(layer)
-        if TASK_KIND.search(e.attrs.get("data-kind", "")) or any(TASK_CLASS.search(c) for c in e.classes)
+        if JOB_KIND.search(e.attrs.get("data-kind", "")) or any(JOB_CLASS.search(c) for c in e.classes)
     ]
 
 
@@ -111,7 +111,7 @@ def _overview_smells(
         ))
     tasks = _task_marks(document, markup)
     if tasks and len(tasks) >= len(islands):
-        smells.append(Smell("task-graph-overview", route, f"the overview draws {len(tasks)} task marks for {len(islands)} islands"))
+        smells.append(Smell("job-graph-overview", route, f"the overview draws {len(tasks)} task marks for {len(islands)} islands"))
     return smells
 
 

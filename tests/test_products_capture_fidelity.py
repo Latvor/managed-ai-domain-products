@@ -8,7 +8,7 @@ from product_capture_fixture import COMMIT, World, context, encode, load, scene_
 from products_capture_fidelity import (
     CaptureManifestError,
     capture_fidelity_smells,
-    frontier_radius,
+    horizon_radius,
     read_manifest,
     read_scene,
     structure_digest,
@@ -33,16 +33,16 @@ class ManifestTest(unittest.TestCase):
         manifest = read_manifest((World().encoded())[0])
         self.assertEqual(manifest.product_id, "example-product")
         self.assertEqual(manifest.edition_commit, COMMIT)
-        self.assertEqual([c.capture_id for c in manifest.captures], ["information-graph", "task-graph"])
+        self.assertEqual([c.capture_id for c in manifest.captures], ["information-graph", "job-graph"])
         landing = manifest.scenes[0]
         self.assertEqual((landing.route, landing.capture_id, landing.elided), ("/", "information-graph", ("health",)))
         animation = manifest.capture("information-graph").animation("info-to-task")
-        self.assertEqual((animation.from_view, animation.to_view, animation.duration_ms), ("information-graph", "task-graph", 600.0))
+        self.assertEqual((animation.from_view, animation.to_view, animation.duration_ms), ("information-graph", "job-graph", 600.0))
         self.assertEqual(animation.exited, ("health",))
 
     def test_structure_digest_ignores_layout_and_frame(self):
         world = World()
-        captured = read_scene(encode(world.scene("capture-task-graph")))
+        captured = read_scene(encode(world.scene("capture-job-graph")))
         public = read_scene(encode(world.scene("public-product-tour")))
         self.assertNotEqual((captured.width, captured.nodes[0].box), (public.width, public.nodes[0].box))
         self.assertEqual(structure_digest(captured), structure_digest(public))
@@ -51,8 +51,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_frontier_radius_is_zero_at_the_centre_and_one_on_the_edge(self):
         scene = read_scene(encode(World().scene("capture-information-graph")))
-        self.assertAlmostEqual(frontier_radius(scene, scene.node("core")), 0.0)
-        self.assertAlmostEqual(frontier_radius(scene, scene.node("apex")), 0.875)
+        self.assertAlmostEqual(horizon_radius(scene, scene.node("core")), 0.0)
+        self.assertAlmostEqual(horizon_radius(scene, scene.node("apex")), 0.875)
 
     def test_documents_are_read_strictly(self):
         cases = {
@@ -111,21 +111,21 @@ class ProvenanceTest(unittest.TestCase):
     def test_a_synthetic_capture_is_refused(self):
         for method in ("render", "fixture", "mock", None):
             world = World()
-            world.oracle_edits["task-graph"] = {"method": method}
+            world.oracle_edits["job-graph"] = {"method": method}
             with self.subTest(method=method):
                 self.assertEqual(routed(world), {
-                    ("synthetic-capture", "capture:task-graph"), ("scene-unprovenanced", "/product/"),
+                    ("synthetic-capture", "capture:job-graph"), ("scene-unprovenanced", "/product/"),
                 })
 
     def test_an_oracle_that_observed_other_bytes_does_not_attest(self):
         world = World()
-        world.oracle_edits["task-graph"] = {"capture_sha256": "0" * 64}
+        world.oracle_edits["job-graph"] = {"capture_sha256": "0" * 64}
         self.assertIn("capture-unattested", codes(world))
 
     def test_a_stale_capture_is_refused(self):
         world = World()
-        world.capture("task-graph")["commit"] = "9" * 40
-        self.assertEqual(routed(world), {("stale-capture", "capture:task-graph"), ("scene-unprovenanced", "/product/")})
+        world.capture("job-graph")["commit"] = "9" * 40
+        self.assertEqual(routed(world), {("stale-capture", "capture:job-graph"), ("scene-unprovenanced", "/product/")})
 
     def test_the_manifest_must_show_the_served_edition(self):
         self.assertEqual(codes(served="1" * 40), {"stale-manifest"})
@@ -136,7 +136,7 @@ class ProvenanceTest(unittest.TestCase):
         for name, edit in {
             "commit": {"commit": "8" * 40},
             "structure": {"structure_sha256": "7" * 64},
-            "view": {"view": "task-graph"},
+            "view": {"view": "job-graph"},
         }.items():
             world = World()
             world.oracle_edits["information-graph"] = edit
@@ -150,11 +150,11 @@ class ProvenanceTest(unittest.TestCase):
 
     def test_capture_bytes_must_be_in_custody_unchanged(self):
         world = World()
-        world.capture("task-graph")["scene_sha256"] = "6" * 64
-        world.pinned.add("task-graph")
-        self.assertIn(("capture-missing", "capture:task-graph"), routed(world))
+        world.capture("job-graph")["scene_sha256"] = "6" * 64
+        world.pinned.add("job-graph")
+        self.assertIn(("capture-missing", "capture:job-graph"), routed(world))
         manifest, custody, oracle = World().encoded()
-        target = read_manifest(manifest).capture("task-graph").scene_sha256
+        target = read_manifest(manifest).capture("job-graph").scene_sha256
 
         def tampered(key):
             data = custody(key)
@@ -179,7 +179,7 @@ class DriftTest(unittest.TestCase):
             "restyled maturity": lambda s: scene_node(s, "search").update(maturity="established"),
             "restyled kind": lambda s: scene_node(s, "ingest-hotspot").update(kind="win"),
             "invented edge": lambda s: s["edges"].append(["ingest", "search"]),
-            "other view": lambda s: s.update(view="task-graph"),
+            "other view": lambda s: s.update(view="job-graph"),
         }
         for name, change in changes.items():
             world = World()
@@ -208,10 +208,10 @@ class DriftTest(unittest.TestCase):
 
     def test_animations_start_from_the_captured_view_and_touch_its_nodes(self):
         world = World()
-        world.capture("task-graph")["animations"][0]["from_view"] = "information-graph"
+        world.capture("job-graph")["animations"][0]["from_view"] = "information-graph"
         self.assertIn("animation-off-view", codes(world))
         world = World()
-        world.capture("task-graph")["animations"][0]["moved"] = ["ghost"]
+        world.capture("job-graph")["animations"][0]["moved"] = ["ghost"]
         self.assertIn("animation-off-scene", codes(world))
 
 
@@ -220,22 +220,22 @@ class GoalPlacementTest(unittest.TestCase):
         world = World()
         scene_node(world.scene("public-landing-hero"), "apex")["box"] = [652.5, 416.25, 135, 67.5]
         found = routed(world)
-        self.assertIn(("goal-center-pinned", "/"), found)
+        self.assertIn(("objective-center-pinned", "/"), found)
         self.assertIn(("layout-diverges", "/"), found)
 
     def test_a_faithful_replay_of_a_centre_pinned_product_still_fails(self):
         world = World()
-        scene_node(world.scene("capture-task-graph"), "apex")["box"] = [590, 370, 100, 60]
+        scene_node(world.scene("capture-job-graph"), "apex")["box"] = [590, 370, 100, 60]
         scene_node(world.scene("public-product-tour"), "apex")["box"] = [472, 296, 80, 48]
         self.assertEqual(routed(world), {
-            ("goal-center-pinned", "capture:task-graph"), ("goal-center-pinned", "/product/"),
+            ("objective-center-pinned", "capture:job-graph"), ("objective-center-pinned", "/product/"),
         })
 
     def test_goals_live_on_the_outer_frontier_beyond_the_work(self):
         cases = {
-            "between centre and frontier": ([400, 160, 100, 60], "goal-not-on-frontier"),
-            "inside the work": ([1000, 600, 100, 60], "goal-inside-work"),
-            "off the frame": ([1300, 40, 100, 60], "goal-offscreen"),
+            "between centre and frontier": ([400, 160, 100, 60], "objective-not-on-frontier"),
+            "inside the work": ([1000, 600, 100, 60], "objective-inside-work"),
+            "off the frame": ([1300, 40, 100, 60], "objective-offscreen"),
         }
         for name, (box, code) in cases.items():
             world = World()
@@ -251,13 +251,13 @@ class GoalPlacementTest(unittest.TestCase):
         hero["nodes"].remove(scene_node(hero, "apex"))
         hero["edges"] = [e for e in hero["edges"] if "apex" not in e]
         world.scene_entry("landing-hero")["elided"].append("apex")
-        self.assertEqual(routed(world), {("goal-elided", "/")})
+        self.assertEqual(routed(world), {("objective-elided", "/")})
 
     def test_the_frontier_is_the_callers(self):
         world = World()
         scene_node(world.scene("capture-information-graph"), "ship")["box"] = [400, 160, 100, 60]
-        self.assertIn("goal-not-on-frontier", codes(world))
-        self.assertNotIn("goal-not-on-frontier", codes(world, frontier=0.35))
+        self.assertIn("objective-not-on-frontier", codes(world))
+        self.assertNotIn("objective-not-on-frontier", codes(world, frontier=0.35))
 
     def test_nonfinite_geometry_unhashable_edge_duplicate_animation_and_commit_prefix_are_refused(self):
         # 1) Non-finite scene box must raise CaptureManifestError (never fail open).

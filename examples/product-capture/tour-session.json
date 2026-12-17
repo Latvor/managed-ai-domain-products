@@ -1,7 +1,7 @@
 {
   "format": "tour-session/1",
   "run": "tour-run-1",
-  "tour_sha256": "1f5880f4f8f12c5e24fb2acca7953fccfe04c0442e712aed6f470ce52470851b",
+  "tour_sha256": "fff46361cfa9e13474f8f7b3eedf5e0c93379280f8c9e38bf22e1601ad259249",
   "viewport": {
     "width": 1280,
     "height": 800
@@ -123,14 +123,14 @@
       "type": "state",
       "state": "paused",
       "node": "work",
-      "view": "task-graph"
+      "view": "job-graph"
     },
     {
       "t_ms": 2400,
       "type": "state",
       "state": "running",
       "node": "work",
-      "view": "task-graph"
+      "view": "job-graph"
     },
     {
       "t_ms": 2600,
@@ -141,7 +141,7 @@
     {
       "t_ms": 2620,
       "type": "transition",
-      "animation": "task-to-wins",
+      "animation": "job-to-wins",
       "end_ms": 3140
     },
     {

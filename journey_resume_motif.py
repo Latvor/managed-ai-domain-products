@@ -59,7 +59,7 @@ STATUS_DRIFTED = "drifted"
 STATUS_RESUMED = "resumed"
 STATUS_CANCELLED = "cancelled"
 STATUS_USER_SWITCH = "authorized_user_switch"
-STATUS_TASK_WITHDRAWN = "task_withdrawn"
+STATUS_TASK_WITHDRAWN = "job_withdrawn"
 STATUS_PROMISE_REVISED = "promise_revised"
 STATUS_INELIGIBLE = "ineligible"
 STATUS_OPTED_OUT = "opted_out"
@@ -96,7 +96,7 @@ INCOMPLETE_STATUSES: frozenset[str] = frozenset(
 
 EXPLANATION_STATUS: dict[str, str] = {
     "user_switch": STATUS_USER_SWITCH,
-    "task_withdrawn": STATUS_TASK_WITHDRAWN,
+    "job_withdrawn": STATUS_TASK_WITHDRAWN,
     "promise_revised": STATUS_PROMISE_REVISED,
 }
 
@@ -182,13 +182,13 @@ def _parse_pins(raw: Any, fields: Sequence[str], where: str) -> dict[str, str]:
 
 def _parse_horizon(raw: Any) -> dict[str, float]:
     mapping = _require_mapping(raw, "horizon")
-    sla = _require_time(mapping.get("task_sla_seconds"), "horizon.task_sla_seconds")
+    sla = _require_time(mapping.get("job_sla_seconds"), "horizon.job_sla_seconds")
     grace = _require_time(
         mapping.get("telemetry_grace_seconds"), "horizon.telemetry_grace_seconds"
     )
     if sla <= 0 or grace < 0:
         raise CohortError("horizon needs a positive task SLA and a non-negative grace")
-    return {"task_sla_seconds": sla, "telemetry_grace_seconds": grace}
+    return {"job_sla_seconds": sla, "telemetry_grace_seconds": grace}
 
 
 def _intended_completion(
@@ -304,7 +304,7 @@ def classify_opportunity(
     receipts = opp.get("receipts", [])
     if not isinstance(receipts, Sequence) or isinstance(receipts, (str, bytes)):
         return done(STATUS_UNJOINABLE, "task receipts are not a list")
-    sla = horizon["task_sla_seconds"]
+    sla = horizon["job_sla_seconds"]
     completed, completed_at, completed_tasks = _intended_completion(
         receipts, selected, entry_at, sla
     )

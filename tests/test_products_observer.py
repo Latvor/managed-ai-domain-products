@@ -538,13 +538,13 @@ class ProductsObserverTests(unittest.TestCase):
     def test_task_inventory_rejection_is_scoped_and_detail_table_passes(self):
         view = self.progress_journey()["view"]
         validate_progress_view("agent-coding", "progress", view)
-        inventory = {**view, "form": "task-inventory"}
-        with self.assertRaisesRegex(ProgressRuleError, "progress-default-task-inventory"):
+        inventory = {**view, "form": "job-inventory"}
+        with self.assertRaisesRegex(ProgressRuleError, "progress-default-job-inventory"):
             validate_progress_view("agent-coding", "progress", inventory)
-        validate_progress_view("agent-coding", "task-triage", inventory)
+        validate_progress_view("agent-coding", "job-triage", inventory)
         validate_progress_view("quotation", "progress", inventory)
         table = {**view, "form": "table", "position": "detail", "opened_for_detail": True,
-                 "goal_visible": False, "usable_change_visible": False}
+                 "objective_visible": False, "usable_change_visible": False}
         validate_progress_view("agent-coding", "progress", table)
         with self.assertRaisesRegex(ProgressRuleError, "progress-detail-access"):
             validate_progress_view("agent-coding", "progress", {**table, "accessible": False})
@@ -568,7 +568,7 @@ class ProductsObserverTests(unittest.TestCase):
             "intervention": "Check installed route", "artifact": "Candidate route",
             "uncertainty": ["Runtime adoption is checked separately"],
             "view": {"position": "default", "form": "domain-model", "accessible": True,
-                     "opened_for_detail": False, "goal_visible": True,
+                     "opened_for_detail": False, "objective_visible": True,
                      "usable_change_visible": True, "next_action_visible": True},
         }
 

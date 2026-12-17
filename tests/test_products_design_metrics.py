@@ -41,32 +41,32 @@ class CandidateVersusPromotedTest(unittest.TestCase):
         self.assertTrue(all(r.gating and r.status == "promoted" for r in found.promoted))
         self.assertEqual({r.metric_id for r in found.candidates}, {"movement-vs-clutter", "transition-continuity", "smell-spotting-clarity"})
         self.assertTrue(all(not r.gating and r.status == "candidate" for r in found.candidates))
-        self.assertEqual({r.capture_id for r in found.promoted + found.candidates}, {"information-graph", "task-graph"})
+        self.assertEqual({r.capture_id for r in found.promoted + found.candidates}, {"information-graph", "job-graph"})
 
     def test_candidate_values_are_computed_from_the_product_capture(self):
         values = {(r.metric_id, r.capture_id): r.value for r in report().candidates + report().promoted}
         self.assertAlmostEqual(values["movement-vs-clutter", "information-graph"], (1 / 8 + 2 / 8) / 2)
-        self.assertAlmostEqual(values["movement-vs-clutter", "task-graph"], 2 / 5)
+        self.assertAlmostEqual(values["movement-vs-clutter", "job-graph"], 2 / 5)
         self.assertAlmostEqual(values["transition-continuity", "information-graph"], (1 / 4 + 2 / 3) / 2)
-        self.assertAlmostEqual(values["transition-continuity", "task-graph"], 2 / 3)
-        self.assertAlmostEqual(values["goal-frontier", "task-graph"], 0.875)
+        self.assertAlmostEqual(values["transition-continuity", "job-graph"], 2 / 3)
+        self.assertAlmostEqual(next(r.value for r in report().promoted if r.capture_id == "job-graph"), 0.875)
         self.assertEqual(values["smell-spotting-clarity", "information-graph"], 0.62)
 
     def test_a_failing_candidate_is_reported_but_never_gates(self):
         found = report()
-        self.assertEqual(outcomes(found.candidates)["movement-vs-clutter", "task-graph"], "fail")
+        self.assertEqual(outcomes(found.candidates)["movement-vs-clutter", "job-graph"], "fail")
         self.assertEqual(outcomes(found.candidates)["smell-spotting-clarity", "information-graph"], "fail")
         self.assertEqual(found.gates, ())
         unobserved = report(observations={})
-        self.assertEqual(outcomes(unobserved.candidates)["smell-spotting-clarity", "task-graph"], "unmeasured")
+        self.assertEqual(outcomes(unobserved.candidates)["smell-spotting-clarity", "job-graph"], "unmeasured")
         self.assertEqual(unobserved.gates, ())
 
     def test_a_promoted_metric_gates_every_capture(self):
         world = World()
-        scene_node(world.scene("capture-task-graph"), "apex")["box"] = [590, 370, 100, 60]
+        scene_node(world.scene("capture-job-graph"), "apex")["box"] = [590, 370, 100, 60]
         found = report(world=world)
         self.assertFalse(found.qualified)
-        self.assertEqual([(s.code, s.route) for s in found.gates], [("metric-gate-failed", "capture:task-graph")])
+        self.assertEqual([(s.code, s.route) for s in found.gates], [("metric-gate-failed", "capture:job-graph")])
         self.assertEqual(outcomes(found.promoted)["goal-frontier", "information-graph"], "pass")
 
     def test_a_promoted_metric_that_cannot_be_measured_fails_closed(self):
@@ -78,7 +78,7 @@ class CandidateVersusPromotedTest(unittest.TestCase):
         registry = load("design-metric-registry.json")
         metric(registry, "movement-vs-clutter").update(status="promoted", validation=VALIDATION)
         found = report(registry)
-        self.assertEqual([(s.code, s.route) for s in found.gates], [("metric-gate-failed", "capture:task-graph")])
+        self.assertEqual([(s.code, s.route) for s in found.gates], [("metric-gate-failed", "capture:job-graph")])
         self.assertEqual({r.metric_id for r in found.promoted}, {"goal-frontier", "movement-vs-clutter"})
 
     def test_summaries_describe_each_metric_across_captures(self):

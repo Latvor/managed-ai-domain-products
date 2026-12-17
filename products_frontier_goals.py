@@ -8,13 +8,13 @@ around the band (degrees from east, clockwise on screen) and how far across the 
 the way out; its `trajectory` runs from the records the checkpoint depends on, through the
 checkpoint, out to the goal.
 
-`frontier_smells(bundle)` fails a band that is not drawn as stated or leaves the viewport
-(`frontier-misdrawn`, `frontier-offscreen`), a neighborhood that reaches into the band
-(`neighborhood-in-frontier`), and a canvas with no goal (`goal-missing`). It fails a goal that is
+`horizon_smells(bundle)` fails a band that is not drawn as stated or leaves the viewport
+(`horizon-misdrawn`, `horizon-offscreen`), a neighborhood that reaches into the band
+(`neighborhood-in-frontier`), and a canvas with no goal (`objective-missing`). It fails a goal that is
 pinned at the centre, inside the band, beyond it or inside the work it pulls
-(`goal-center-pinned`, `goal-not-on-frontier`, `goal-beyond-frontier`, `goal-inside-work`), that
-it or its label leaves the viewport (`goal-offscreen`), that is not where its angle and band say
-(`goal-placement-misstated`), whose trajectory or checkpoint is detached (`trajectory-detached`,
+(`objective-center-pinned`, `objective-not-on-frontier`, `objective-beyond-frontier`, `objective-inside-work`), that
+it or its label leaves the viewport (`objective-offscreen`), that is not where its angle and band say
+(`objective-placement-misstated`), whose trajectory or checkpoint is detached (`trajectory-detached`,
 `compass-misplaced`), or that crowds another goal (`goals-crowded`). Nothing here reads files,
 fetches, opens a store or starts a process.
 """
@@ -25,7 +25,7 @@ from itertools import combinations
 from products_capture_bundle import CaptureBundle, Ellipse, Goal, Point, near, path_points, path_segments, reach
 from products_page_reading import Smell, ordered
 
-__all__ = ("ROUTE", "frontier_smells")
+__all__ = ("ROUTE", "horizon_smells")
 ROUTE = "frontier"
 
 
@@ -52,14 +52,14 @@ def _band_smells(bundle: CaptureBundle, tolerance: float) -> list[Smell]:
     inner, outer, (cx, cy) = bundle.inner, bundle.outer, bundle.centre
     smells = []
     if cx - outer.rx < 0 or cy - outer.ry < 0 or cx + outer.rx > bundle.width or cy + outer.ry > bundle.height:
-        smells.append(Smell("frontier-offscreen", ROUTE, f"the band's outer edge leaves the {bundle.width}x{bundle.height} viewport"))
+        smells.append(Smell("horizon-offscreen", ROUTE, f"the band's outer edge leaves the {bundle.width}x{bundle.height} viewport"))
     arcs = {(n[0], n[1]) for c, n in path_segments(bundle.band) if c == "A"}
     off_edge = [
         p for p in path_points(bundle.band)
         if min(abs(reach(p, bundle.centre, e) - 1) * min(e.rx, e.ry) for e in (inner, outer)) > tolerance
     ]
     if arcs != {(inner.rx, inner.ry), (outer.rx, outer.ry)} or off_edge:
-        smells.append(Smell("frontier-misdrawn", ROUTE, "the band path does not draw the stated inner and outer ellipses"))
+        smells.append(Smell("horizon-misdrawn", ROUTE, "the band path does not draw the stated inner and outer ellipses"))
     return smells
 
 
@@ -84,15 +84,15 @@ def _position_smells(bundle: CaptureBundle, goal: Goal, work: float, centre_shar
     inward, outward = reach(goal.at, bundle.centre, bundle.inner), reach(goal.at, bundle.centre, bundle.outer)
     smells = []
     if not _in_view(bundle, goal.at) or not _in_view(bundle, goal.label):
-        smells.append(Smell("goal-offscreen", ROUTE, f"{name} or its label leaves the {bundle.width}x{bundle.height} viewport"))
+        smells.append(Smell("objective-offscreen", ROUTE, f"{name} or its label leaves the {bundle.width}x{bundle.height} viewport"))
     if inward < centre_share:
-        smells.append(Smell("goal-center-pinned", ROUTE, f"{name} is pinned at the centre ({inward:.2f} of the band's inner edge); goals live on the outer frontier"))
+        smells.append(Smell("objective-center-pinned", ROUTE, f"{name} is pinned at the centre ({inward:.2f} of the band's inner edge); goals live on the outer frontier"))
     elif inward < 1:
-        smells.append(Smell("goal-not-on-frontier", ROUTE, f"{name} sits at {inward:.2f} of the band's inner edge, inside the outer frontier"))
+        smells.append(Smell("objective-not-on-frontier", ROUTE, f"{name} sits at {inward:.2f} of the band's inner edge, inside the outer frontier"))
     elif outward > 1:
-        smells.append(Smell("goal-beyond-frontier", ROUTE, f"{name} sits at {outward:.2f} of the band's outer edge, beyond the outer frontier"))
+        smells.append(Smell("objective-beyond-frontier", ROUTE, f"{name} sits at {outward:.2f} of the band's outer edge, beyond the outer frontier"))
     elif work >= inward:
-        smells.append(Smell("goal-inside-work", ROUTE, f"{name} at {inward:.2f} sits inside work reaching {work:.2f}; it pulls work outward"))
+        smells.append(Smell("objective-inside-work", ROUTE, f"{name} at {inward:.2f} sits inside work reaching {work:.2f}; it pulls work outward"))
     return smells
 
 
@@ -100,13 +100,13 @@ def _placement_smells(bundle: CaptureBundle, goal: Goal, tolerance: float, angle
     """The goal sits where its stated angle and place across the band put it."""
     name = f"goal {goal.goal_id!r}"
     if not 0 <= goal.band <= 1:
-        return [Smell("goal-placement-misstated", ROUTE, f"{name} states band {goal.band:g}; a place across the band is 0 to 1")]
+        return [Smell("objective-placement-misstated", ROUTE, f"{name} states band {goal.band:g}; a place across the band is 0 to 1")]
     inner, outer = bundle.inner, bundle.outer
     line = Ellipse(inner.rx + (outer.rx - inner.rx) * goal.band, inner.ry + (outer.ry - inner.ry) * goal.band)
     off = abs(reach(goal.at, bundle.centre, line) - 1) * min(line.rx, line.ry)
     angle = _angle(bundle, goal.at, line)
     if off > tolerance or _gap(angle, goal.angle) > angle_tolerance:
-        return [Smell("goal-placement-misstated", ROUTE, f"{name} sits at {angle:.1f} degrees, {off:.1f} off band {goal.band:g}; it states {goal.angle:g} degrees")]
+        return [Smell("objective-placement-misstated", ROUTE, f"{name} sits at {angle:.1f} degrees, {off:.1f} off band {goal.band:g}; it states {goal.angle:g} degrees")]
     return []
 
 
@@ -141,7 +141,7 @@ def _crowding_smells(bundle: CaptureBundle, min_gap: float) -> list[Smell]:
     ]
 
 
-def frontier_smells(
+def horizon_smells(
     bundle: CaptureBundle, *, centre_share: float = 0.25, min_goal_gap_deg: float = 30.0, tolerance: float = 0.15,
     angle_tolerance_deg: float = 0.5,
 ) -> tuple[Smell, ...]:
@@ -157,10 +157,10 @@ def frontier_smells(
     inner, outer = bundle.inner, bundle.outer
     if not _nested(inner, outer):
         detail = f"the inner edge {inner.rx:g}x{inner.ry:g} does not sit inside the outer edge {outer.rx:g}x{outer.ry:g}"
-        return (Smell("frontier-misdrawn", ROUTE, detail),)
+        return (Smell("horizon-misdrawn", ROUTE, detail),)
     smells = _band_smells(bundle, tolerance) + _neighborhood_smells(bundle)
     if not bundle.goals:
-        smells.append(Smell("goal-missing", ROUTE, "the canvas places no goal on its outer frontier"))
+        smells.append(Smell("objective-missing", ROUTE, "the canvas places no goal on its outer frontier"))
     work = _work_reach(bundle)
     for goal in bundle.goals:
         smells += _position_smells(bundle, goal, work, centre_share)

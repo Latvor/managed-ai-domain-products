@@ -92,7 +92,11 @@ def load_domain_sdk(domain_root: Path | None = None) -> ModuleType:
         candidates.append(Path(env_sdk).expanduser())
     anchor = (domain_root or Path(__file__).resolve().parent).resolve()
     for ancestor in anchor.parents[:4]:
-        candidates.append(ancestor / "managed-ai-domain-sdk" / "trunk" / "src")
+        try:
+            siblings = sorted(p for p in ancestor.iterdir() if p.is_dir())
+        except OSError:
+            continue
+        candidates.extend(p / "trunk" / "src" for p in siblings)
     for cand in candidates:
         if (cand / "managed_ai_domain_sdk" / "__init__.py").is_file():
             if str(cand) not in sys.path:

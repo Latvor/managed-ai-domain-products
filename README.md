@@ -353,7 +353,7 @@ stable order and scores trial records deterministically. Generic fixtures live i
   vocabulary. `first_result_report(exercise_bytes, trial)` scores a `first-result-trial/1` of new
   readers using inputs of their own: whether each reproduced the exercise and named exactly the
   fields where their result differs from the sample.
-- `goal_affordance_smells(markup, route="/", context=None, live_routes=None,
+- `objective_affordance_smells(markup, route="/", context=None, live_routes=None,
   live_capabilities=None)` from `products_goal_affordance` checks that the apex goal input is real.
   The one goal field (`data-goal`, or the tenant canvas intent float) is named beyond its
   placeholder, takes keyboard focus, is enabled, submits from a form and names a live handoff
@@ -361,8 +361,8 @@ stable order and scores trial records deterministically. Generic fixtures live i
   names the field it fills and needs a live `data-capability`. A picture of a goal input is
   labelled, holds no control or focus stop and shows no caret, placeholder or typing cue. No other
   element carries a placeholder or is styled as an input that invites typing.
-  `goal_handoff_report(trial, viewports=DEFAULT_VIEWPORTS, min_accuracy=1.0)` scores a
-  `goal-handoff-trial/1` at every required width: wrong first activations (including hits on the
+  `objective_handoff_report(trial, viewports=DEFAULT_VIEWPORTS, min_accuracy=1.0)` scores a
+  `objective-handoff-trial/1` at every required width: wrong first activations (including hits on the
   static illustration), recovered named results, examples preserved into the handoff and a keyboard
   session that recovers the result. It keeps the fastest route that is accurate at every width.
 
@@ -391,9 +391,9 @@ port and the discovered tenant context. Generic fixtures live in
   restyles or re-links nodes is `scene-diverges`, one that moves nodes beyond `layout_tolerance` of
   the frame is `layout-diverges`, and an animation the product run did not record is
   `animation-unprovenanced`. Goals sit out on the outer frontier: a goal within `centre_radius` of
-  the frame centre (`frontier_radius` is 0 at the centre and 1 on the edge) is
-  `goal-center-pinned`, one inside `frontier` is `goal-not-on-frontier`, one inside the work it
-  pulls is `goal-inside-work`, and eliding the apex goal is `goal-elided`. These hold for the
+  the frame centre (`horizon_radius` is 0 at the centre and 1 on the edge) is
+  `objective-center-pinned`, one inside `frontier` is `objective-not-on-frontier`, one inside the work it
+  pulls is `objective-inside-work`, and eliding the apex goal is `objective-elided`. These hold for the
   capture as well as the public scene, so a faithful replay of a centre-pinned product still fails.
 - `tour_smells(tour, manifest, max_choices=3)` from `products_guided_tour` reads a `guided-tour/1`
   decision tree: a `root`, the `start_view`, the `targets` it must reach and `nodes` of a `prompt`

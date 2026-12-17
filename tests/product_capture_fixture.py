@@ -17,7 +17,7 @@ from products_tenant_context import discover_tenant_context
 
 ROOT = Path(__file__).resolve().parents[1] / "examples" / "product-capture"
 COMMIT = "5f0c2e9a7d41b8c63e2f90a1d7b4c58e6a3f0d12"
-CAPTURE_STEMS = {"information-graph": "capture-information-graph", "task-graph": "capture-task-graph"}
+CAPTURE_STEMS = {"information-graph": "capture-information-graph", "job-graph": "capture-job-graph"}
 SCENE_STEMS = {"landing-hero": "public-landing-hero", "product-tour": "public-product-tour"}
 
 

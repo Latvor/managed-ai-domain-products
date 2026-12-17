@@ -5,12 +5,12 @@ from pathlib import Path
 
 from windrow_tenant import WINDROW
 
-from products_goal_affordance import goal_affordance_smells, goal_handoff_report
+from products_goal_affordance import objective_affordance_smells, objective_handoff_report
 from products_signed_out_gate import ViewportClass
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "landing-competence"
-APEX = (EXAMPLES / "goal-affordance-apex.html").read_text(encoding="utf-8")
-TRIAL = json.loads((EXAMPLES / "goal-handoff-trial.json").read_text(encoding="utf-8"))
+APEX = (EXAMPLES / "objective-affordance-apex.html").read_text(encoding="utf-8")
+TRIAL = json.loads((EXAMPLES / "objective-handoff-trial.json").read_text(encoding="utf-8"))
 FORM = (
     '<form action="/goals"><label for="goal">Your goal</label>'
     '<input id="goal" type="text" data-goal placeholder="Draft a plan"><button type="submit">Start</button></form>'
@@ -27,40 +27,40 @@ def page(*parts):
 
 
 def codes(markup, **options):
-    return sorted({s.code for s in goal_affordance_smells(markup, **options)})
+    return sorted({s.code for s in objective_affordance_smells(markup, **options)})
 
 
 class GoalAffordanceTest(unittest.TestCase):
     def test_example_apex_passes(self):
-        self.assertEqual(goal_affordance_smells(APEX, live_routes=["/goals"], live_capabilities=["planning"]), ())
+        self.assertEqual(objective_affordance_smells(APEX, live_routes=["/goals"], live_capabilities=["planning"]), ())
         self.assertEqual(codes(page(FORM, EXAMPLE, FIGURE)), [])
 
     def test_there_is_exactly_one_goal_field(self):
-        self.assertEqual(codes(page("<p>Say what you want.</p>")), ["goal-field-missing"])
+        self.assertEqual(codes(page("<p>Say what you want.</p>")), ["objective-field-missing"])
         second = FORM.replace('"goal"', '"goal-2"')
-        self.assertEqual(codes(page(FORM, second)), ["goal-field-ambiguous"])
-        self.assertEqual(codes(page(FORM.replace(" data-goal", ""))), ["goal-field-missing"])
+        self.assertEqual(codes(page(FORM, second)), ["objective-field-ambiguous"])
+        self.assertEqual(codes(page(FORM.replace(" data-goal", ""))), ["objective-field-missing"])
         hidden = FORM.replace("<form", '<form hidden')
-        self.assertEqual(codes(page(hidden)), ["goal-field-missing"])
+        self.assertEqual(codes(page(hidden)), ["objective-field-missing"])
 
     def test_the_goal_field_is_a_named_keyboard_handoff(self):
         unnamed = FORM.replace('<label for="goal">Your goal</label>', "")
-        self.assertEqual(codes(page(unnamed)), ["goal-field-unnamed"])
-        self.assertEqual(codes(page(FORM.replace("data-goal", 'data-goal tabindex="-1"'))), ["goal-not-keyboard-operable"])
-        self.assertEqual(codes(page(FORM.replace('<button type="submit">Start</button>', ""))), ["goal-submit-missing"])
-        self.assertEqual(codes(page(FORM.replace('<button type="submit">', '<button type="submit" disabled>'))), ["goal-submit-missing"])
-        self.assertEqual(codes(page(FORM.replace(' action="/goals"', ""))), ["goal-handoff-missing"])
-        handoff = FORM.replace(' action="/goals"', "").replace("data-goal", 'data-goal data-handoff="/goals"')
+        self.assertEqual(codes(page(unnamed)), ["objective-field-unnamed"])
+        self.assertEqual(codes(page(FORM.replace("data-goal", 'data-goal tabindex="-1"'))), ["objective-not-keyboard-operable"])
+        self.assertEqual(codes(page(FORM.replace('<button type="submit">Start</button>', ""))), ["objective-submit-missing"])
+        self.assertEqual(codes(page(FORM.replace('<button type="submit">', '<button type="submit" disabled>'))), ["objective-submit-missing"])
+        self.assertEqual(codes(page(FORM.replace(' action="/goals"', ""))), ["objective-handoff-missing"])
+        handoff = FORM.replace(' action="/goals"', "").replace("data-goal", 'data-handoff="/goals" data-goal')
         self.assertEqual(codes(page(handoff), live_routes=["/goals"]), [])
-        self.assertEqual(codes(page(FORM), live_routes=["/plans"]), ["goal-handoff-dead"])
+        self.assertEqual(codes(page(FORM), live_routes=["/plans"]), ["objective-handoff-dead"])
         self.assertEqual(codes(page(FORM.replace('action="/goals"', 'action="https://app.example/goals?x=1"')), live_routes=["/goals"]), [])
 
     def test_a_disabled_or_fake_goal_input_is_a_dead_prompt(self):
-        self.assertEqual(codes(page(FORM.replace("data-goal", "data-goal disabled"))), ["dead-goal-prompt"])
-        self.assertEqual(codes(page(FORM.replace("data-goal", "data-goal readonly"))), ["dead-goal-prompt"])
+        self.assertEqual(codes(page(FORM.replace("data-goal", "data-goal disabled"))), ["dead-objective-prompt"])
+        self.assertEqual(codes(page(FORM.replace("data-goal", "data-goal readonly"))), ["dead-objective-prompt"])
         fake = '<div class="hero-prompt">Type your goal and press Enter</div>'
-        self.assertEqual(codes(page(FORM, fake)), ["dead-goal-prompt"])
-        self.assertEqual(codes(page(FORM, '<div placeholder="Ask anything"></div>')), ["dead-goal-prompt"])
+        self.assertEqual(codes(page(FORM, fake)), ["dead-objective-prompt"])
+        self.assertEqual(codes(page(FORM, '<div placeholder="Ask anything"></div>')), ["dead-objective-prompt"])
         self.assertEqual(codes(page(FORM, '<label class="prompt-label">Describe your goal</label>')), [])
 
     def test_a_preserved_example_shows_what_it_hands_off(self):
@@ -69,7 +69,7 @@ class GoalAffordanceTest(unittest.TestCase):
         bound = EXAMPLE.replace('aria-controls="goal"', 'data-fills="goal"')
         self.assertEqual(codes(page(FORM, bound)), [])
         span = '<span data-example="Draft a plan">Draft a plan</span>'
-        self.assertEqual(codes(page(FORM, span)), ["dead-goal-prompt"])
+        self.assertEqual(codes(page(FORM, span)), ["dead-objective-prompt"])
 
     def test_examples_need_live_capabilities(self):
         self.assertEqual(codes(page(FORM, EXAMPLE), live_capabilities=["planning"]), [])
@@ -95,13 +95,13 @@ class GoalAffordanceTest(unittest.TestCase):
             f'<div class="{canvas.intent_float}"><form action="/goals"><label for="intent">Goal</label>'
             '<input id="intent" type="text"><button type="submit">Go</button></form></div>'
         )
-        self.assertEqual(codes(page(floating)), ["goal-field-missing"])
+        self.assertEqual(codes(page(floating)), ["objective-field-missing"])
         self.assertEqual(codes(page(floating), context=WINDROW), [])
 
 
 class GoalHandoffTrialTest(unittest.TestCase):
     def test_example_trial_counts_wrong_first_activations_and_keeps_the_faster_route(self):
-        report = goal_handoff_report(TRIAL)
+        report = objective_handoff_report(TRIAL)
         self.assertEqual([s.code for s in report.smells], ["illustration-activated"])
         mobile = report.result("mobile", "type-goal")
         self.assertEqual((mobile.wrong_first, mobile.illustration_first, mobile.recovered), (1, 1, 2))
@@ -114,43 +114,43 @@ class GoalHandoffTrialTest(unittest.TestCase):
         for session in trial["sessions"]:
             if session["participant"] == "p08":
                 session["result"] = "Launch plan"
-        report = goal_handoff_report(trial)
+        report = objective_handoff_report(trial)
         self.assertEqual(report.result("mobile", "use-example").accuracy, 0.5)
         self.assertEqual(report.kept_route, "type-goal")
-        self.assertEqual(goal_handoff_report(trial, min_accuracy=0.5).kept_route, "use-example")
+        self.assertEqual(objective_handoff_report(trial, min_accuracy=0.5).kept_route, "use-example")
 
     def test_the_example_is_preserved_into_the_handoff(self):
         trial = copy.deepcopy(TRIAL)
         trial["sessions"][2]["handoff_goal"] = "Draft a launch"
-        self.assertIn("example-not-preserved", {s.code for s in goal_handoff_report(trial).smells})
+        self.assertIn("example-not-preserved", {s.code for s in objective_handoff_report(trial).smells})
 
     def test_both_widths_are_covered_and_keyboard_operable(self):
         trial = copy.deepcopy(TRIAL)
         trial["sessions"] = [s for s in trial["sessions"] if s["viewport"]["name"] == "desktop"]
-        report = goal_handoff_report(trial)
-        self.assertEqual(sorted({s.code for s in report.smells}), ["goal-not-keyboard-operable", "no-accurate-route", "viewport-uncovered"])
+        report = objective_handoff_report(trial)
+        self.assertEqual(sorted({s.code for s in report.smells}), ["no-accurate-route", "objective-not-keyboard-operable", "viewport-uncovered"])
         self.assertIsNone(report.kept_route)
         trial = copy.deepcopy(TRIAL)
         for session in trial["sessions"]:
             if session["viewport"]["name"] == "mobile":
                 session["input"] = "pointer"
-        details = [s.detail for s in goal_handoff_report(trial).smells if s.code == "goal-not-keyboard-operable"]
+        details = [s.detail for s in objective_handoff_report(trial).smells if s.code == "objective-not-keyboard-operable"]
         self.assertEqual(details, ["mobile: no keyboard session recovered the named result"])
 
     def test_sessions_are_read_strictly(self):
         trial = copy.deepcopy(TRIAL)
         trial["sessions"][0]["viewport"]["width"] = 700
         trial["sessions"][1]["activations"] = [{"target": "banner"}]
-        found = sorted(s.code for s in goal_handoff_report(trial).smells)
+        found = sorted(s.code for s in objective_handoff_report(trial).smells)
         self.assertEqual(found, ["illustration-activated", "trial-invalid", "viewport-mislabeled", "viewport-uncovered"])
-        self.assertEqual([s.code for s in goal_handoff_report({"format": "x"}).smells], ["trial-invalid"])
+        self.assertEqual([s.code for s in objective_handoff_report({"format": "x"}).smells], ["trial-invalid"])
         bad = {**TRIAL, "routes": {"type-goal": "illustration"}}
-        self.assertEqual([s.code for s in goal_handoff_report(bad).smells], ["trial-invalid"])
+        self.assertEqual([s.code for s in objective_handoff_report(bad).smells], ["trial-invalid"])
         with self.assertRaises(ValueError):
-            goal_handoff_report(TRIAL, viewports=())
+            objective_handoff_report(TRIAL, viewports=())
 
     def test_viewports_are_the_callers(self):
-        report = goal_handoff_report(TRIAL, viewports=(ViewportClass("desktop", min_width=1024),))
+        report = objective_handoff_report(TRIAL, viewports=(ViewportClass("desktop", min_width=1024),))
         self.assertEqual([r.viewport for r in report.results], ["desktop", "desktop"])
         self.assertEqual(report.smells, ())
         self.assertEqual(report.kept_route, "use-example")

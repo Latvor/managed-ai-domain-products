@@ -56,23 +56,23 @@ class TourTreeTest(unittest.TestCase):
     def test_the_example_tour_is_binary_and_reaches_every_target_quickly(self):
         self.assertEqual(tour_smells(encode(load("guided-tour.json")), MANIFEST), ())
         tour = read_tour(encode(load("guided-tour.json")))
-        self.assertEqual((tour.root, tour.start_view, tour.targets), ("start", "information-graph", ("task-graph", "hotspots", "wins")))
+        self.assertEqual((tour.root, tour.start_view, tour.targets), ("start", "information-graph", ("job-graph", "hotspots", "wins")))
         self.assertEqual(tour.nodes["start"].choices[0].transition, "info-to-task")
 
     def test_every_node_offers_exactly_two_choices(self):
         tour = load("guided-tour.json")
-        tour["nodes"]["work"]["choices"].append({"label": "Something else", "view": "task-graph"})
+        tour["nodes"]["work"]["choices"].append({"label": "Something else", "view": "job-graph"})
         self.assertEqual(tour_codes(tour), {"choice-not-binary"})
         tour["nodes"]["work"]["choices"] = tour["nodes"]["work"]["choices"][:1]
         self.assertEqual(tour_codes(tour), {"choice-not-binary"})
 
     def test_targets_are_reached_within_three_choices(self):
         tour = load("guided-tour.json")
-        stay = {"label": "Stay", "view": "task-graph"}
+        stay = {"label": "Stay", "view": "job-graph"}
         tour["nodes"]["work"]["choices"][0] = {"label": "Go on", "next": "deeper"}
         tour["nodes"]["deeper"] = {"prompt": "Further?", "choices": [{"label": "Go on", "next": "deepest"}, stay]}
         tour["nodes"]["deepest"] = {"prompt": "Last one", "choices": [
-            {"label": "What shipped", "view": "wins", "transition": "task-to-wins"}, stay]}
+            {"label": "What shipped", "view": "wins", "transition": "job-to-wins"}, stay]}
         found = tour_smells(encode(tour), MANIFEST)
         self.assertEqual({s.code for s in found}, {"target-too-deep"})
         self.assertIn("'wins' takes 4 choices", found[0].detail)
@@ -82,7 +82,7 @@ class TourTreeTest(unittest.TestCase):
         cases = {
             "unreachable target": (lambda t: t["targets"].append("architecture"), "target-unreachable"),
             "orphan node": (lambda t: t["nodes"].update(lost={"prompt": "?", "choices": [
-                {"label": "a", "view": "task-graph"}, {"label": "b", "view": "task-graph"}]}), "tour-orphan"),
+                {"label": "a", "view": "job-graph"}, {"label": "b", "view": "job-graph"}]}), "tour-orphan"),
             "dangling next": (lambda t: t["nodes"]["work"]["choices"][1].update(next="nowhere"), "tour-dangling"),
             "dead end": (lambda t: t["nodes"]["work"]["choices"][1].pop("view"), "choice-dead-end"),
             "cycle": (lambda t: t["nodes"]["work"]["choices"][1].update(next="start"), "tour-cycle"),

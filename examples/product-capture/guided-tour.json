@@ -3,7 +3,7 @@
   "root": "start",
   "start_view": "information-graph",
   "targets": [
-    "task-graph",
+    "job-graph",
     "hotspots",
     "wins"
   ],
@@ -14,7 +14,7 @@
         {
           "label": "How the work runs",
           "next": "work",
-          "view": "task-graph",
+          "view": "job-graph",
           "transition": "info-to-task"
         },
         {
@@ -30,11 +30,11 @@
         {
           "label": "What shipped",
           "view": "wins",
-          "transition": "task-to-wins"
+          "transition": "job-to-wins"
         },
         {
           "label": "Stay with the work",
-          "view": "task-graph"
+          "view": "job-graph"
         }
       ]
     }

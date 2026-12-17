@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. The signed-out canvas gate documents viewport-mislabeled, capture-pair-unjoined, queries-not-simultaneous, capture-malformed, intent-answer-overwritten, oracle-disagrees and capture-format-outdated.",
       "exposure": "available",
-      "bytes": 40200,
-      "sha256": "f59e5580eef2a2222144edfbef4fcb0c83ce192098fcf81b911679a09916df10"
+      "bytes": 40234,
+      "sha256": "6a7149b143459af0062742d76dad4be71e0f8b8bb7a9d6d325f6b6612de79e8c"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",
@@ -83,8 +83,8 @@
       "kind": "document",
       "summary": "The editioned rules for scoped capability acceptance and portfolio union.",
       "exposure": "available",
-      "bytes": 1097,
-      "sha256": "556ed51e5211df0570ef9adefa5449e03315e05d7a8bd48f4e23846d1bb18ac9"
+      "bytes": 1092,
+      "sha256": "83e2d83298e65effdf76ec8f1e9434cf8e3140dd8dd69587a1a367dd3fc2e831"
     },
     {
       "id": "products/workflow_records.json",
@@ -143,8 +143,8 @@
       "kind": "procedure",
       "summary": "Four-stage graph-coupled Product probing loop, focused single-dimension lenses, compounding daily repeated-action cost profiling, and Compass branch-and-rejoin on cross-domain overlap.",
       "exposure": "available",
-      "bytes": 3712,
-      "sha256": "dc63205da0cdcac9ff5e9836ef363a108f9e3c6189cde0900585c70c37ab5f2f"
+      "bytes": 3703,
+      "sha256": "102c189bcd8c87b3293596284ad26413ee67942fea51b47f52fb6ea420b810bc"
     },
     {
       "id": "products/schemas/products-journey-graph.json",
@@ -153,8 +153,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-journey-graph/1.",
       "exposure": "available",
-      "bytes": 15036,
-      "sha256": "b7e1e15cbbf9a9e877a627037ec4f32fceea727b84d0373dfdd8770a3bdca267"
+      "bytes": 15041,
+      "sha256": "95cb82502fc922369898723c78e6bf254ac50d2b329218f2c5d56adf63454dc4"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
-  "format": "goal-handoff-trial/1",
-  "trial_id": "example-goal-handoff",
+  "format": "objective-handoff-trial/1",
+  "trial_id": "example-objective-handoff",
   "route": "/",
   "named_result": "Launch checklist",
   "example": "Draft a launch checklist for a small team",

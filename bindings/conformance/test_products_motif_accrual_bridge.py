@@ -1,4 +1,4 @@
-"""Conformance vectors for the Products motif-accrual/1 bridge against SDK 5602cee9."""
+"""Conformance vectors for the Products motif-accrual/1 bridge against the pinned domain SDK."""
 
 from __future__ import annotations
 

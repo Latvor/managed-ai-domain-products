@@ -104,7 +104,7 @@ class QualifyTest(unittest.TestCase):
         landing, product = Export().edit("landing", BUNDLE_FILE, centre).folders()
         session = raw("tour-session.json")
         found = section_codes(qualify_export(landing, product, context(), sessions=[session], oracle=observed(session)))
-        self.assertIn("goal-center-pinned", found["frontier"])
+        self.assertIn("objective-center-pinned", found["frontier"])
         self.assertEqual(found["tour"], UNBACKED)
 
 

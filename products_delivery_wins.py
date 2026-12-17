@@ -19,7 +19,7 @@ from products_proof import validate_summary
 FORMAT = "delivery-win/1"
 DELIVERED = frozenset({"shipped_outcome", "rising_health_delta"})
 APPROACHING = frozenset({"outer_frontier_anticipation"})
-# Goal-ring states before every check holds; a held delivery receipt has already passed them.
+# Objective-ring states before every check holds; a held delivery receipt has already passed them.
 _PRE_VERIFYING = frozenset({"dormant", "converging", "approaching", "almost-landed"})
 _BASELINES = ("measured-before-after", "simulated", "counterfactual", "budget")
 _RELATIVE_UNIT = re.compile(

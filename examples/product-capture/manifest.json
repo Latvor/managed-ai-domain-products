@@ -13,7 +13,7 @@
         {
           "animation_id": "info-to-task",
           "from_view": "information-graph",
-          "to_view": "task-graph",
+          "to_view": "job-graph",
           "duration_ms": 600,
           "easing": "ease-in-out",
           "frames_sha256": "9f3ae43a558dd3745c0bcab708cf764a329fa428c05438d898cf89cdb7f06d59",
@@ -47,13 +47,13 @@
       ]
     },
     {
-      "capture_id": "task-graph",
+      "capture_id": "job-graph",
       "commit": "5f0c2e9a7d41b8c63e2f90a1d7b4c58e6a3f0d12",
-      "scene_sha256": "c51eb7ff4528ab86a110f95ccd1f622244a7a8330ad1102098cc3d0e23db7a2c",
+      "scene_sha256": "41c93ba9eda60cef14998f75f53d3dbb2dda45d2db0a1f8cb3aa4bc446dd06e9",
       "animations": [
         {
-          "animation_id": "task-to-wins",
-          "from_view": "task-graph",
+          "animation_id": "job-to-wins",
+          "from_view": "job-graph",
           "to_view": "wins",
           "duration_ms": 520,
           "easing": "ease-in-out",
@@ -87,10 +87,10 @@
     {
       "scene_id": "product-tour",
       "route": "/product/",
-      "capture_id": "task-graph",
-      "scene_sha256": "dad41424942364a982574157fc614479f0684684e4c20b3626a2eaf05639c3b2",
+      "capture_id": "job-graph",
+      "scene_sha256": "307e24276ebcda343d675e987f5a564d665fbaf2f486183e3704b7c156c3efe8",
       "animations": [
-        "task-to-wins"
+        "job-to-wins"
       ]
     }
   ]

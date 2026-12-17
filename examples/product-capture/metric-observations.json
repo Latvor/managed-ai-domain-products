@@ -2,7 +2,7 @@
   "information-graph": {
     "smell-spotting-clarity": 0.62
   },
-  "task-graph": {
+  "job-graph": {
     "smell-spotting-clarity": 0.81
   }
 }

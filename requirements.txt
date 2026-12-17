@@ -1,2 +1,2 @@
-managed-ai-domain-runtime @ git+https://github.com/nestharus/managed-ai-domain-research.git@d76a967edab7636ac0dee4169e7309fab8b5af11#subdirectory=operations
-managed-ai-information @ git+https://github.com/nestharus/managed-ai-information.git@1f639fcbd7bde4dc9d97f48cf40103126d153dbf
+# Sibling packages are supplied by the hosting runtime on the import path; nothing here is installed from this file.
+# The runtime owner pins their revisions.

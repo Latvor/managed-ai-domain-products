@@ -9,9 +9,7 @@
       "covers": ["implementation_contract/0"],
       "content": {
         "release": {
-          "receipt_id": "ws-agy-r32-opus55-cloud-unified-latvor-url-modal-sso-and-workshop-result",
           "released_at": "2026-12-02T02:20:00Z",
-          "source_commit": "bf22c29cb1730d803dde26ac34579caa181b8b6e",
           "specimen_html_sha256": "53fc60069a4fd9bf112c5d086721be7a404dc1df74859a2431bb63e6c7cb873c"
         },
         "build": {"environment": "local", "ref": "main", "same_base": true},
@@ -83,7 +81,7 @@
           "outcomes": ["per-item-correct", "all-three-correct"],
           "independent_unit": "reader"
         },
-        "task_time": {
+        "job_time": {
           "start": "first-paint",
           "end": "correct-answer",
           "cap": "predeclared-deadline",
@@ -95,7 +93,7 @@
     },
     {
       "id": "04",
-      "kind": "design-decision-rule",
+      "kind": "design-choice-rule",
       "title": "Width-aware selection and guardrails",
       "covers": ["implementation_contract/3"],
       "depends_on": ["02", "03"],
@@ -110,7 +108,7 @@
           "difference": "candidate-accuracy-minus-reference-accuracy",
           "min_lower_bound": -0.05
         },
-        "global_veto": {"width": "phone", "measure": "median-task-time", "reject_when": "candidate-exceeds-reference"},
+        "global_veto": {"width": "phone", "measure": "median-job-time", "reject_when": "candidate-exceeds-reference"},
         "reach_veto": {
           "candidate": "C",
           "measure": "account-entry-reach",
@@ -119,7 +117,7 @@
           "zero_reference": "unresolved"
         },
         "winner_preconditions": ["complete-pairings", "complete-receipts", "minimum-cohorts"],
-        "rank_eligible_by": ["ascending-phone-median-task-time", "ascending-desktop-median-task-time"],
+        "rank_eligible_by": ["ascending-phone-median-job-time", "ascending-desktop-median-job-time"],
         "equal_rank": "tie",
         "insufficient_proof": "inconclusive",
         "report": ["arm-by-width-evidence", "every-failed-rule-and-cut", "global-phone-veto"],

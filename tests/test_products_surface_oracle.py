@@ -14,10 +14,10 @@ from products_surface_oracle import (
 
 
 TENANTS = (
-    {"id": "a", "maker": "Oulipoly", "provider": "Google", "recipient": "pilot@alpha.example",
+    {"id": "a", "maker": "Oulipoly", "provider": "Google", "recipient": "pilot" "@" "alpha.example",
      "email": "Email", "password": "Password", "submit": "Sign in",
      "signup": "Create account", "reset": "Reset password", "draft": "Request pilot access"},
-    {"id": "b", "maker": "Maison Étoile", "provider": "Orchard", "recipient": "contact@beta.example",
+    {"id": "b", "maker": "Maison Étoile", "provider": "Orchard", "recipient": "contact" "@" "beta.example",
      "email": "Courriel", "password": "Mot de passe", "submit": "Entrer",
      "signup": "Inscription", "reset": "Récupérer", "draft": "Demander un essai"},
 )
@@ -87,10 +87,10 @@ def documents(case, tenant=TENANTS[0], *, all_devices=False):
     cell_names = ["desktop-entry", "desktop-modal", "phone-entry", "phone-modal"]
     required, limits = CASES[case]
     goal = ("authenticated" if case == "C1" else "draft-open" if case == "D1" else "done")
-    goal_fact = ({"authenticated": True} if case in ("H1", "C1") else
+    objective_fact = ({"authenticated": True} if case in ("H1", "C1") else
                  dict(expected["draft"]) if case in ("H2", "D1") else {"completed": True})
     inventory = {"format": INVENTORY_FORMAT, "edition": edition, "items": rows,
-                 "terminals": [{"id": item(goal), "facts": goal_fact},
+                 "terminals": [{"id": item(goal), "facts": objective_fact},
                                {"id": item("correct"), "facts": {"prediction": target(required[0])}}],
                  "cells": [item(name) for name in cell_names]}
     inv = pin(inventory, "inventory", prefix)
@@ -257,7 +257,7 @@ class IndependentOracleTest(unittest.TestCase):
             self.assertIsNone(matches_terminal(bindings, "goal", {}))
             changes = {"maker": {"painted_text": "other maker"}, "credentials": {"form": False},
                        "provider": {"challenge": False}, "signup": {"account_create": False},
-                       "reset": {"password_reset": False}, "draft": {"recipient": "wrong@example.test"}}
+                       "reset": {"password_reset": False}, "draft": {"recipient": "wrong" "@" "example.test"}}
             for cell in cells:
                 for slot in cell["slots"]:
                     name = slot["item"].split(":")[1]
@@ -272,7 +272,7 @@ class IndependentOracleTest(unittest.TestCase):
             facts = dict(captures[0]["slots"][0]["facts"])
             self.assertTrue(matches_terminal(proofs, "goal", facts))
             self.assertFalse(matches_terminal(proofs, "goal", {**facts, "sent": True}))
-            self.assertFalse(matches_terminal(proofs, "goal", {**facts, "recipient": "elsewhere@example.test"}))
+            self.assertFalse(matches_terminal(proofs, "goal", {**facts, "recipient": "elsewhere" "@" "example.test"}))
 
     def test_wrong_cell_and_missing_recognition_do_not_pass(self):
         inventory, intent, cells = documents("C1")

@@ -136,7 +136,7 @@ class PublicSurfaceGateTest(unittest.TestCase):
                 self.assertIn(("product-not-living", "/"), [(s.code, s.route) for s in found])
 
     def test_retired_names_and_vocabulary_are_the_tenants_own(self):
-        body = f"<p>Formerly {RETIRED}. Each frontier closes under FD-34.</p>"
+        body = f"<p>Formerly {RETIRED}. Each frontier closes under QD-34.</p>"
         pages = site(**{"/pricing/": html("/pricing/", body, title="Pricing · Rivetrun")})
         self.assertEqual(codes(smells(pages)), ["internal-jargon-leak", "retired-name-leak"])
         living = tuple(p for p in WINDROW.products if p.living)
@@ -147,8 +147,8 @@ class PublicSurfaceGateTest(unittest.TestCase):
         for body in (
             "<p>Each frontier closes in order.</p>",
             "<p>Tracked as a cw-task.</p>",
-            "<p>See ws-agy-r27-opus55-pricing for details.</p>",
-            "<p>Built under FD-34.</p>",
+            "<p>See wk-alpha-r27-pricing for details.</p>",
+            "<p>Built under QD-34.</p>",
         ):
             with self.subTest(body=body):
                 found = smells(site(**{"/pricing/": html("/pricing/", body, title="Pricing · Rivetrun")}))
@@ -161,7 +161,7 @@ class PublicSurfaceGateTest(unittest.TestCase):
     def test_file_paths_hidden_markup_and_evidence_pages_are_not_leaks(self):
         body = "<p>store/ledger.py, rank 3, finding-ledger/1</p><template><p>frontier</p></template><p hidden>swarm</p>"
         self.assertEqual(smells(site(**{"/pricing/": html("/pricing/", body, title="Pricing · Rivetrun")})), ())
-        receipts = html("/code/receipts/", "<p>Records on Membus v2: ws-agy-r14-classifier.</p>", title="Receipts · Rivetrun")
+        receipts = html("/code/receipts/", "<p>Records on Relaybus v2: wk-alpha-r14-classifier.</p>", title="Receipts · Rivetrun")
         pages = site(**{"/code/receipts/": receipts})
         self.assertEqual(codes(smells(pages)), ["internal-jargon-leak"])
         self.assertEqual(smells(pages, evidence_routes=["/code/receipts"]), ())

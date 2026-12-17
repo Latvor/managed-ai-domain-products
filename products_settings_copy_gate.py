@@ -6,7 +6,7 @@ Pure, deterministic, tenant-agnostic tooling that:
 - Verifies every catalogue `copy_ref`, `plain`, `explain`, `default.reason` and optional `answer`
   key resolves in the manifest with intact digests (CK-G1, CK-G2).
 - Verifies zero product-name literals (brand token passed at call time, never hardcoded), zero
-  LB5 per-person billing or retired terms, and zero hardcoded customer slugs/origins (CK-G4).
+  retired-label per-person billing or retired terms, and zero hardcoded customer slugs/origins (CK-G4).
 - Statically scans settings UI component sources for user-facing strings rendered outside
   `copy_ref` lookups (CK-G3).
 - Validates A4 `"not offered"` demand payloads carry at most a category and never free text
@@ -44,7 +44,7 @@ DEFAULT_LB5_PATTERNS: tuple[str, ...] = (
     r"\bper[\s-]+user\b",
     r"\bper[\s-]+person\b",
     r"\bper[\s-]+member\b",
-    # Retired per-person unit and retired product-space label (LB5), split so repository screening stays quiet.
+    # Retired per-person unit and retired product-space label.
     r"\bse" r"ats?\b",
     r"\bwork" r"rooms?\b",
 )
@@ -158,7 +158,7 @@ def build_baseline_copy_table(catalogue: Mapping[str, Any]) -> dict[str, str]:
     """Derive a deterministic, token-neutral baseline copy table from a `settings-registry/1` catalogue.
 
     Uses only structural metadata (`key`, `scope`, `topic`, `default_reason_basis`, `goals`) with
-    zero product-name literals, zero LB5 terms and zero customer origins.
+    zero product-name literals, zero retired-label terms and zero customer origins.
     """
     entries_by_key = {
         str(e["key"]): e
@@ -256,7 +256,7 @@ def settings_copy_manifest_smells(
     allowlist_origins: Iterable[str] = (),
     route: str = "settings-copy-manifest",
 ) -> tuple[Smell, ...]:
-    """Check CK-G1 (0 unresolved copy_ref), CK-G2 (digest integrity) and CK-G4 (0 literals/LB5/origins)."""
+    """Check CK-G1 (0 unresolved copy_ref), CK-G2 (digest integrity) and CK-G4 (0 literals/retired labels/origins)."""
     smells: list[Smell] = []
     if not isinstance(manifest, Mapping) or manifest.get("format") != MANIFEST_FORMAT:
         return (Smell("settings-copy-invalid-manifest", route, f"expected format {MANIFEST_FORMAT}"),)
@@ -327,7 +327,7 @@ def settings_copy_manifest_smells(
                 )
             )
 
-    # CK-G4: 0 product-name literals, 0 retired/LB5 terms, 0 customer slugs or origins
+    # CK-G4: 0 product-name literals, 0 retired-label terms, 0 customer slugs or origins
     brand_patterns = [_whole_word_pattern(brand_token)] if brand_token and brand_token.strip() else []
     retired_patterns = [_whole_word_pattern(name) for name in retired_names if name and name.strip()]
     lb5_patterns = [re.compile(pat, re.IGNORECASE) for pat in DEFAULT_LB5_PATTERNS]
@@ -354,7 +354,7 @@ def settings_copy_manifest_smells(
             match = pat.search(text)
             if match:
                 smells.append(
-                    Smell("settings-copy-lb5-term", route, f"{key} contains forbidden term {match.group(0)!r}")
+                    Smell("settings-copy-retired-term", route, f"{key} contains forbidden term {match.group(0)!r}")
                 )
         for match in _ORIGIN_RE.finditer(text):
             found = match.group(0).rstrip(".,;:!?)")

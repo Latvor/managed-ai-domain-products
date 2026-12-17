@@ -2,7 +2,7 @@
 """Auto-generated journey graph producer and real-page breakpoint occlusion evaluator.
 
 Derives `products-journey-graph/1` documents directly from built HTML pages and
-frontend route/place declarations (`useConsoleView`, `<Route path=...>`, static
+frontend route or place declarations (`useConsoleView`, `<Route path=...>`, static
 page directories), and evaluates real-page headless viewport measurements across
 the standard `390/768/1280` breakpoint contract (fail-closed when unmeasured).
 """
@@ -25,7 +25,7 @@ MIN_TOUCH_TARGET_PX = 44.0
 _SKIP_DIRS = frozenset(
     {".git", "node_modules", "target", ".venv", ".venv2", "__pycache__", "tests", "test", "coverage"}
 )
-_ROUTE_PATH_RE = re.compile(r'<Route\b[^>]*\bpath\s*=\s*["\'](/[^"\']*)["\']')
+_ROUTE_PATH_RE = re.compile(r'<Route(?![A-Za-z0-9_])[^>]*\bpath\s*=\s*["\'](/[^"\']*)["\']')
 _PLACE_KEY_RE = re.compile(r'["\']([a-z][a-z0-9_-]{1,31})["\']\s*:\s*\{[^}]{0,120}\b(?:label|title)\s*:')
 _VIEW_UNION_RE = re.compile(r'type\s+(?:ConsoleView|AppView|PlaceKey)\s*=\s*([^;]+);', re.S)
 _QUOTED_SLUG_RE = re.compile(r'["\']([a-z][a-z0-9_-]{1,31})["\']')
@@ -72,10 +72,10 @@ def derive_journey_graph_from_routes(
     journey_id: str,
     lens: str = "onboarding-activation",
     entry_node: str | None = None,
-    goal_terminals: Sequence[str] = (),
+    objective_terminals: Sequence[str] = (),
     default_daily_frequency: float = 5.0,
 ) -> dict[str, Any]:
-    """Derive a valid `products-journey-graph/1` document from real route/page declarations."""
+    """Derive a valid `products-journey-graph/1` document from real route or page declarations."""
     if not root.exists() or not root.is_dir():
         raise ValueError(f"route root is not an existing directory: {root}")
     discovered = _discover_routes(root)
@@ -84,7 +84,7 @@ def derive_journey_graph_from_routes(
 
     node_ids = [nid for nid, _ in discovered]
     selected_entry = entry_node if entry_node in node_ids else node_ids[0]
-    goal_set = [g for g in goal_terminals if g in node_ids]
+    goal_set = [g for g in objective_terminals if g in node_ids]
     terminal_ids = goal_set if goal_set else [node_ids[-1]]
     terminal_lookup = set(terminal_ids)
 
@@ -120,7 +120,7 @@ def derive_journey_graph_from_routes(
         "edges": edges,
         "entry_node": selected_entry,
         "format": JOURNEY_GRAPH_FORMAT,
-        "goal_terminals": list(terminal_ids),
+        "objective_terminals": list(terminal_ids),
         "journey_id": journey_id,
         "lens": lens,
         "nodes": nodes,

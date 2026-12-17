@@ -41,7 +41,7 @@
       "terms": [
         {
           "edition": "2026-11-30",
-          "owner": "managed-ai-domain-business",
+          "owner": "business-domain",
           "sha256": "6e28fd2b9d24b3170949f8e0e174f87d913718d79c044b286e1508494b0f3539",
           "terms_id": "refund"
         }
@@ -73,10 +73,10 @@
         "role": "product-owner",
         "state": "approved"
       },
-      "bytes": 3055,
+      "bytes": 3061,
       "copy_id": "code",
       "locator": "copy/code-2.json",
-      "sha256": "09066525372053cfdf8ae1293ce2acb4bc4caab212b8b3cbed63fbd025308b23",
+      "sha256": "1c24afb75410dd8cb76208619e6bacc02afc6190b605bf3d5131d40a23d1c0a7",
       "terms": []
     },
     {
@@ -492,7 +492,7 @@
   },
   "predecessor": {
     "edition": 1,
-    "sha256": "cf68d07ec8908bd2fdad7b292bebde6e9ebd5f35508c913c0dc8d510188727a7"
+    "sha256": "5c8f1d3799f64e505b2e987b714865cdcebb5e66ceb8dde041a820a28a3c14f5"
   },
   "product_id": "rivetrun",
   "routes": [

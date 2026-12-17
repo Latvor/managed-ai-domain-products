@@ -126,7 +126,7 @@ class SettingsCopyGateTests(unittest.TestCase):
             codes,
             {
                 "settings-copy-brand-literal",
-                "settings-copy-lb5-term",
+                "settings-copy-retired-term",
                 "settings-copy-origin-literal",
                 "settings-copy-retired-name",
             },
@@ -147,7 +147,7 @@ class SettingsCopyGateTests(unittest.TestCase):
         table["settings.workspace.basics.kind.label"] = "Work" + "room kind"
         manifest, _, _ = scg.export_settings_copy_manifest(cat, table)
         codes = [s.code for s in scg.settings_copy_manifest_smells(cat, manifest)]
-        self.assertEqual(codes.count("settings-copy-lb5-term"), 2)
+        self.assertEqual(codes.count("settings-copy-retired-term"), 2)
 
     def test_ck_g2_manifest_must_carry_digest_and_match_catalogue_edition(self) -> None:
         cat = _sample_catalogue()

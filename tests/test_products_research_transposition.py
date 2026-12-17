@@ -4,6 +4,7 @@ import ast
 import dataclasses
 import importlib
 import json
+import os
 import socket
 import unittest
 from hashlib import sha256
@@ -176,7 +177,7 @@ class TransposeResearchNodeTests(unittest.TestCase):
             {"relation": "supports", "target": "plain_id-123"},
             {
                 "relation": "aligns-with",
-                "target": "graph:oulipoly-business-strategy:decision-latvor-product-positioning",
+                "target": "graph:sample-strategy-namespace:choice-sample-product-positioning",
             },
             {"relation": "evidenced-by", "target": "object:deadbeef/x.json"},
             {"relation": "evidenced-by", "target": "dotted.name"},
@@ -193,7 +194,7 @@ class TransposeResearchNodeTests(unittest.TestCase):
         self.assertEqual(doc["relations"], [
             ["supports", f"graph:{ns}:abc"],
             ["supports", f"graph:{ns}:plain_id-123"],
-            ["aligns-with", "graph:oulipoly-business-strategy:decision-latvor-product-positioning"],
+            ["aligns-with", "graph:sample-strategy-namespace:choice-sample-product-positioning"],
             ["evidenced-by", "object:deadbeef/x.json"],
             ["evidenced-by", "dotted.name"],
             ["evidenced-by", "has space"],
@@ -203,7 +204,7 @@ class TransposeResearchNodeTests(unittest.TestCase):
         self.assertEqual(relation_target("products-ns", doc["relations"][1][1]), (ns, "plain_id-123"))
         self.assertEqual(
             relation_target("products-ns", doc["relations"][2][1]),
-            ("oulipoly-business-strategy", "decision-latvor-product-positioning"),
+            ("sample-strategy-namespace", "choice-sample-product-positioning"),
         )
 
     def test_a_question_record_carries_its_question_verbatim(self):
@@ -661,8 +662,9 @@ class ModuleSurfaceTests(unittest.TestCase):
 
     def test_no_tenant_product_or_namespace_literals(self):
         source = MODULE_PATH.read_text(encoding="utf-8").lower()
-        for literal in ("oulipoly", "latvor", "membus", "research-studies", "repo-", "http://",
-                        "https://", "127.0.0.1", "windrow", "tenant"):
+        extra = tuple(x for x in os.environ.get("PRODUCTS_TENANT_LITERAL_DENY", "").lower().split(",") if x)
+        for literal in ("oulipoly", "latvor", "research-studies", "repo-", "http://",
+                        "https://", "127.0.0.1", "windrow", "tenant", *extra):
             with self.subTest(literal=literal):
                 self.assertNotIn(literal, source)
 

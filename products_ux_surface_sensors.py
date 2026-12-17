@@ -189,7 +189,7 @@ _STATIC_STATE_CLAIM_RE = re.compile(
 )
 _CONDITIONAL_GUARD_RE = re.compile(r"(\?\s*$|\&\&\s*$|\bif\s*\([^)]*\)\s*\{?\s*$)")
 _BULLET_ENUM_RE = re.compile(r"(?m)^\s*[-*]\s+`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
-_METRIC_CLAIM_RE = re.compile(r"\b(\d+)\+\s+(?:other\s+)?metrics\b", re.I)
+_METRIC_CLAIM_RE = re.compile(r"\b(\d+)\+\s+(?:other\s+)?metrics(?![A-Za-z0-9_])", re.I)
 _ROUTE_URL_RE = re.compile(
     r"https://([a-z0-9.-]+)(/(?:start|mcp|sign-up|pricing|docs)\b)", re.I
 )

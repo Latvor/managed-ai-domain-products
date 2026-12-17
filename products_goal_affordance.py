@@ -1,7 +1,7 @@
 """Truthful apex goal affordance: the goal input a page shows is a live, keyboard-operable handoff.
 
 The apex of a product, its home route or its canvas, invites the visitor to state a goal. That
-invitation is truthful only when what looks like a goal input is one. `goal_affordance_smells`
+invitation is truthful only when what looks like a goal input is one. `objective_affordance_smells`
 reads captured markup:
 
 - The goal field is the drawn text field (`input` of type text or search, `textarea`, `textbox`
@@ -19,7 +19,7 @@ reads captured markup:
 - Nothing else looks like a goal input: an element that is not a field carries no placeholder,
   and no input-styled element invites typing while accepting none.
 
-`goal_handoff_report` scores a `goal-handoff-trial/1`: participants at each required viewport take
+`objective_handoff_report` scores a `objective-handoff-trial/1`: participants at each required viewport take
 one of the compared routes (for example typing the goal, or activating the preserved example)
 toward a named result. Per viewport and route it counts wrong first activations (including
 activations of the static illustration) and recovered results, and keeps the fastest route that is
@@ -55,10 +55,10 @@ __all__ = (
     "TRIAL_FORMAT",
     "GoalHandoffReport",
     "RouteResult",
-    "goal_affordance_smells",
-    "goal_handoff_report",
+    "objective_affordance_smells",
+    "objective_handoff_report",
 )
-TRIAL_FORMAT = "goal-handoff-trial/1"
+TRIAL_FORMAT = "objective-handoff-trial/1"
 TARGETS = ("goal", "example", "illustration", "other")
 ROUTE_TARGETS = frozenset({"goal", "example"})
 TEXT_TYPES = frozenset({"", "text", "search"})
@@ -144,21 +144,21 @@ def _target(field: Element, form: Element | None) -> str | None:
 def _field_smells(field: Element, document: Element, route: str, live_routes: frozenset[str] | None) -> list[Smell]:
     label = field.attrs.get("id") or field.tag
     if _dead(field):
-        return [Smell("dead-goal-prompt", route, f"goal field {label} invites a goal but accepts no input")]
+        return [Smell("dead-objective-prompt", route, f"goal field {label} invites a goal but accepts no input")]
     smells = []
     name = accessible_name(field, document)
     if not name or name == re.sub(r"\s+", " ", field.attrs.get("placeholder", "")).strip():
-        smells.append(Smell("goal-field-unnamed", route, f"goal field {label} has no name beyond its placeholder"))
+        smells.append(Smell("objective-field-unnamed", route, f"goal field {label} has no name beyond its placeholder"))
     if field.attrs.get("tabindex", "").strip().startswith("-"):
-        smells.append(Smell("goal-not-keyboard-operable", route, f"goal field {label} is taken out of the tab order"))
+        smells.append(Smell("objective-not-keyboard-operable", route, f"goal field {label} is taken out of the tab order"))
     form = _form(field)
     if form is None or not _submits(form):
-        smells.append(Smell("goal-submit-missing", route, f"goal field {label} has no form submit to hand the goal off"))
+        smells.append(Smell("objective-submit-missing", route, f"goal field {label} has no form submit to hand the goal off"))
     target = _target(field, form)
     if target is None:
-        smells.append(Smell("goal-handoff-missing", route, f"goal field {label} names no handoff target"))
+        smells.append(Smell("objective-handoff-missing", route, f"goal field {label} names no handoff target"))
     elif live_routes is not None and (urlsplit(target).path or "/") not in live_routes:
-        smells.append(Smell("goal-handoff-dead", route, f"goal field {label} hands off to {target}, which is not live"))
+        smells.append(Smell("objective-handoff-dead", route, f"goal field {label} hands off to {target}, which is not live"))
     return smells
 
 
@@ -168,7 +168,7 @@ def _example_smells(
     goal = example.attrs.get("data-example", "")
     smells = []
     if not is_control(example):
-        return [Smell("dead-goal-prompt", route, f"example {goal!r} looks selectable but is not a control")]
+        return [Smell("dead-objective-prompt", route, f"example {goal!r} looks selectable but is not a control")]
     if not _normal(goal) or _normal(goal) not in _normal(text_of(example)):
         smells.append(Smell("example-text-mismatch", route, f"example hands off {goal!r} but shows {text_of(example)!r}"))
     bound = set(example.attrs.get("aria-controls", "").split()) | set(example.attrs.get("data-fills", "").split())
@@ -221,7 +221,7 @@ def _illustration_smells(picture: Element, route: str) -> list[Smell]:
     return smells
 
 
-def goal_affordance_smells(
+def objective_affordance_smells(
     markup: str, *, route: str = "/", context: TenantContext | None = None,
     live_routes: Iterable[str] | None = None, live_capabilities: Iterable[str] | None = None,
 ) -> tuple[Smell, ...]:
@@ -238,9 +238,9 @@ def goal_affordance_smells(
     smells: list[Smell] = []
     fields = _goal_fields(document, context)
     if not fields:
-        smells.append(Smell("goal-field-missing", route, "the page offers no goal field"))
+        smells.append(Smell("objective-field-missing", route, "the page offers no goal field"))
     elif len(fields) > 1:
-        smells.append(Smell("goal-field-ambiguous", route, f"the page offers {len(fields)} goal fields"))
+        smells.append(Smell("objective-field-ambiguous", route, f"the page offers {len(fields)} goal fields"))
     for field in fields:
         smells += _field_smells(field, document, route, routes)
     goal_ids = frozenset(f.attrs["id"] for f in fields if f.attrs.get("id"))
@@ -254,14 +254,14 @@ def goal_affordance_smells(
         if "data-example" in element.attrs:
             smells += _example_smells(element, goal_ids, route, capabilities)
         elif not _text_field(element) and ("placeholder" in element.attrs or "aria-placeholder" in element.attrs):
-            smells.append(Smell("dead-goal-prompt", route, f"{element.tag} shows a placeholder but is not a field"))
+            smells.append(Smell("dead-objective-prompt", route, f"{element.tag} shows a placeholder but is not a field"))
         elif (
             _looks_like_input(element) and not is_control(element) and not _text_field(element)
             and element.tag != "label" and not any(a.tag == "label" for a in ancestors(element))
             and not any(_text_field(e) for e in walk(element))
             and _TYPING_CUE.search(text_of(element)) and drawn(element)
         ):
-            smells.append(Smell("dead-goal-prompt", route, f"{element.tag} is styled as an input and invites typing"))
+            smells.append(Smell("dead-objective-prompt", route, f"{element.tag} is styled as an input and invites typing"))
     return ordered(smells)
 
 
@@ -339,10 +339,10 @@ def _results(sessions: Sequence[_Session], viewports: Sequence[ViewportClass], r
     return results
 
 
-def goal_handoff_report(
+def objective_handoff_report(
     trial: Mapping, *, viewports: Sequence[ViewportClass] = DEFAULT_VIEWPORTS, min_accuracy: float = 1.0,
 ) -> GoalHandoffReport:
-    """Score a `goal-handoff-trial/1`: wrong first activations, recovered results and the kept route.
+    """Score a `objective-handoff-trial/1`: wrong first activations, recovered results and the kept route.
 
     The trial names the `named_result` participants must recover, the preserved `example` text,
     and its compared `routes`, each mapped to the target a correct first activation hits (`goal` or
@@ -388,7 +388,7 @@ def goal_handoff_report(
             smells.append(Smell("illustration-activated", label, f"{result.viewport} {result.route}: {result.illustration_first} first activation(s) hit the static illustration"))
     for viewport in viewports:
         if not any(s.keyboard and s.recovered and s.viewport == viewport.name for s in sessions):
-            smells.append(Smell("goal-not-keyboard-operable", label, f"{viewport.name}: no keyboard session recovered the named result"))
+            smells.append(Smell("objective-not-keyboard-operable", label, f"{viewport.name}: no keyboard session recovered the named result"))
     accurate = {
         route: [r for r in results if r.route == route]
         for route in routes

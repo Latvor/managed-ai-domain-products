@@ -17,7 +17,7 @@ from products_ux_surface_sensors import detect_u4_file
 
 
 def test_journey_profiler_orthogonal_recovery_surface_hop_and_goal_terminal() -> None:
-    """Seeded with the eval-console-165e5b0-20261203 graph shape."""
+    """Seeded with the shape of a recorded console graph."""
     graph = {
         "format": JOURNEY_GRAPH_FORMAT,
         "journey_id": "console-onboarding-activation",
@@ -29,7 +29,7 @@ def test_journey_profiler_orthogonal_recovery_surface_hop_and_goal_terminal() ->
         },
         "entry_node": "pilot-request",
         "terminal_nodes": ["support", "activated"],
-        "goal_terminals": ["activated"],
+        "objective_terminals": ["activated"],
         "nodes": [
             {
                 "id": "pilot-request",
@@ -113,7 +113,7 @@ def test_journey_profiler_orthogonal_recovery_surface_hop_and_goal_terminal() ->
     assert "missing-recovery-path" not in codes
     assert "unmodeled-surface-hop" not in codes
     assert report["end_to_end_path"] == ["pilot-request", "pairing-offer", "activated"]
-    assert report["goal_terminals"] == ["activated"]
+    assert report["objective_terminals"] == ["activated"]
 
 
 def test_derive_journey_graph_from_routes_profiles_cleanly(tmp_path: Path) -> None:
@@ -126,11 +126,11 @@ def test_derive_journey_graph_from_routes_profiles_cleanly(tmp_path: Path) -> No
         tmp_path,
         journey_id="derived-console",
         entry_node="route-home",
-        goal_terminals=("route-runtime",),
+        objective_terminals=("route-runtime",),
     )
     report = profile_journey_graph(graph)
     assert report["anomalies"] == []
-    assert report["goal_terminals"] == ["route-runtime"]
+    assert report["objective_terminals"] == ["route-runtime"]
     assert "route-runtime" in report["end_to_end_path"]
 
 

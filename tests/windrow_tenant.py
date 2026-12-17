@@ -40,7 +40,7 @@ RETIRED_PRODUCTS = tuple("".join(p) for p in (("Fold", "leaf"), ("Ash", "craft")
 REJECTED_PRODUCTS = tuple("".join(p) for p in (("Clear", "purl"), ("Pale", "wake"), ("Fern", "sprocket"), ("Crag", "well")))
 IDENTITY_PLATFORMS = {
     "Nor" + "thkey": ["ak-[a-z]"],
-    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
+    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v[0-9]-c-login"],
     "Glass" + "pass": ["gp-lock"],
     "Hearth" + "sign": ["hearthsign-"],
     "Sign" + "port": [],
@@ -66,8 +66,8 @@ SUPERVISION_FRAMINGS = (
     rf"\b(?:{'|'.join(_SUPERVISE)})\s+{_DET}{_ADJ}{_AGENT}",
 )
 PILLARS = {
-    "goal-driven autonomous execution": {
-        "goal": [r"goals?|goal-driven|objectives?"],
+    "objective-driven autonomous execution": {
+        "goal": [r"goals?|objective-driven|objectives?"],
         "autonomous": [
             r"autonomous(?:ly)?|on\s+(?:their|its)\s+own|by\s+themselves|unattended",
             r"without\s+(?:supervision|hand-holding|babysitting)",
@@ -81,8 +81,8 @@ PILLARS = {
 COPY_RULES = {
     "retired-term": [["work" + "room"], ["work" + "rooms"], ["se" + "at"], ["se" + "ats"]],
     "internal-vocabulary": [
-        ["membus"], ["cw-task"], ["ledger"], ["frontier"], ["namespace"], ["swarm"], ["pushscreen"],
-        ["falsifier"], ["prediction-id"], ["lease", "generation"], ["epistemic"], ["winwatch"],
+        ["relaybus"], ["cw-task"], ["ledger"], ["frontier"], ["namespace"], ["swarm"], ["shipscreen"],
+        ["falsifier"], ["prediction-id"], ["lease", "generation"], ["epistemic"], ["viewwatch"],
     ],
     "retired-chrome": [
         ["draft", "it"], ["preview", "draft"], ["say", "what", "you", "want"], ["read", "as", "a", "list"],
@@ -91,7 +91,7 @@ COPY_RULES = {
         ["new", "work", "appears", "on", "the", "map"], ["checkpoint", "recovery"],
     ],
     "retired-positioning": [["say", "what", "you", "want"], ["cold", "resume"]],
-    "internal-id": [r"\b(?:ws-(?:agy|scout)-[a-z0-9-]+|FD-\d{1,3}|LB\d{1,2}|RU\d{1,3}[A-Z]?)\b"],
+    "internal-id": [r"\b(?:wk-(?:alpha|beta)-[a-z0-9-]+|QD-\d{1,3}|ZB\d{1,2}|RN\d{1,3}[A-Z]?)\b"],
     "refused-framing": list(SUPERVISION_FRAMINGS),
 }
 CANVAS = {
@@ -151,7 +151,7 @@ def records() -> list[dict]:
             })
             for use, rules in COPY_RULES.items()
         ),
-        _decision("decision-positioning-pillars", _record("positioning", "products-positioning", {
+        _decision("choice-positioning-pillars", _record("positioning", "products-positioning", {
             "positioning_id": "rivetrun-positioning",
             "pillars": [{"pillar": name, "facets": facets} for name, facets in PILLARS.items()],
         })),

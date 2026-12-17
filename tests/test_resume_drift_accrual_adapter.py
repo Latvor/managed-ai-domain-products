@@ -84,7 +84,7 @@ def _cohort(opportunities: list[dict], *, cohort_id: str = "cohort-1", readback_
         "cohort_id": cohort_id,
         "promise": dict(PROMISE),
         "release": dict(RELEASE),
-        "horizon": {"task_sla_seconds": SLA, "telemetry_grace_seconds": GRACE},
+        "horizon": {"job_sla_seconds": SLA, "telemetry_grace_seconds": GRACE},
         "readback_at": readback_at,
         "opportunities": opportunities,
     }

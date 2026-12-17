@@ -80,10 +80,10 @@ class PositioningGateTest(unittest.TestCase):
     def test_home_must_show_both_pillars(self):
         smells = positioning_smells({"/": html("<h1>Explore every agent's work on one live map.</h1>")}, context=WINDROW)
         self.assertEqual([(s.code, s.route) for s in smells], [("ungrounded-positioning", "/")])
-        self.assertEqual(smells[0].detail, "does not show goal-driven autonomous execution; missing goal, autonomous")
+        self.assertEqual(smells[0].detail, "does not show objective-driven autonomous execution; missing goal, autonomous")
         thin = missing_pillars("Set a goal; agents finish it on their own.", PILLARS)
         self.assertEqual(thin, {"visual exploration": ["visual", "exploration"]})
-        self.assertEqual(sorted(p.name for p in PILLARS), ["goal-driven autonomous execution", "visual exploration"])
+        self.assertEqual(sorted(p.name for p in PILLARS), ["objective-driven autonomous execution", "visual exploration"])
 
     def test_positioned_routes_are_configurable_and_hidden_copy_does_not_count(self):
         hidden = html(f'<h1>Plans</h1><p hidden>{HERO}</p>')

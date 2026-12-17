@@ -30,4 +30,4 @@ Validate and profile `products-journey-graph/1` documents (`schemas/products-jou
 python -B products_journey_profiler.py profile --journey JOURNEY-GRAPH.json
 ```
 
-All baseline journey profiling is deterministic, read-only, pure standard library, tenant-agnostic, and exits `0` on valid contracts or `2` on invalid JSON or violated invariants; growth-bounds profiling loads `managed-ai-domain-sdk` under the same exit contract.
+All baseline journey profiling is deterministic, read-only, pure standard library, tenant-agnostic, and exits `0` on valid contracts or `2` on invalid JSON or violated invariants; growth-bounds profiling loads the domain SDK under the same exit contract.

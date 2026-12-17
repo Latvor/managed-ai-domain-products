@@ -405,7 +405,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         }
         for mode, seam_domain in (("journey", "ai-system-building"), ("journey_free", "coordination")):
             doc = _clean_multi_surface_journey()
-            doc["goal_terminals"] = ["n-pr-merged"]
+            doc["objective_terminals"] = ["n-pr-merged"]
             doc["workload_mode"] = mode
             doc["distribution_envelope"] = {
                 "envelope_id": f"env-{mode}",
@@ -436,7 +436,7 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
 
             report = profiler.profile_journey_graph(doc)
             self.assertEqual(report["anomalies"], [])
-            self.assertEqual(report["goal_terminals"], ["n-pr-merged"])
+            self.assertEqual(report["objective_terminals"], ["n-pr-merged"])
             self.assertEqual(report["workload_mode"], mode)
             self.assertEqual(report["distribution_envelope"]["envelope_id"], f"env-{mode}")
             self.assertEqual(report["rejoin_overlaps"][0]["domain"], seam_domain)
@@ -550,14 +550,14 @@ class ProductsJourneyProfilerTests(unittest.TestCase):
         self.assertIn(("unverified-product-code-seam", "n-gated"), codes_by_node)
         self.assertTrue(rep["compass_rejoin_required"])
 
-        # Goal reachable only via an error edge must emit unreachable-goal-terminal.
+        # Goal reachable only via an error edge must emit unreachable-objective-terminal.
         err_only = _clean_multi_surface_journey()
         err_only["edges"] = [
             {"source": "n-web-start", "target": "n-pr-merged", "kind": "error", "probability": 1.0, "hop_overhead": 1.0}
         ]
         rep_err = profiler.profile_journey_graph(err_only)
         self.assertIsNone(rep_err["end_to_end_cost"])
-        self.assertIn("unreachable-goal-terminal", {a["code"] for a in rep_err["anomalies"]})
+        self.assertIn("unreachable-objective-terminal", {a["code"] for a in rep_err["anomalies"]})
 
     def test_schema_closure_nonfinite_cost_and_cli_overflow_exit_2(self) -> None:
         # Unknown node key, invalid triad mechanism, non-string model_floor, string bool, null optionals.

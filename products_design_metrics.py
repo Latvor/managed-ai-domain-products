@@ -41,7 +41,7 @@ from products_capture_fidelity import (
     ProductCapture,
     ProductCaptureManifest,
     Scene,
-    frontier_radius,
+    horizon_radius,
 )
 from products_page_reading import Smell, ordered
 
@@ -81,7 +81,7 @@ def _continuity(capture: ProductCapture, scene: Scene) -> float | None:
 
 
 def _goal_radius(capture: ProductCapture, scene: Scene) -> float | None:
-    radii = [frontier_radius(scene, g) for g in scene.goals]
+    radii = [horizon_radius(scene, g) for g in scene.goals]
     return min(radii) if radii else None
 
 

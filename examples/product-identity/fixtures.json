@@ -318,7 +318,7 @@
             "code-graph-health-maintenance": "Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0",
             "code-graph-health-measured": "Not illustrative: these labels and counts come from Windrow's own research graph, each traced to a commit and a graph record on the receipts page.",
             "code-graph-health-miss": "One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.",
-            "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
+            "code-graph-health-qualified": "19 of 20 held-out records labeled correctly at the qualifying profiler revision; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.",
             "code-health-lede": "Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.",
             "code-lede": "Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.",
             "code-numbers": "Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16",
@@ -335,7 +335,7 @@
             },
             {
               "copy_id": "code",
-              "sha256": "09066525372053cfdf8ae1293ce2acb4bc4caab212b8b3cbed63fbd025308b23"
+              "sha256": "1c24afb75410dd8cb76208619e6bacc02afc6190b605bf3d5131d40a23d1c0a7"
             },
             {
               "copy_id": "domains",
@@ -349,7 +349,7 @@
           "edition": {
             "edition": 2,
             "product_id": "rivetrun",
-            "sha256": "b5693a2307d2733fc2af1916ed41b42dfafb59a43cdf768aed9f3e718fc596e3"
+            "sha256": "5c48ac6904a8ed93faba06a49c523be3eda32a322f294be9df9720327ceafea8"
           },
           "identity": {
             "display_name": "Rivetrun",
@@ -362,7 +362,7 @@
               "legal_name": "Windrow LLC"
             }
           },
-          "publication_sha256": "82632ad4ed0b7303c852ce2a61a35fcea33823b2cd5b4d03245097d16d0f3bd1",
+          "publication_sha256": "d448538a42203404bab520f447d78d6016d438213f2f3fc73817da56128f2515",
           "routes": [
             "/",
             "/code/",
@@ -611,7 +611,7 @@
           "edition": {
             "edition": 1,
             "product_id": "rivetrun",
-            "sha256": "cf68d07ec8908bd2fdad7b292bebde6e9ebd5f35508c913c0dc8d510188727a7"
+            "sha256": "5c8f1d3799f64e505b2e987b714865cdcebb5e66ceb8dde041a820a28a3c14f5"
           },
           "identity": {
             "display_name": "Rivetrun",
@@ -624,7 +624,7 @@
               "legal_name": "Windrow LLC"
             }
           },
-          "publication_sha256": "918f33f9d558bc7178f49706c86d1d77cd8ef682763236d22102b78fd18c706f",
+          "publication_sha256": "25827821059e8daa56b39a6936d0ce94da450729ddddd7d04f03a3e725267c8b",
           "routes": [
             "/",
             "/code/",
@@ -667,7 +667,7 @@
     {
       "custody_overrides": {
         "copy/code-2.json": {
-          "utf8": "{\n  \"copy_id\": \"code\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"code-bottlenecks-lede\": \"A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.\",\n    \"code-canvas-lede\": \"Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.\",\n    \"code-fixture\": \"The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.\",\n    \"code-graph-health-labels\": \"Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2\",\n    \"code-graph-health-lede\": \"Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.\",\n    \"code-graph-health-maintenance\": \"Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0\",\n    \"code-graph-health-measured\": \"Not illustrative: these labels and counts come from a research graph, each traced to a commit and a graph record on the receipts page.\",\n    \"code-graph-health-miss\": \"One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.\",\n    \"code-graph-health-qualified\": \"19 of 20 held-out records labeled correctly at semantic-profiler 007f193 ; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.\",\n    \"code-health-lede\": \"Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.\",\n    \"code-lede\": \"Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.\",\n    \"code-numbers\": \"Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16\",\n    \"code-profiling-lede\": \"Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.\",\n    \"code-relationships-lede\": \"Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.\"\n  }\n}\n"
+          "utf8": "{\n  \"copy_id\": \"code\",\n  \"format\": \"products-approved-copy/1\",\n  \"nodes\": {\n    \"code-bottlenecks-lede\": \"A bottleneck is a large file that many others depend on and that changes often. Splitting or merging code moves its rank.\",\n    \"code-canvas-lede\": \"Each request below opens the same view as the controls beside it. The layout stays put when the lens changes.\",\n    \"code-fixture\": \"The charts below are illustrative, for an invented parcel-routing service. No profiler run produced them yet. The work graph block marked measured is the exception.\",\n    \"code-graph-health-labels\": \"Four structural labels, healthy first Label What it marks Held-out records labeled correctly Healthy composed container One purpose, two or more live atomic children reached by declared composition, and nothing of its own left uncovered. 2 of 2 Overladen god node Two or more obligations with different owners, tests or acceptance packed into one record, such as a bundle of predictions. 2 of 2 Giant research report A research body holding three or more independently revisable findings, with their grounds, that are not yet children of their own. 3 of 3 Hollow file-pointer wrapper A record whose answer lives in a file it points to, with no usable content and no semantic children of its own. 1 of 2\",\n    \"code-graph-health-lede\": \"Agents record what they find in a graph. That graph is measured too: overloaded records, predictions that bundle several claims, and records that only point to a file.\",\n    \"code-graph-health-maintenance\": \"Giant research reports decomposed 94 Compound forecasts decomposed 13 Records reaching their goal within two links 100% Raw carriers left 0 Attributable lint 0 New cycles between records 0\",\n    \"code-graph-health-measured\": \"Not illustrative: these labels and counts come from a research graph, each traced to a commit and a graph record on the receipts page.\",\n    \"code-graph-health-miss\": \"One miss. A file pointer whose only other link reaches another file pointer was labeled atomic: a resolved pointer child counts as a semantic child.\",\n    \"code-graph-health-qualified\": \"19 of 20 held-out records labeled correctly at the qualifying profiler revision; 13 of 13 same-degree pairs told apart; 3 abstentions name the missing witness.\",\n    \"code-health-lede\": \"Each revision's counts on one shared axis: import cycles, shortcuts past a boundary, files over 1,000 lines, suppressed findings, and whether each gate passed.\",\n    \"code-lede\": \"Planned: Rivetrun profiles each revision of a connected repository and keeps the findings over time.\",\n    \"code-numbers\": \"Modules 11 Import cycles 1 Open findings 5 At revision 6, 2026-11-16\",\n    \"code-profiling-lede\": \"Width shows how much code a change has to read, in tokens; shade shows the hotspot score. Test-suite and agent work times appear only where measured.\",\n    \"code-relationships-lede\": \"Modules and the imports between them, with cycles, shortcuts past a boundary, files that change together without importing each other, and durable writes.\"\n  }\n}\n"
         }
       },
       "edition": "rivetrun-edition-2.json",
@@ -713,8 +713,8 @@
       "sha256": "c1728ba2aa5889eea92be8221dc24117fa46497bb91e4d0e6c827f55d57208fb"
     },
     "custody/copy/code-2.json": {
-      "bytes": 3055,
-      "sha256": "09066525372053cfdf8ae1293ce2acb4bc4caab212b8b3cbed63fbd025308b23"
+      "bytes": 3061,
+      "sha256": "1c24afb75410dd8cb76208619e6bacc02afc6190b605bf3d5131d40a23d1c0a7"
     },
     "custody/copy/domains.json": {
       "bytes": 229,
@@ -725,20 +725,20 @@
       "sha256": "cceef9e090c1122d78796f770ec29bfeb80020b9cb73f52365b78324f01e947d"
     },
     "rivetrun-edition-1.json": {
-      "bytes": 9285,
-      "sha256": "cf68d07ec8908bd2fdad7b292bebde6e9ebd5f35508c913c0dc8d510188727a7"
+      "bytes": 9274,
+      "sha256": "5c8f1d3799f64e505b2e987b714865cdcebb5e66ceb8dde041a820a28a3c14f5"
     },
     "rivetrun-edition-2.json": {
-      "bytes": 16079,
-      "sha256": "b5693a2307d2733fc2af1916ed41b42dfafb59a43cdf768aed9f3e718fc596e3"
+      "bytes": 16068,
+      "sha256": "5c48ac6904a8ed93faba06a49c523be3eda32a322f294be9df9720327ceafea8"
     },
     "rivetrun-publication-1.json": {
       "bytes": 562,
-      "sha256": "918f33f9d558bc7178f49706c86d1d77cd8ef682763236d22102b78fd18c706f"
+      "sha256": "25827821059e8daa56b39a6936d0ce94da450729ddddd7d04f03a3e725267c8b"
     },
     "rivetrun-publication-2.json": {
       "bytes": 697,
-      "sha256": "82632ad4ed0b7303c852ce2a61a35fcea33823b2cd5b4d03245097d16d0f3bd1"
+      "sha256": "d448538a42203404bab520f447d78d6016d438213f2f3fc73817da56128f2515"
     },
     "rivetrun-served-20261201.json": {
       "bytes": 4002,
@@ -976,7 +976,7 @@
         "authorized delivery",
         "release selection"
       ],
-      "terms_owner": "managed-ai-domain-business"
+      "terms_owner": "business-domain"
     }
   }
 }

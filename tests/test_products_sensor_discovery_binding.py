@@ -224,14 +224,16 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
 
         sdk_src = next(
             (
-                anc / "managed-ai-domain-sdk" / "trunk" / "src"
+                sibling / "trunk" / "src"
                 for anc in DOMAIN_ROOT.resolve().parents[:4]
-                if (anc / "managed-ai-domain-sdk" / "trunk" / "src" / "managed_ai_domain_sdk").is_dir()
+                if anc.is_dir()
+                for sibling in sorted(anc.iterdir())
+                if (sibling / "trunk" / "src" / "managed_ai_domain_sdk").is_dir()
             ),
             None,
         )
         if sdk_src is None:
-            self.skipTest("sibling managed-ai-domain-sdk not present")
+            self.skipTest("sibling domain SDK checkout not present")
 
         if str(sdk_src) not in sys.path:
             sys.path.insert(0, str(sdk_src))

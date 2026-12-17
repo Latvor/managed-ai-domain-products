@@ -15,7 +15,7 @@ from managed_ai_information.store.query.capability_scope import (
     capability_rollup_scope,
 )
 
-PROFILE_SHA256 = "556ed51e5211df0570ef9adefa5449e03315e05d7a8bd48f4e23846d1bb18ac9"
+PROFILE_SHA256 = "83e2d83298e65effdf76ec8f1e9434cf8e3140dd8dd69587a1a367dd3fc2e831"
 COVERAGE_PROFILE = f"products/capability-coverage@{PROFILE_SHA256}"
 SCOPE_KIND = "products-capability-scope"
 

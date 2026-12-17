@@ -45,7 +45,7 @@ from products_page_reading import Smell, ordered
 from products_tenant_context import TenantContext, TenantContextError
 
 __all__ = (
-    "GOAL_KIND",
+    "OBJECTIVE_KIND",
     "MANIFEST_FORMAT",
     "MATURITY",
     "OBSERVATION_FORMAT",
@@ -60,7 +60,7 @@ __all__ = (
     "Scene",
     "SceneNode",
     "capture_fidelity_smells",
-    "frontier_radius",
+    "horizon_radius",
     "read_manifest",
     "read_scene",
     "replay_smells",
@@ -72,7 +72,7 @@ SCENE_FORMAT = "product-scene/1"
 OBSERVATION_FORMAT = "product-capture-observation/1"
 # The only way of observing a capture that counts as provenance: a run of the real product.
 PRODUCT_RUN = "product-run"
-GOAL_KIND = "goal"
+OBJECTIVE_KIND = "goal"
 MATURITY = ("established", "integrated", "predicted", "revised")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _COMMIT = re.compile(r"^[0-9a-f]{7,64}$")
@@ -173,7 +173,7 @@ class Scene:
 
     @property
     def goals(self) -> tuple[SceneNode, ...]:
-        return tuple(n for n in self.nodes if n.kind == GOAL_KIND)
+        return tuple(n for n in self.nodes if n.kind == OBJECTIVE_KIND)
 
 
 def _fail(subject: str, problem: str) -> CaptureManifestError:
@@ -330,8 +330,8 @@ def read_scene(data: bytes, subject: str = "scene") -> Scene:
     _unique(nodes, lambda n: n.node_id, subject)
     if sum(n.apex for n in nodes) > 1:
         raise _fail(subject, "at most one node is the apex goal")
-    if any(n.apex and n.kind != GOAL_KIND for n in nodes):
-        raise _fail(subject, f"only a {GOAL_KIND} node can be the apex goal")
+    if any(n.apex and n.kind != OBJECTIVE_KIND for n in nodes):
+        raise _fail(subject, f"only a {OBJECTIVE_KIND} node can be the apex goal")
     edges = _edges(content, {n.node_id for n in nodes}, subject)
     return Scene(_text(content, "view", subject), frame["width"], frame["height"], nodes, edges)
 
@@ -353,7 +353,7 @@ def structure_digest(scene: Scene) -> str:
     return sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def frontier_radius(scene: Scene, node: SceneNode) -> float:
+def horizon_radius(scene: Scene, node: SceneNode) -> float:
     """How far out a node's centre sits: 0 at the frame centre, 1 on its nearest edge.
 
     The frame is normalised to [-1, 1] on both axes and the radius is the larger of the two
@@ -378,19 +378,19 @@ class _Limits:
 def _goal_smells(scene: Scene, where: str, route: str, limits: _Limits) -> list[Smell]:
     """Goals sit out on the outer frontier, beyond the work they pull outward."""
     smells = []
-    work = [frontier_radius(scene, n) for n in scene.nodes if n.kind != GOAL_KIND]
+    work = [horizon_radius(scene, n) for n in scene.nodes if n.kind != OBJECTIVE_KIND]
     for goal in scene.goals:
         name = f"{where}: {'apex goal' if goal.apex else 'goal'} {goal.node_id!r}"
         x, y, w, h = goal.box
-        radius = frontier_radius(scene, goal)
+        radius = horizon_radius(scene, goal)
         if x >= scene.width or y >= scene.height or x + w <= 0 or y + h <= 0:
-            smells.append(Smell("goal-offscreen", route, f"{name} lies outside the {scene.width}x{scene.height} frame"))
+            smells.append(Smell("objective-offscreen", route, f"{name} lies outside the {scene.width}x{scene.height} frame"))
         elif radius < limits.centre_radius:
-            smells.append(Smell("goal-center-pinned", route, f"{name} is pinned at the centre (radius {radius:.2f}); goals live on the outer frontier"))
+            smells.append(Smell("objective-center-pinned", route, f"{name} is pinned at the centre (radius {radius:.2f}); goals live on the outer frontier"))
         elif radius < limits.frontier:
-            smells.append(Smell("goal-not-on-frontier", route, f"{name} sits at radius {radius:.2f}, inside the {limits.frontier:.2f} outer frontier"))
+            smells.append(Smell("objective-not-on-frontier", route, f"{name} sits at radius {radius:.2f}, inside the {limits.frontier:.2f} outer frontier"))
         elif work and max(work) > radius:
-            smells.append(Smell("goal-inside-work", route, f"{name} at radius {radius:.2f} sits inside work at {max(work):.2f}; it pulls work outward"))
+            smells.append(Smell("objective-inside-work", route, f"{name} at radius {radius:.2f} sits inside work at {max(work):.2f}; it pulls work outward"))
     return smells
 
 
@@ -572,13 +572,13 @@ def _scene_smells(scene: PublicScene, manifest: ProductCaptureManifest, captured
     smells += _layout_smells(public, source, label, route, limits.layout_tolerance)
     apex = [g.node_id for g in source.goals if g.apex and g.node_id in scene.elided]
     if apex:
-        smells.append(Smell("goal-elided", route, f"{label}: hides the apex goal {apex[0]!r} its product capture shows"))
+        smells.append(Smell("objective-elided", route, f"{label}: hides the apex goal {apex[0]!r} its product capture shows"))
     return smells + _goal_smells(public, label, route, limits)
 
 
 def _limits(centre_radius: float, frontier: float, layout_tolerance: float) -> _Limits:
     if not 0 < centre_radius <= frontier <= 1:
-        raise ValueError("radii satisfy 0 < centre_radius <= frontier_radius <= 1")
+        raise ValueError("radii satisfy 0 < centre_radius <= horizon_radius <= 1")
     if not 0 <= layout_tolerance < 1:
         raise ValueError("layout_tolerance is a share of the frame in [0, 1)")
     return _Limits(centre_radius, frontier, layout_tolerance)
@@ -597,7 +597,7 @@ def capture_fidelity_smells(
     independent `product-capture-observation/1`, or None. `served_commit` is the product commit the
     host independently reads as served; None fails closed. A goal closer to the frame centre than
     `centre_radius` is centre-pinned, one inside `frontier` is off the outer frontier (radii as
-    `frontier_radius` measures them); a node moved more than `layout_tolerance` of the frame from
+    `horizon_radius` measures them); a node moved more than `layout_tolerance` of the frame from
     its captured place diverges. Returns an empty tuple only when every public scene qualifies.
     """
     limits = _limits(centre_radius, frontier, layout_tolerance)

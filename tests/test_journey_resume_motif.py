@@ -68,7 +68,7 @@ def _cohort(opps: list[dict], *, readback_at: float = 1000.0 + SLA + GRACE + 10)
         "cohort_id": "cohort-resume-01",
         "promise": dict(PROMISE),
         "release": dict(RELEASE),
-        "horizon": {"task_sla_seconds": SLA, "telemetry_grace_seconds": GRACE},
+        "horizon": {"job_sla_seconds": SLA, "telemetry_grace_seconds": GRACE},
         "readback_at": readback_at,
         "opportunities": opps,
     }
@@ -311,7 +311,7 @@ class DistinctOutcomeTests(unittest.TestCase):
     def test_owner_verified_explanations_are_not_drift(self) -> None:
         for kind, status, extra in (
             ("user_switch", motif.STATUS_USER_SWITCH, {}),
-            ("task_withdrawn", motif.STATUS_TASK_WITHDRAWN, {}),
+            ("job_withdrawn", motif.STATUS_TASK_WITHDRAWN, {}),
             ("promise_revised", motif.STATUS_PROMISE_REVISED, {"edition": "promise-ed-4"}),
         ):
             with self.subTest(kind=kind):
@@ -417,7 +417,7 @@ class InputValidationAndCliTests(unittest.TestCase):
             lambda c: c.update(format="products-resume-cohort/0"),
             lambda c: c["promise"].pop("markup_digest"),
             lambda c: c["release"].update(build_id=""),
-            lambda c: c["horizon"].update(task_sla_seconds=0),
+            lambda c: c["horizon"].update(job_sla_seconds=0),
             lambda c: c.update(readback_at=True),
             lambda c: c.update(opportunities="nope"),
             lambda c: c["opportunities"][0].pop("root_id"),

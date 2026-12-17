@@ -3,14 +3,14 @@ import unittest
 
 from capture_bundle_fixture import bundle_document, on_band, put_goal, read
 
-from products_frontier_goals import frontier_smells
+from products_frontier_goals import horizon_smells
 
 
 def found(change=None, **options):
     document = bundle_document()
     if change is not None:
         change(document)
-    return frontier_smells(read(document), **options)
+    return horizon_smells(read(document), **options)
 
 
 def codes(change=None, **options):
@@ -38,23 +38,23 @@ class PlacementTest(unittest.TestCase):
 
     def test_a_goal_at_the_centre_is_pinned_not_placed(self):
         pinned = codes(lambda d: at_reach(d, 0, 0.1))
-        self.assertIn("goal-center-pinned", pinned)
-        self.assertNotIn("goal-not-on-frontier", pinned)
-        self.assertIn("goal-center-pinned", codes(lambda d: at_reach(d, 0, 0.1), centre_share=0.2))
-        self.assertNotIn("goal-center-pinned", codes(lambda d: at_reach(d, 0, 0.1), centre_share=0.05))
+        self.assertIn("objective-center-pinned", pinned)
+        self.assertNotIn("objective-not-on-frontier", pinned)
+        self.assertIn("objective-center-pinned", codes(lambda d: at_reach(d, 0, 0.1), centre_share=0.2))
+        self.assertNotIn("objective-center-pinned", codes(lambda d: at_reach(d, 0, 0.1), centre_share=0.05))
 
     def test_a_goal_inside_the_band_is_off_the_frontier(self):
-        self.assertEqual(codes(lambda d: at_reach(d, 0, 0.8)), {"goal-not-on-frontier", "goal-placement-misstated"})
+        self.assertEqual(codes(lambda d: at_reach(d, 0, 0.8)), {"objective-not-on-frontier", "objective-placement-misstated"})
 
     def test_a_goal_beyond_the_band_is_off_the_frontier(self):
         def beyond(document):
             put_goal(document, 0, *on_band(document, document["info"]["goals"][0]["angle"], 1.5))
 
-        self.assertEqual(codes(beyond), {"goal-beyond-frontier", "goal-placement-misstated"})
+        self.assertEqual(codes(beyond), {"objective-beyond-frontier", "objective-placement-misstated"})
 
     def test_goals_sit_where_their_angle_and_band_say(self):
-        self.assertEqual(codes(lambda d: d["info"]["goals"][1].update(angle=d["info"]["goals"][1]["angle"] + 12)), {"goal-placement-misstated"})
-        self.assertEqual(codes(lambda d: d["info"]["goals"][1].update(band=1.4)), {"goal-placement-misstated"})
+        self.assertEqual(codes(lambda d: d["info"]["goals"][1].update(angle=d["info"]["goals"][1]["angle"] + 12)), {"objective-placement-misstated"})
+        self.assertEqual(codes(lambda d: d["info"]["goals"][1].update(band=1.4)), {"objective-placement-misstated"})
 
         def restated(document):
             goal = document["info"]["goals"][1]
@@ -64,7 +64,7 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(codes(restated), set())
 
     def test_goals_and_their_labels_stay_in_the_viewport(self):
-        self.assertEqual(codes(lambda d: d["info"]["goals"][0]["label"].update(x=-20)), {"goal-offscreen"})
+        self.assertEqual(codes(lambda d: d["info"]["goals"][0]["label"].update(x=-20)), {"objective-offscreen"})
 
     def test_goals_keep_apart_around_the_frontier(self):
         def crowd(document):
@@ -88,7 +88,7 @@ class WorkTest(unittest.TestCase):
             record = next(n for n in document["info"]["nodes"] if n["id"] not in depended and n["x"] > 700)
             record.update(x=1150, y=380)
 
-        self.assertEqual(codes(far), {"goal-inside-work"})
+        self.assertEqual(codes(far), {"objective-inside-work"})
 
 
 class TrajectoryTest(unittest.TestCase):
@@ -110,17 +110,17 @@ class TrajectoryTest(unittest.TestCase):
 
 class BandTest(unittest.TestCase):
     def test_the_band_is_drawn_as_stated(self):
-        self.assertEqual(codes(lambda d: d["frontier"].update(band=d["frontier"]["band"].replace("A568,362", "A540,362"))), {"frontier-misdrawn"})
-        self.assertEqual(codes(lambda d: d["frontier"]["inner"].update(rx=600)), {"frontier-misdrawn"})
+        self.assertEqual(codes(lambda d: d["frontier"].update(band=d["frontier"]["band"].replace("A568,362", "A540,362"))), {"horizon-misdrawn"})
+        self.assertEqual(codes(lambda d: d["frontier"]["inner"].update(rx=600)), {"horizon-misdrawn"})
 
     def test_the_band_stays_in_the_viewport(self):
-        self.assertIn("frontier-offscreen", codes(lambda d: d["frontier"]["outer"].update(rx=640)))
+        self.assertIn("horizon-offscreen", codes(lambda d: d["frontier"]["outer"].update(rx=640)))
 
     def test_a_canvas_without_goals_has_nothing_on_its_frontier(self):
         def no_goals(document):
             document["info"]["goals"] = []
 
-        self.assertEqual(codes(no_goals), {"goal-missing"})
+        self.assertEqual(codes(no_goals), {"objective-missing"})
 
     def test_limits_are_checked(self):
         for options in ({"centre_share": 0}, {"centre_share": 1}, {"min_goal_gap_deg": 180}, {"tolerance": -1}):

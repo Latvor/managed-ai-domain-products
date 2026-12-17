@@ -75,7 +75,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(len(WINDROW.retired_names), 7)
         self.assertEqual(WINDROW.product("rivetrun").enabled_providers, ("Birch",))
         self.assertEqual(WINDROW.canvas.route, "/atlas/")
-        self.assertIn("decision-positioning-pillars", WINDROW.sources)
+        self.assertIn("choice-positioning-pillars", WINDROW.sources)
         self.assertEqual(len(WINDROW.pillars), 2)
 
     def test_inactive_and_unrelated_records_are_skipped(self):
@@ -199,7 +199,7 @@ class SourceHygieneTest(unittest.TestCase):
         facts = {n for p in WINDROW.products for n in p.names}
         facts |= {n for m in WINDROW.marks for n in m.names} | {p.name for p in WINDROW.identity_platforms}
         facts |= {getattr(WINDROW.canvas, part) for part in ("root", "stage", "layer", "island", "intent_float", "zoom")}
-        facts |= {"chat" + "gpt", "membus", "pushscreen"}
+        facts |= {"chat" + "gpt", "relaybus", "shipscreen"}
         pattern = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(map(re.escape, facts))) + r")(?![\w-])", re.IGNORECASE)
         geometry = {MOON, *PLATES.values()}
         offenders = []

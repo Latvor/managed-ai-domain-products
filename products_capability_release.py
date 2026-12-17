@@ -73,7 +73,7 @@ class MeasureChip:
 @dataclass(frozen=True, slots=True)
 class LandingMeasures:
     contracts_unblocked: int
-    goal_segments_closed: int
+    objective_segments_closed: int
     neighborhoods_touched: int
     checks_passed: int
     checks_total: int
@@ -261,7 +261,7 @@ def _magnitude(measure: LandingMeasures | ChangeMeasure | None) -> dict:
         outer = False
         if isinstance(measure, LandingMeasures):
             counts = (
-                measure.contracts_unblocked, measure.goal_segments_closed,
+                measure.contracts_unblocked, measure.objective_segments_closed,
                 measure.neighborhoods_touched, measure.checks_total,
             )
             if (any(type(count) is not int or count < 0 for count in counts)
