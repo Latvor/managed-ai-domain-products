@@ -11,26 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOTS = json.loads(os.environ.get("REPOSITORY_ROOTS", "{}"))
 
 
-def checkout_with(package, subdir):
-    """The sibling checkout directory `subdir` that holds `package`; REPOSITORY_ROOTS may name checkouts directly."""
-    for root in ROOTS.values():
-        for cand in (Path(root) / subdir, Path(root) / "trunk" / subdir):
-            if (cand / package).is_dir():
-                return cand
-    for base in (ROOT.parent, ROOT.parents[1]):
-        if not base.is_dir():
-            continue
-        for sibling in sorted(p for p in base.iterdir() if p.is_dir()):
-            for cand in (sibling / subdir, sibling / "trunk" / subdir):
-                if (cand / package).is_dir():
-                    return cand
-    return ROOT.parent / subdir
+def checkout(repo):
+    if repo in ROOTS:
+        return Path(ROOTS[repo])
+    return next((p for p in (ROOT.parent / repo, ROOT.parents[1] / repo / "trunk")
+                 if p.is_dir()), ROOT.parent / repo)
 
 
 sys.path[:0] = [
     str(ROOT),
-    str(checkout_with("managed_ai_domain_media", "src")),
-    str(checkout_with("communication", "operations")),
+    str(checkout("managed-ai-domain-media") / "src"),
+    str(checkout("managed-ai-domain-writing") / "operations"),
 ]
 
 from managed_ai_domain_media import tenant_context as media
