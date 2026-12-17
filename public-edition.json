@@ -160,8 +160,8 @@
     "declared_tests_without_siblings": 457,
     "production_modules": 70,
     "production_modules_without_siblings": 36,
-    "test_modules": 62,
-    "test_modules_without_siblings": 30
+    "test_modules": 63,
+    "test_modules_without_siblings": 31
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
@@ -172,11 +172,9 @@
       "skips_without": []
     },
     "bindings/conformance/test_products_handoff_adapter.py": {
-      "declared_tests": 49,
+      "declared_tests": 47,
       "needs": [],
-      "skips_without": [
-        "managed_ai_domain_sdk"
-      ]
+      "skips_without": []
     },
     "bindings/conformance/test_products_motif_accrual_bridge.py": {
       "declared_tests": 3,
@@ -350,6 +348,13 @@
       "declared_tests": 22,
       "needs": [],
       "skips_without": []
+    },
+    "tests/test_products_handoff_sdk.py": {
+      "declared_tests": 2,
+      "needs": [],
+      "skips_without": [
+        "managed_ai_domain_sdk"
+      ]
     },
     "tests/test_products_identity.py": {
       "declared_tests": 13,
