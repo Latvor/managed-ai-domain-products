@@ -19,6 +19,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BINDINGS_DIR = REPO_ROOT / "bindings"
 BINDING_MANIFEST = BINDINGS_DIR / "binding.json"
+if not BINDING_MANIFEST.is_file():  # the standalone edition keeps the full binding as an inert reference copy
+    BINDING_MANIFEST = REPO_ROOT / "reference" / "full-domain" / "binding.reference.json"
 
 FORBIDDEN_IMPORT_ROOTS = frozenset({
     "asyncio",
@@ -195,7 +197,7 @@ def test_binding_manifest_declares_expected_port_effects() -> None:
 
 def test_live_products_binding_ports_and_common_respect_ast_boundaries() -> None:
     if (REPO_ROOT / "SUBSET.json").is_file():
-        pytest.skip("the binding ports import the domain SDK and are not in this subset tree")
+        pytest.skip("the binding ports import the domain SDK and are not in the standalone edition")
     manifest = _load_manifest()
     for port_name, spec in manifest["ports"].items():
         rel_path = spec["entry"].split(":", 1)[0]

@@ -750,7 +750,10 @@ def test_route_definitions_are_validated():
 
 
 def test_route_can_pin_the_real_products_binding_edition():
-    binding = sha((BINDINGS / "binding.json").read_bytes())
+    path = BINDINGS / "binding.json"
+    if not path.is_file():  # the standalone edition keeps the full binding as an inert reference copy
+        path = BINDINGS.parent / "reference" / "full-domain" / "binding.reference.json"
+    binding = sha(path.read_bytes())
     route = opportunity_route(receiver_binding=binding).validate()
     store = Store()
     edition = opportunity_edition(store)

@@ -277,7 +277,10 @@ def test_zero_platform_internal_imports(path, allowed_extra):
 
 
 def test_module_is_not_a_binding_port():
-    manifest = (MODULE_PATH.parent / "binding.json").read_text(encoding="utf-8")
+    path = MODULE_PATH.parent / "binding.json"
+    if not path.is_file():  # the standalone edition keeps the full binding as an inert reference copy
+        path = MODULE_PATH.parent.parent / "reference" / "full-domain" / "binding.reference.json"
+    manifest = path.read_text(encoding="utf-8")
     assert "self_improvement_loop" not in manifest
 
 

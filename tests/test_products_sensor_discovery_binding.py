@@ -24,6 +24,8 @@ CONTRACT_DOC = DOMAIN_ROOT / "practices" / "sensor-discovery-and-orthogonal-basi
 SCHEMA_DOC = DOMAIN_ROOT / "schemas" / "products-sensor-binding.json"
 CATALOGUE_PATH = DOMAIN_ROOT / "catalogue.json"
 DOMAIN_PATH = DOMAIN_ROOT / "domain.json"
+if not DOMAIN_PATH.is_file():  # the standalone edition keeps the full domain descriptor as an inert reference copy
+    DOMAIN_PATH = DOMAIN_ROOT / "reference" / "full-domain" / "domain.reference.json"
 CREATE_FLAGS = (
     getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
 )
