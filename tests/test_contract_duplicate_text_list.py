@@ -1,49 +1,21 @@
 """Verify the shared text-list validator at the three domain entry points."""
 
-import importlib.util
-import json
-import os
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _sibling_sources
 
-ROOT = Path(__file__).resolve().parents[1]
-# The Media and Writing readers live in sibling packages that are not published to an index. Their
-# source directories come from configuration: `MANAGED_AI_SIBLING_SRC` (a path-separator list) and
-# `REPOSITORY_ROOTS` (a JSON map to checkout roots). Failing both, the directories next to this one
-# are probed for the packages by what they contain, not by what they are called.
-WANTED = ("managed_ai_domain_media", "communication", "managed_ai_domain_runtime")
-ROOTS = json.loads(os.environ.get("REPOSITORY_ROOTS", "{}"))
-
-
-def _holds_wanted(directory):
-    return any((directory / name).is_dir() for name in WANTED)
-
-
-def sibling_sources():
-    found = [Path(p) for p in os.environ.get("MANAGED_AI_SIBLING_SRC", "").split(os.pathsep) if p.strip()]
-    checkouts = [Path(value) for value in ROOTS.values()]
-    for parent in (ROOT.parent, ROOT.parents[1]):
-        checkouts += [child for child in sorted(parent.iterdir()) if child.is_dir()]
-    for checkout in checkouts:
-        for base in (checkout, checkout / "trunk"):
-            found += [base / part for part in ("src", "operations") if _holds_wanted(base / part)]
-    return found
-
-
-sys.path[:0] = [str(ROOT), *dict.fromkeys(str(path) for path in sibling_sources())]
-_missing = [name for name in WANTED if importlib.util.find_spec(name) is None]
-if _missing:
-    raise unittest.SkipTest(
-        "needs sibling import modules that are not importable: " + ", ".join(_missing)
-        + " (set MANAGED_AI_SIBLING_SRC to their source directories)"
-    )
+_sibling_sources.require("managed_ai_domain_media", "communication", "managed_ai_domain_runtime", "managed_ai_information")
 
 from managed_ai_domain_media import tenant_context as media
 from communication import tenant_context as writing
 from managed_ai_domain_runtime.wire_values import mapping_text_list
+from managed_ai_information.core.wire_values import mapping_text
+from managed_ai_information.store.domain_api import decode_domain_record
 import products_tenant_context as products
+import products_wire
 
 
 def product_aliases(fields):
@@ -71,11 +43,11 @@ def writing_names(fields):
 
 class SharedTextListContract(unittest.TestCase):
     def test_wrapper_normalization_and_public_policy(self):
-        # Products and Media bind the shared runtime validator itself. Writing
-        # carries its own reader without the runtime dependency, so it must
+        # Media binds the shared runtime validator itself. Products and Writing
+        # carry their own readers without the sibling dependency, so each must
         # match the shared validator value for value and message for message.
         consumers = (
-            (products, "aliases", product_aliases, ("b", "a", "b"), True),
+            (products, "aliases", product_aliases, ("b", "a", "b"), False),
             (media, "retired_brands", media_brands, ("a", "b"), True),
             (writing, "retired_names", writing_names, ("b", "a"), False),
         )
@@ -84,8 +56,7 @@ class SharedTextListContract(unittest.TestCase):
                 if binds_shared:
                     self.assertIs(module.mapping_text_list, mapping_text_list)
                 else:
-                    self.assertIs(getattr(module, "mapping_text_list", mapping_text_list),
-                                  mapping_text_list)
+                    self.assertIsNot(getattr(module, "mapping_text_list", None), mapping_text_list)
                     self.assert_matches_shared_validator(module, key)
                 self.assertEqual(discover({}), ())
                 self.assertEqual(discover({key: []}), ())
@@ -115,6 +86,42 @@ class SharedTextListContract(unittest.TestCase):
                                      f"invalid-fact: fixture: {shared_error}")
                 else:
                     self.assertEqual(module._texts(fields, key, "fixture"), expected)
+
+
+class SharedReadersMatch(unittest.TestCase):
+    """Products' own readers agree with the sibling readers for the same job."""
+
+    def test_mapping_text(self):
+        for content in ({}, {"k": None}, {"k": "  a b\t"}, {"k": ""}, {"k": " \t\n"}, {"k": 7}, {"k": False}, {"k": []}):
+            for optional in (False, True):
+                with self.subTest(content=content, optional=optional):
+                    outcomes = []
+                    for reader in (mapping_text, products_wire.mapping_text):
+                        try:
+                            outcomes.append(("ok", reader(content, "k", optional=optional, invalid=ValueError)))
+                        except ValueError as error:
+                            outcomes.append(("error", str(error)))
+                    self.assertEqual(outcomes[0], outcomes[1])
+
+    def test_decode_domain_record(self):
+        kinds = ("products-copy-rule",)
+        inner = {"id": "inner", "kind": "products-copy-rule", "content": {"format": "x"}}
+        other = {"id": "o", "kind": "products-other", "content": {}}
+        records = (
+            inner, other, {"id": "n", "kind": "cw-decision", "content": None},
+            {"id": "s", "kind": "cw-decision", "content": 3},
+            {"id": "v", "kind": "cw-decision", "content": {"provenance": {"domain_record": inner}}},
+            {"id": "u", "kind": "cw-decision", "content": {"provenance": {"domain_record": other}}},
+        )
+        for record in records:
+            with self.subTest(record=record):
+                self.assertEqual(decode_domain_record(record, kinds), products_wire.decode_domain_record(record, kinds))
+
+    def test_error_reasons(self):
+        with self.assertRaises(ValueError):
+            products.TenantContextError("not-a-reason", "x")
+        error = products.TenantContextError("invalid-fact", "s: k must be non-empty text")
+        self.assertEqual((error.reason, str(error)), ("invalid-fact", "invalid-fact: s: k must be non-empty text"))
 
 
 if __name__ == "__main__":

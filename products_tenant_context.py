@@ -29,10 +29,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
-from managed_ai_information.core import context_errors
-from managed_ai_information.core.wire_values import mapping_text
-from managed_ai_information.store.domain_api import decode_domain_record
-from managed_ai_domain_runtime.wire_values import mapping_text_list
+from products_wire import decode_domain_record, mapping_text, mapping_text_list
 
 LIVING_PRODUCT = "products-living-product"
 BRAND_MARK = "products-brand-mark"
@@ -55,10 +52,15 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 Phrase = tuple[str, ...]
 
 
-class TenantContextError(context_errors.TenantContextError):
+class TenantContextError(ValueError):
     """The discovered records cannot form one coherent context; `reason` names the typed cause."""
 
-    _allowed_reasons = REASONS
+    def __init__(self, reason: str, subject: str) -> None:
+        if reason not in REASONS:
+            raise ValueError(f"unknown tenant context reason: {reason}")
+        super().__init__(f"{reason}: {subject}")
+        self.reason = reason
+        self.subject = subject
 
 
 @dataclass(frozen=True, slots=True)

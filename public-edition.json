@@ -30,50 +30,37 @@
     "capture.geometry": [],
     "journey_resume_motif": [],
     "products_auth_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_auth_observation": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_brand_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_bundle_guide": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_canvas_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_capability_coverage": [
       "managed_ai_information"
     ],
     "products_capability_release": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_capability_release_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_capture_bundle": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_capture_export": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
-    "products_capture_fidelity": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_capture_fidelity": [],
     "products_capture_qualification": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_claim_gate": [],
@@ -89,27 +76,14 @@
     "products_delivery_wins": [
       "managed_ai_information"
     ],
-    "products_design_metrics": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
-    "products_first_result": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_design_metrics": [],
+    "products_first_result": [],
     "products_first_visitor_reading": [],
     "products_frontier_goals": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
-    "products_goal_affordance": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
-    "products_guided_tour": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_goal_affordance": [],
+    "products_guided_tour": [],
     "products_identity": [
       "managed_ai_information"
     ],
@@ -133,13 +107,9 @@
     "products_page_reading": [],
     "products_policy_ux_copy": [],
     "products_policy_ux_fixtures": [],
-    "products_policy_ux_gate": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_policy_ux_gate": [],
     "products_policy_ux_reading": [],
     "products_positioning_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_pricing_gate": [],
@@ -155,36 +125,24 @@
     ],
     "products_sensor_discovery_binding": [],
     "products_settings_copy_gate": [],
-    "products_signed_out_gate": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_signed_out_gate": [],
     "products_source_evidence": [
       "coord_ecosystem",
       "managed_ai_etl",
       "managed_ai_information"
     ],
     "products_surface_gate": [
-      "managed_ai_domain_runtime",
       "managed_ai_information"
     ],
     "products_surface_oracle": [],
-    "products_tenant_context": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
-    "products_training_gate": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_tenant_context": [],
+    "products_training_gate": [],
     "products_ux_surface_sensors": [],
+    "products_wire": [],
     "products_workflow_validation": [
       "coord_ecosystem"
     ],
-    "products_workshop_gate": [
-      "managed_ai_domain_runtime",
-      "managed_ai_information"
-    ],
+    "products_workshop_gate": [],
     "stats": []
   },
   "siblings": [
@@ -198,12 +156,12 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 856,
-    "declared_tests_without_siblings": 242,
-    "production_modules": 69,
-    "production_modules_without_siblings": 25,
-    "test_modules": 59,
-    "test_modules_without_siblings": 15
+    "declared_tests": 869,
+    "declared_tests_without_siblings": 448,
+    "production_modules": 70,
+    "production_modules_without_siblings": 36,
+    "test_modules": 60,
+    "test_modules_without_siblings": 28
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
@@ -235,13 +193,12 @@
     "tests/test_capture_geometry.py": {
       "declared_tests": 5,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
     },
     "tests/test_contract_duplicate_text_list.py": {
-      "declared_tests": 1,
+      "declared_tests": 4,
       "needs": [
         "communication",
         "managed_ai_domain_media",
@@ -252,10 +209,7 @@
     },
     "tests/test_contract_products_decision_envelope.py": {
       "declared_tests": 1,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_journey_resume_motif.py": {
@@ -266,7 +220,6 @@
     "tests/test_landing_claim_replay.py": {
       "declared_tests": 7,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -279,7 +232,6 @@
     "tests/test_products_auth_gate.py": {
       "declared_tests": 25,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -287,7 +239,6 @@
     "tests/test_products_brand_gate.py": {
       "declared_tests": 13,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -295,7 +246,6 @@
     "tests/test_products_bundle_guide.py": {
       "declared_tests": 20,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -303,7 +253,6 @@
     "tests/test_products_canvas_gate.py": {
       "declared_tests": 20,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -318,7 +267,6 @@
     "tests/test_products_capability_release.py": {
       "declared_tests": 9,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -326,7 +274,6 @@
     "tests/test_products_capability_release_gate.py": {
       "declared_tests": 13,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -334,33 +281,25 @@
     "tests/test_products_capture_bundle.py": {
       "declared_tests": 31,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
     },
     "tests/test_products_capture_fidelity.py": {
       "declared_tests": 28,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_capture_qualification.py": {
       "declared_tests": 12,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
     },
     "tests/test_products_claim_gate.py": {
       "declared_tests": 16,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_copy_trial.py": {
@@ -376,25 +315,18 @@
     "tests/test_products_delivery_wins.py": {
       "declared_tests": 18,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
     },
     "tests/test_products_design_metrics.py": {
       "declared_tests": 11,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_first_result.py": {
       "declared_tests": 13,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_first_visitor_reading.py": {
@@ -405,25 +337,18 @@
     "tests/test_products_frontier_goals.py": {
       "declared_tests": 15,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
     },
     "tests/test_products_goal_affordance.py": {
       "declared_tests": 14,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_guided_tour.py": {
       "declared_tests": 22,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_identity.py": {
@@ -452,7 +377,6 @@
     "tests/test_products_mounted_discovery.py": {
       "declared_tests": 8,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -468,18 +392,12 @@
     },
     "tests/test_products_optional_text.py": {
       "declared_tests": 1,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_policy_ux_gate.py": {
       "declared_tests": 11,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_port_boundaries.py": {
@@ -490,7 +408,6 @@
     "tests/test_products_positioning_gate.py": {
       "declared_tests": 9,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -544,10 +461,7 @@
     },
     "tests/test_products_signed_out_gate.py": {
       "declared_tests": 47,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_source_evidence.py": {
@@ -567,7 +481,6 @@
     "tests/test_products_surface_gate.py": {
       "declared_tests": 19,
       "needs": [
-        "managed_ai_domain_runtime",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -583,7 +496,6 @@
       "declared_tests": 13,
       "needs": [
         "coord_ecosystem",
-        "managed_ai_domain_runtime",
         "managed_ai_etl",
         "managed_ai_information"
       ],
@@ -592,18 +504,13 @@
     "tests/test_products_tooling_upgrades.py": {
       "declared_tests": 5,
       "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_domain_sdk",
-        "managed_ai_information"
+        "managed_ai_domain_sdk"
       ],
       "skips_without": []
     },
     "tests/test_products_training_gate.py": {
       "declared_tests": 14,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_ux_surface_sensors.py": {
@@ -611,12 +518,14 @@
       "needs": [],
       "skips_without": []
     },
+    "tests/test_products_wire.py": {
+      "declared_tests": 10,
+      "needs": [],
+      "skips_without": []
+    },
     "tests/test_products_workshop_gate.py": {
       "declared_tests": 18,
-      "needs": [
-        "managed_ai_domain_runtime",
-        "managed_ai_information"
-      ],
+      "needs": [],
       "skips_without": []
     },
     "tests/test_public_edition_partition.py": {
