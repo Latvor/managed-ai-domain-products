@@ -24,8 +24,8 @@ PLATES = {
 CUTS = {"rivetrun": ("atlas",), "windrow": ("vermilion", "cobalt", "ochre")}
 MARKS = {product: f"sundial-{product}" for product in CUTS}
 # The retired gradient ring mark is known by its gradient id, its name and digests of its geometry.
-RING_ID = "r" + "im"
-RING_NAME = "Pe" + "wter"
+RING_ID = "rim"
+RING_NAME = "Pewter"
 RING_DIGESTS = (
     "38e58e78aab2b983ecf6a0eb6c748a1b9f49cfd88dab78421b599f2f6022c5e2",
     "6ded5f7ccd3e555fd58ba5313d549b5b72c085fb00aa8d7e63674e2585c2b4cc",
@@ -36,17 +36,17 @@ RING_DIGESTS = (
     "6d65d36475bcebb5f813b6a4b3458a98356739ce415ad20f739aef1bf44ec70c",
     "6676cd4a914695fbb36920836eedefa3ba08e1aba0063c0aacbe18ec6de8d133",
 )
-RETIRED_PRODUCTS = tuple("".join(p) for p in (("Fold", "leaf"), ("Ash", "craft"), ("Brook", "mark")))
-REJECTED_PRODUCTS = tuple("".join(p) for p in (("Clear", "purl"), ("Pale", "wake"), ("Fern", "sprocket"), ("Crag", "well")))
+RETIRED_PRODUCTS = ("Foldleaf", "Ashcraft", "Brookmark")
+REJECTED_PRODUCTS = ("Clearpurl", "Palewake", "Fernsprocket", "Cragwell")
 IDENTITY_PLATFORMS = {
-    "Nor" + "thkey": ["ak-[a-z]"],
-    "Gate" + "house": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
-    "Glass" + "pass": ["gp-lock"],
-    "Hearth" + "sign": ["hearthsign-"],
-    "Sign" + "port": [],
+    "Northkey": ["ak-[a-z]"],
+    "Gatehouse": ["kc-", "pf-c-login", r"pf-v\d-c-login"],
+    "Glasspass": ["gp-lock"],
+    "Hearthsign": ["hearthsign-"],
+    "Signport": [],
 }
 PROVIDER_SLUGS = (
-    "lark", "birch", "aspen", "quill" + "stack", "sso", "saml", "oidc",
+    "lark", "birch", "aspen", "quillstack", "sso", "saml", "oidc",
 )
 _DET = r"(?:(?:a|an|the|your|each|every|any|that|this|one)\s+)?"
 _ADJ = r"(?:[a-z’'-]+\s+)?"

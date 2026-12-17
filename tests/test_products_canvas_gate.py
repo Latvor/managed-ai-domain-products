@@ -12,11 +12,6 @@ from products_canvas_gate import (
 from products_tenant_context import CanvasMarkup, TenantContextError
 
 
-def say(*words):
-    """Retired copy is assembled at run time so a repository scan finds only live occurrences."""
-    return " ".join(words)
-
-
 ROOM = "Work" + "room"
 INDICATOR = (
     '<div class="lvc-connectivity" data-phase="offline"><span role="status">Offline</span>'
@@ -113,18 +108,18 @@ class CanvasChromeGateTest(unittest.TestCase):
         self.assertEqual(codes(smells(online=canvas(intent=tall))), ["static-composer-half"])
 
     def test_words_in_the_floating_bar_are_refused(self):
-        for words in (say("Say", "what", "you", "want"), say("Draft", "it")):
+        for words in ("Say what you want", "Draft it"):
             with self.subTest(words=words):
                 labelled = INTENT.replace("<textarea", f"<p>{words}</p><textarea")
                 found = smells(online=canvas(intent=labelled))
                 self.assertEqual(codes(found), ["intent-bar-label", "retired-chrome-copy"])
-        placeholder = INTENT.replace("Ask or tell Rivetrun…", say("Say", "what", "you", "want"))
+        placeholder = INTENT.replace("Ask or tell Rivetrun…", "Say what you want")
         self.assertEqual(codes(smells(online=canvas(intent=placeholder))), ["retired-chrome-copy"])
 
     def test_online_connection_noise_is_refused(self):
         for header in (
-            f"<span>{say('Live', 'connection')}</span>",
-            f'<span class="status">{say("Up", "to", "date")}</span>',
+            "<span>Live connection</span>",
+            '<span class="status">Up to date</span>',
             '<span class="pill">Online</span>',
             '<span class="pill">Connected</span>',
         ):
@@ -150,7 +145,7 @@ class CanvasChromeGateTest(unittest.TestCase):
         self.assertEqual(smells(offline=clock), ())
 
     def test_duplicate_read_as_list_controls_are_refused(self):
-        twice = say("Read", "as", "a", "list")
+        twice = "Read as a list"
         header = f"<button>{twice}</button>"
         found = smells(online=canvas(header=header, stage=f'<button class="tab">{twice}</button>'))
         self.assertEqual(codes(found), ["duplicate-control-label", "retired-chrome-copy"])
@@ -174,13 +169,13 @@ class CanvasChromeGateTest(unittest.TestCase):
 
     def test_retired_names_and_labels_are_refused_anywhere_in_the_canvas(self):
         for words in (
-            say("Shared", "workspace"), ROOM, say("Sample", "work"), say("How", "was", "this", "made"),
+            "Shared workspace", ROOM, "Sample work", "How was this made",
             "per " + "se" + "at",
         ):
             with self.subTest(words=words):
                 found = smells(online=canvas(header=f"<span>{words}</span>"))
                 self.assertEqual(codes(found), ["retired-chrome-copy"])
-        in_layer = canvas(layer=LAYER + f"<p>{say('How', 'this', 'was', 'made')}</p>")
+        in_layer = canvas(layer=LAYER + "<p>How this was made</p>")
         self.assertEqual(codes(smells(online=in_layer)), ["retired-chrome-copy"])
 
     def test_single_goal_chooser_is_clutter(self):
@@ -208,7 +203,7 @@ class DomainCanvasExtensionTest(unittest.TestCase):
             "extension-kinds-missing": {"objectKinds": []},
             "extension-kind-namespace": {"objectKinds": [{"kind": "code.file", "title": "F", "glyph": "F", "hoverFields": ["x"]}]},
             "extension-hover-missing": {"objectKinds": [{"kind": "products.route", "title": "R", "glyph": "R", "hoverFields": []}]},
-            "extension-retired-copy": {"intentActions": [{"id": "d", "title": say("Draft", "it"), "appliesTo": ["products.route"], "prompt": "x"}]},
+            "extension-retired-copy": {"intentActions": [{"id": "d", "title": "Draft it", "appliesTo": ["products.route"], "prompt": "x"}]},
         }
         for code, change in cases.items():
             with self.subTest(code=code):
@@ -245,7 +240,7 @@ class TenantMarkupTest(unittest.TestCase):
 
 class DeterminismTest(unittest.TestCase):
     def test_equal_captures_give_equal_ordered_smells(self):
-        online = canvas(header=f"<span>{say('Live', 'connection')}</span><span>{ROOM}</span>", intent="")
+        online = canvas(header=f"<span>Live connection</span><span>{ROOM}</span>", intent="")
         first = smells(online=online, extensions=[])
         self.assertEqual(first, smells(online=online, extensions=[]))
         self.assertEqual(list(first), sorted(first))

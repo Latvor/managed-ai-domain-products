@@ -143,7 +143,7 @@ _CUE_BASE_KEYS = frozenset({
     "return_class_word_observed",
     "mutation_ts_ms",
 })
-_CUE_RETURN_KEYS = frozenset({"names_return_product", "names_return_target", "names_return_" + "lat" + "vor"})
+_CUE_RETURN_KEYS = frozenset({"names_return_product", "names_return_target", "names_return_latvor"})
 _LANDING_KEYS = frozenset({"applicable", "origin_is_begin", "outcome", "banner"})
 _BANNER_KEYS = frozenset({
     "captured",

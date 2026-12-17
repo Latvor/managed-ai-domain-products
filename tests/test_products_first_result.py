@@ -70,8 +70,8 @@ class ExerciseContractTest(unittest.TestCase):
         self.assertEqual(codes(edited(changed_input_check__output__extra=1)), ["exercise-check-inconsistent"])
 
     def test_the_exercise_is_portable(self):
-        # A drive-rooted path, assembled from parts so a repository path scan finds real paths only.
-        drive = "Q" + ":" + "\\" + "work"
+        # A drive-rooted path of a drive no machine here has, so no real path is named.
+        drive = "Q:\\work"
         for line in (
             "Open http://localhost:3000/digests.", f"Run it from {drive}.", "Copy ~/notes.txt first.",
             "Use the staging box at 10.0.4.12.", "Open https://build.internal/digests.", "Open file:///tmp/notes.",

@@ -159,9 +159,10 @@ class RepositoryLeftoverTest(unittest.TestCase):
         )
         coaching = re.compile(r"\s+".join(COACHING_WORDS), re.IGNORECASE)
         offenders = []
+        declaring_fixture = PACKAGE / "tests" / "windrow_tenant.py"  # states the retired names as data
         for path in sorted(PACKAGE.rglob("*")):
             parts = path.relative_to(PACKAGE).parts
-            if not path.is_file() or parts[0].startswith(".") or "__pycache__" in parts:
+            if not path.is_file() or parts[0].startswith(".") or "__pycache__" in parts or path == declaring_fixture:
                 continue
             text = path.read_bytes().decode("utf-8", "replace")
             for label, pattern in (("retired mark", attribute), ("retired name", names), ("coaching line", coaching)):

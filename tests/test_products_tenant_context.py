@@ -199,7 +199,7 @@ class SourceHygieneTest(unittest.TestCase):
         facts = {n for p in WINDROW.products for n in p.names}
         facts |= {n for m in WINDROW.marks for n in m.names} | {p.name for p in WINDROW.identity_platforms}
         facts |= {getattr(WINDROW.canvas, part) for part in ("root", "stage", "layer", "island", "intent_float", "zoom")}
-        facts |= {"chat" + "gpt", "relaybus", "shipscreen"}
+        facts |= {"chatgpt", "relaybus", "shipscreen"}
         pattern = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(map(re.escape, facts))) + r")(?![\w-])", re.IGNORECASE)
         geometry = {MOON, *PLATES.values()}
         offenders = []
