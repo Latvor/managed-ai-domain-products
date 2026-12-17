@@ -1,2 +1,7 @@
-# Sibling packages are supplied by the hosting runtime on the import path; nothing here is installed from this file.
-# The runtime owner pins their revisions.
+# Runtime dependencies, as the import modules this package loads from the import path:
+#   managed_ai_information, managed_ai_domain_sdk, managed_ai_domain_runtime,
+#   managed_ai_etl, coord_ecosystem
+# The tests also load managed_ai_domain_media and communication, and need pytest.
+# These sibling packages are not published to an index. An installer obtains the packages and the
+# revisions this package is released against from the release owner, who holds the pin set;
+# nothing in this tree installs them.
