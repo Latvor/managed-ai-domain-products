@@ -481,3 +481,31 @@ view. A proof-bearing capture that passes parity also provides a read-only
 `DeliveryPublication`. Its reader requires the workspace, publication, event key and SHA-256
 of the original capture bytes. The host uses the returned `live_claim` as an evidence gate
 alongside its own access, freshness and presentation rules.
+
+## Running without the sibling packages
+
+Part of this package imports sibling packages that are not published to an index (listed in
+`requirements.txt`). The rest imports none of them and runs on the standard library alone.
+`public-edition.json` records, for every production module and every test module, which sibling
+import modules it needs, directly or through another module here. A unit test fails when the
+record no longer matches the sources, so a new dependency cannot appear unrecorded.
+
+To run what can run, install the pinned test runner and call the edition runner:
+
+    python -m pip install -r requirements.txt
+    python public_edition.py run
+
+It runs every test module whose siblings can be imported, and prints each test module it did not
+run together with the sibling import modules that are missing. A test that names a sibling only
+through `importorskip` runs and skips with the module named. With the siblings on the import path,
+`python public_edition.py run --require-all` runs everything and fails if any module was left
+out. `python public_edition.py write` regenerates the record after a change.
+
+The edition without siblings is a strict subset: it keeps its own modules and tests, and it does
+not stand in for the parts that need the siblings. Those need the sibling packages at the
+revisions this package is released against.
+
+## License
+
+The source in this repository is released under the MIT License, with Oulipoly LLC as the
+copyright holder (see `LICENSE`). Third-party and inherited material keeps its own terms.

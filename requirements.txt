@@ -1,7 +1,11 @@
-# Runtime dependencies, as the import modules this package loads from the import path:
+# Runtime dependencies of the full package, as the import modules it loads from the import path:
 #   managed_ai_information, managed_ai_domain_sdk, managed_ai_domain_runtime,
-#   managed_ai_etl, coord_ecosystem
-# The tests also load managed_ai_domain_media and communication, and need pytest.
-# These sibling packages are not published to an index. An installer obtains the packages and the
-# revisions this package is released against from the release owner, who holds the pin set;
-# nothing in this tree installs them.
+#   managed_ai_etl, coord_ecosystem (which itself loads managed_ai_node)
+# The tests also load managed_ai_domain_media and communication.
+# These sibling packages are not published to an index, so nothing in this tree installs them.
+# Without them, the part of this package that imports none of them still runs: see
+# public-edition.json for each module and test and the siblings it needs, and the README section
+# "Running without the sibling packages" for the route.
+#
+# What the sibling-free part and its tests need, pinned:
+pytest==9.2.0

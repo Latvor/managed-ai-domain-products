@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "f8249c5958d78921de531ac4968f9a7945d35edf89c4225fb2fcb691f3d174bb"
+    "sha256": "454249442bb8228c9816305f4c18c59906de5e8452f0c6a3bd5424defde85b2d"
   },
   "binding": {
     "path": "bindings/binding.json",
