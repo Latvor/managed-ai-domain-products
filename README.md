@@ -507,6 +507,11 @@ through `importorskip` runs and skips with the module named. With the siblings o
 `python public_edition.py run --require-all` runs everything and fails if any module was left
 out. `python public_edition.py write` regenerates the record after a change.
 
+`python build_subset.py <output-dir>` writes that part as a tree of its own: the modules and tests that
+import no sibling package, every non-code file, and `SUBSET.json` and `SUBSET.txt` naming each omitted file
+with its reason. The build is deterministic. The tree installs with `python -m pip install ".[test]"` and
+tests with `python -m pytest`, and holds no import of a sibling package.
+
 The edition without siblings is a strict subset: it keeps its own modules and tests, and it does
 not stand in for the parts that need the siblings. Those need the sibling packages at the
 revisions this package is released against.

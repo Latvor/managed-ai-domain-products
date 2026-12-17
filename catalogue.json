@@ -13,8 +13,8 @@
       "kind": "document",
       "summary": "Generalized practices for product direction, frozen builds, independent review, live promotion, landing journeys, and owned findings. The signed-out canvas gate documents viewport-mislabeled, capture-pair-unjoined, queries-not-simultaneous, capture-malformed, intent-answer-overwritten, oracle-disagrees and capture-format-outdated.",
       "exposure": "available",
-      "bytes": 42226,
-      "sha256": "654873e8968645541fed44db14f576da7497d4e7f749141ba16515197c6ae477"
+      "bytes": 42618,
+      "sha256": "f70fc2a9806652925b153200eade2a50222d15a7b00b241bda5cc70caa1d3a59"
     },
     {
       "id": "products/practices/product-vision-and-direction.md",

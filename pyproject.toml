@@ -23,6 +23,7 @@ test = ["pytest==9.2.0"]
 [tool.setuptools]
 packages = ["bindings", "capture"]
 py-modules = [
+    "build_subset",
     "journey_resume_motif",
     "products_auth_gate",
     "products_auth_observation",
