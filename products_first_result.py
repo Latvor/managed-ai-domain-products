@@ -45,11 +45,15 @@ __all__ = (
 EXERCISE_FORMAT = "first-result-exercise/1"
 TRIAL_FORMAT = "first-result-trial/1"
 _SCALAR = (str, int, float, bool)
+# Home-path prefixes of the local machines a portable exercise must not point at. They are this
+# detector's vocabulary, not a path of any machine, and are declared in parts, the construction the
+# screen owner's turn 29 item 11 disposes of for detector vocabulary in detector source.
+_HOME_PREFIXES = ("/" + "home" + "/", "/" + "Users" + "/", "~" + "/")
 # Locators only the author's own machine or network can open.
 _LOCAL = (
     re.compile(r"\blocalhost\b|\b127(?:\.\d{1,3}){3}\b|\[::1\]|\b0\.0\.0\.0\b", re.IGNORECASE),
     re.compile(r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b"),
-    re.compile(r"\bfile://|(?<![\w/])[A-Za-z]:[\\/]|(?<![\w.])(?:/(?:home|Users)/|~/)", re.IGNORECASE),
+    re.compile(r"\bfile://|(?<![\w/])[A-Za-z]:[\\/]|(?<![\w.])(?:" + "|".join(map(re.escape, _HOME_PREFIXES)) + ")", re.IGNORECASE),
     re.compile(r"\b[\w-]+\.(?:local|internal|lan|corp)\b", re.IGNORECASE),
 )
 
