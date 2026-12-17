@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "managed-ai-domain-products"
+version = "1.17.0"
+description = "Practices and checks for product direction, delivery and landing journeys."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+# The part of this package that imports no sibling package needs the standard library alone. The
+# sibling packages are not published to an index, so they cannot be pinned here: see
+# requirements.txt and public-edition.json for what needs them.
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+# The mountable domain edition is this source tree (domain.json, catalogue.json, practices, schemas);
+# the wheel carries the Python modules only.
+[tool.setuptools]
+packages = ["bindings", "capture"]
+py-modules = [
+    "journey_resume_motif",
+    "products_auth_gate",
+    "products_auth_observation",
+    "products_brand_gate",
+    "products_bundle_guide",
+    "products_canvas_gate",
+    "products_capability_coverage",
+    "products_capability_release",
+    "products_capability_release_gate",
+    "products_capture_bundle",
+    "products_capture_export",
+    "products_capture_fidelity",
+    "products_capture_qualification",
+    "products_claim_gate",
+    "products_claim_wording",
+    "products_copy_trial",
+    "products_copy_trial_session",
+    "products_delivery_evidence",
+    "products_delivery_fields",
+    "products_delivery_measure",
+    "products_delivery_moment",
+    "products_delivery_wins",
+    "products_design_metrics",
+    "products_first_result",
+    "products_first_visitor_reading",
+    "products_frontier_goals",
+    "products_goal_affordance",
+    "products_guided_tour",
+    "products_identity",
+    "products_journey_growth_bounds",
+    "products_journey_producer",
+    "products_journey_profiler",
+    "products_mounted_discovery",
+    "products_observer",
+    "products_page_reading",
+    "products_policy_ux_copy",
+    "products_policy_ux_fixtures",
+    "products_policy_ux_gate",
+    "products_policy_ux_reading",
+    "products_positioning_gate",
+    "products_pricing_gate",
+    "products_proof",
+    "products_receipt_gate",
+    "products_release_inputs",
+    "products_research_transposition",
+    "products_sensor_discovery_binding",
+    "products_settings_copy_gate",
+    "products_signed_out_gate",
+    "products_source_evidence",
+    "products_surface_gate",
+    "products_surface_oracle",
+    "products_tenant_context",
+    "products_training_gate",
+    "products_ux_surface_sensors",
+    "products_wire",
+    "products_workflow_validation",
+    "products_workshop_gate",
+    "public_edition",
+    "stats",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "bindings/conformance"]

@@ -7,5 +7,5 @@
 # public-edition.json for each module and test and the siblings it needs, and the README section
 # "Running without the sibling packages" for the route.
 #
-# What the sibling-free part and its tests need, pinned:
+# What the sibling-free part and its tests need, pinned (the same pin as the test extra in pyproject.toml):
 pytest==9.2.0

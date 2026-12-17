@@ -156,12 +156,12 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 870,
-    "declared_tests_without_siblings": 454,
+    "declared_tests": 874,
+    "declared_tests_without_siblings": 458,
     "production_modules": 70,
     "production_modules_without_siblings": 36,
-    "test_modules": 61,
-    "test_modules_without_siblings": 29
+    "test_modules": 62,
+    "test_modules_without_siblings": 30
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
@@ -535,6 +535,11 @@
     },
     "tests/test_public_edition_partition.py": {
       "declared_tests": 5,
+      "needs": [],
+      "skips_without": []
+    },
+    "tests/test_pyproject.py": {
+      "declared_tests": 4,
       "needs": [],
       "skips_without": []
     },

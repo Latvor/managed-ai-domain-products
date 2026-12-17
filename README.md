@@ -492,8 +492,14 @@ record no longer matches the sources, so a new dependency cannot appear unrecord
 
 To run what can run, install the pinned test runner and call the edition runner:
 
-    python -m pip install -r requirements.txt
+    python -m pip install ".[test]"      # or: python -m pip install -r requirements.txt
     python public_edition.py run
+
+`pyproject.toml` carries the licence, the Python version (3.12 or later), the exact pins (the
+build backend and the test runner) and the test route. It declares no runtime dependency, because
+the part that runs without the siblings needs none, and it cannot pin the siblings, which are not
+published to an index. The wheel holds the Python modules; the mountable domain edition is this
+source tree.
 
 It runs every test module whose siblings can be imported, and prints each test module it did not
 run together with the sibling import modules that are missing. A test that names a sibling only
