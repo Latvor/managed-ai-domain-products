@@ -203,7 +203,7 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
             self.assertEqual(p_bad.returncode, 2)
             self.assertNotIn("Traceback (most recent call last)", p_bad.stderr + p_bad.stdout)
 
-    def test_domain_sdk_sensor_binding_and_validate_domain_alignment(self) -> None:
+    def test_domain_sdk_sensor_binding_conversion(self) -> None:
         sdk_doc = binding.to_domain_sdk_sensor_binding(_valid_binding())
         self.assertEqual(sdk_doc["schema"], "domain-sdk-sensor-binding/1")
         self.assertEqual(sdk_doc["domain_id"], "products")
@@ -221,34 +221,6 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         alt_sdk = binding.to_domain_sdk_sensor_binding(alt)
         self.assertEqual(alt_sdk["transducer_policy"]["scout"]["model_id"], "observer-b")
         self.assertEqual(alt_sdk["transducer_policy"]["scout"]["effort"], "medium")
-
-        sdk_src = next(
-            (
-                sibling / "trunk" / "src"
-                for anc in DOMAIN_ROOT.resolve().parents[:4]
-                if anc.is_dir()
-                for sibling in sorted(anc.iterdir())
-                if (sibling / "trunk" / "src" / "managed_ai_domain_sdk").is_dir()
-            ),
-            None,
-        )
-        if sdk_src is None:
-            self.skipTest("sibling domain SDK checkout not present")
-
-        if str(sdk_src) not in sys.path:
-            sys.path.insert(0, str(sdk_src))
-        from managed_ai_domain_sdk.manifest import validate_domain_manifest
-        from managed_ai_domain_sdk.sensor_binding import (
-            validate_sensor_binding as sdk_validate_sensor_binding,
-        )
-
-        sdk_res = sdk_validate_sensor_binding(sdk_doc)
-        self.assertTrue(sdk_res["valid"])
-        alt_res = sdk_validate_sensor_binding(alt_sdk)
-        self.assertTrue(alt_res["valid"])
-        audit = validate_domain_manifest(DOMAIN_ROOT)
-        self.assertTrue(audit["passed"], audit.get("errors"))
-        self.assertEqual(audit["errors"], [])
 
     def test_check_products_catalogue_rejects_path_escape_and_rebound_required_ids(self) -> None:
         with TemporaryDirectory() as td:

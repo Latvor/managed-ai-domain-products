@@ -156,12 +156,12 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 869,
-    "declared_tests_without_siblings": 448,
+    "declared_tests": 870,
+    "declared_tests_without_siblings": 454,
     "production_modules": 70,
     "production_modules_without_siblings": 36,
-    "test_modules": 60,
-    "test_modules_without_siblings": 28
+    "test_modules": 61,
+    "test_modules_without_siblings": 29
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
@@ -447,11 +447,16 @@
       ],
       "skips_without": []
     },
-    "tests/test_products_sensor_discovery_binding.py": {
-      "declared_tests": 6,
+    "tests/test_products_sensor_binding_sdk.py": {
+      "declared_tests": 1,
       "needs": [
         "managed_ai_domain_sdk"
       ],
+      "skips_without": []
+    },
+    "tests/test_products_sensor_discovery_binding.py": {
+      "declared_tests": 6,
+      "needs": [],
       "skips_without": []
     },
     "tests/test_products_settings_copy_gate.py": {
