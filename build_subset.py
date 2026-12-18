@@ -58,8 +58,11 @@ README_PROVENANCE = "Running without the sibling packages"
 def _all_files() -> list[str]:
     """Every file of the package a reader of the repository would see: tracked files and untracked files the
     repository does not ignore. A cache an editor, linter or test runner left in the working tree is not part
-    of the package and must not change the edition. Without git, every file outside SKIP_PARTS."""
+    of the package and must not change the edition. In a folder that is not itself a git checkout (an
+    extracted archive, which may sit inside another repository), every file outside SKIP_PARTS."""
     try:
+        if not (ROOT / ".git").exists():
+            raise OSError("not a checkout")
         listed = subprocess.run(
             ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
             capture_output=True, check=True, creationflags=0x08000000 if os.name == "nt" else 0,

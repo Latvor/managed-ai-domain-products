@@ -229,6 +229,22 @@ class SubsetBuild(unittest.TestCase):
         self.assertFalse([name for name in listed if ".ruff_cache" in name or "__pycache__" in name or ".pytest_cache" in name])
         self.assertFalse([name for name in _tree(self.first) if ".ruff_cache" in name or "egg-info" in name])
 
+    def test_a_folder_that_is_not_a_checkout_lists_its_own_files_even_inside_another_repository(self):
+        """An extracted archive may sit inside some other git repository: that repository's files are not its files."""
+        import shutil
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "src"
+            copy.mkdir()
+            (copy / "a.py").write_text("x = 1\n", encoding="utf-8")
+            (copy / "__pycache__").mkdir()
+            (copy / "__pycache__" / "a.pyc").write_bytes(b"")
+            (copy / "sub").mkdir()
+            (copy / "sub" / "b.md").write_text("# b\n", encoding="utf-8")
+            with mock.patch.object(build_subset, "ROOT", copy):
+                self.assertEqual(build_subset._all_files(), ["a.py", "sub/b.md"])
+            shutil.rmtree(copy)
+
     def test_every_relative_markdown_link_in_the_edition_reaches_a_shipped_file(self):
         tree = _tree(self.first)
         checked = 0
