@@ -157,8 +157,8 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 885,
-    "declared_tests_without_siblings": 469,
+    "declared_tests": 889,
+    "declared_tests_without_siblings": 473,
     "production_modules": 71,
     "production_modules_without_siblings": 37,
     "test_modules": 64,
@@ -190,7 +190,7 @@
       "skips_without": []
     },
     "tests/test_build_subset.py": {
-      "declared_tests": 12,
+      "declared_tests": 16,
       "needs": [],
       "skips_without": []
     },

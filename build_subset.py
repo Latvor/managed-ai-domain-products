@@ -22,6 +22,7 @@ It does not read any git setting, so the same bytes give the same identity every
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -182,8 +183,8 @@ Install and test. Python 3.12 or later; nothing else is needed at run time.
 
 `pyproject.toml` pins the build backend and the test runner. `SUBSET.txt` says what the edition leaves out and
 `SUBSET.json` lists every omitted file with its reason and every shipped file with its size and SHA-256.
-Later sections describe the full package. A function that belongs to an omitted module is not in this tree.
-The descriptors of the full domain are kept as reference copies in `reference/full-domain/`, under names no
+Every README passage that described a function of an omitted module has been removed from this file, and
+`SUBSET.json` lists each removed passage. The descriptors of the full domain are kept as reference copies in `reference/full-domain/`, under names no
 loader looks for; the tests that check them read them there.
 """
 
@@ -213,8 +214,9 @@ def _sections(text: str) -> list[tuple[str, str]]:
     return pieces
 
 
-def subset_readme(text: str) -> str:
-    """The README of the standalone edition: first-read guidance, no mounting guidance, no tool names."""
+def subset_readme(text: str, names: set[str] | None = None, shipped: set[str] | None = None) -> tuple[str, list[dict], list[dict]]:
+    """The README of the standalone edition: first-read guidance, no mounting guidance, no tool names, and no
+    passage that names something only an omitted module defines. Returns the text and the removed passages."""
     pieces = _sections(text)
     headings = [h for h, _ in pieces]
     for needed in (README_UNAVAILABLE, README_PROVENANCE):
@@ -232,7 +234,182 @@ def subset_readme(text: str) -> str:
             out.append(PROVENANCE + "\n")
         else:
             out.append(part)
-    return "".join(out)
+    return prune_readme("".join(out), names or set(), shipped)
+
+
+STANDALONE_SUMMARY = (
+    "Standalone edition of the Products package: practices, schemas, checks and validators that need no "
+    "sibling package. It is not a mountable domain; see README.md."
+)
+GENERATED_HEADINGS = ("Read this first: the standalone edition", "Mount and resolve (unavailable in this edition)", "About this edition")
+_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_ITEM = re.compile(r"^\s*([-*]|\d+\.)\s")
+
+
+def _top_names(path: Path) -> set[str]:
+    """Public top-level names a module defines (functions, classes, assigned constants), and its own module name."""
+    names = set() if path.parent.name == "bindings" else {path.stem}  # a port module's name (intake, evidence) is an ordinary word
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            names.update(t.id for t in node.targets if isinstance(t, ast.Name))
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+    return {n for n in names if not n.startswith("_")}
+
+
+def shipped_names(plan_: dict) -> set[str]:
+    """Names defined by the shipped production modules."""
+    found: set[str] = set()
+    for rel in plan_["shipped"]:
+        if rel.endswith(".py") and not rel.startswith("tests/") and "/conformance/" not in rel and rel not in TOOLING:
+            found |= _top_names(ROOT / rel)
+    return found
+
+
+def omitted_only_names(plan_: dict) -> set[str]:
+    """Names defined by the omitted production modules and by no shipped one: what the edition cannot provide."""
+    def production(rel: str) -> bool:
+        return rel.endswith(".py") and not rel.startswith("tests/") and "/conformance/" not in rel and rel not in TOOLING
+
+    shipped: set[str] = set()
+    for rel in plan_["shipped"]:
+        if production(rel):
+            shipped |= _top_names(ROOT / rel)
+    omitted: set[str] = set()
+    for rel, row in plan_["omitted"].items():
+        if production(rel) and row.get("reason") == "needs sibling packages":
+            omitted |= _top_names(ROOT / rel)
+    return omitted - shipped
+
+
+def _readme_blocks(text: str) -> list[dict]:
+    """Split Markdown into headings, fenced blocks, list items and paragraphs, keeping every line."""
+    lines = text.split("\n")
+    blocks: list[dict] = []
+    current: list[str] = []
+    kind = "text"
+    fence = False
+
+    def flush(kind_: str = "text"):
+        nonlocal current
+        if current:
+            blocks.append({"kind": kind, "lines": current})
+            current = []
+
+    for line in lines:
+        if line.strip().startswith("```"):
+            if not fence:
+                flush()
+                kind = "fence"
+            current.append(line)
+            fence = not fence
+            if not fence:
+                flush()
+                kind = "text"
+            continue
+        if fence:
+            current.append(line)
+            continue
+        if line.strip() == "":
+            flush()
+            blocks.append({"kind": "blank", "lines": [line]})
+            kind = "text"
+        elif line.startswith("#"):
+            flush()
+            blocks.append({"kind": "heading", "lines": [line], "level": len(line) - len(line.lstrip("#"))})
+        elif _ITEM.match(line):
+            flush()
+            kind = "text"
+            current.append(line)
+        else:
+            current.append(line)
+    flush()
+    return blocks
+
+
+def _tokens(block_lines: list[str]) -> set[str]:
+    """Names a block refers to: inside backticks, in a link target, or written with an underscore."""
+    text = "\n".join(block_lines)
+    spans = re.findall(r"`([^`]+)`", text) + re.findall(r"\]\(([^)]+)\)", text) + re.findall(r"\b\w+_\w+\b", text)
+    return {word for span in spans for word in _NAME.findall(span)}
+
+
+README_REWRITES = (
+    ("Nine gates read captured markup or a published receipt", "These gates read captured markup or a published receipt"),
+)
+
+
+def prune_readme(text: str, names: set[str], shipped: set[str] | None = None) -> tuple[str, list[dict], list[dict]]:
+    """Remove from a README what describes functions only an omitted module provides.
+
+    A second-level section whose references to code are all to omitted names is removed whole. In a section
+    that also refers to shipped code, each paragraph, list item and code block that refers to an omitted name
+    is removed. A heading left with nothing under it goes too. Generated sections are kept. Returns the text,
+    a record of each removed passage and a record of each sentence rewritten to stay true after the removal."""
+    shipped = shipped or set()
+    blocks = _readme_blocks(text)
+    removed: list[dict] = []
+    keep = [True] * len(blocks)
+    # sections: index ranges of second-level headings
+    starts = [i for i, b in enumerate(blocks) if b["kind"] == "heading" and b["level"] == 2]
+    ends = starts[1:] + [len(blocks)]
+    for start, end in zip(starts, ends):
+        heading = blocks[start]["lines"][0].lstrip("# ").strip()
+        if heading in GENERATED_HEADINGS:
+            continue
+        body = range(start + 1, end)
+        omitted_hits = {i: sorted(_tokens(blocks[i]["lines"]) & names) for i in body if blocks[i]["kind"] not in ("blank", "heading")}
+        refers_omitted = any(omitted_hits.values())
+        # An ordinary word that some shipped module also defines (route, window) does not show the section is about shipped code.
+        specific = {n for n in shipped if "_" in n or n[:1].isupper()}
+        refers_shipped = any(_tokens(blocks[i]["lines"]) & specific for i in body if blocks[i]["kind"] not in ("blank", "heading") and not omitted_hits[i])
+        if refers_omitted and not refers_shipped:
+            for i in range(start, end):
+                keep[i] = False
+            removed.append({"section": heading, "begins": "(the whole section: every reference to code is to an omitted module)",
+                            "lines": sum(len(blocks[i]["lines"]) for i in range(start, end)), "names": sorted({n for h in omitted_hits.values() for n in h})[:6]})
+            continue
+        for i, hit in omitted_hits.items():
+            if hit:
+                keep[i] = False
+                removed.append({"section": heading, "begins": blocks[i]["lines"][0].strip()[:90], "lines": len(blocks[i]["lines"]), "names": hit[:6]})
+    # a heading with no kept content before the next heading of its own or a higher level goes too
+    for i, block in enumerate(blocks):
+        if block["kind"] != "heading" or not keep[i] or block["lines"][0].lstrip("# ").strip() in GENERATED_HEADINGS or i == 0:
+            continue
+        has_content = False
+        for j in range(i + 1, len(blocks)):
+            other = blocks[j]
+            if other["kind"] == "heading" and other["level"] <= block["level"]:
+                break
+            if keep[j] and other["kind"] not in ("blank", "heading"):
+                has_content = True
+                break
+        if not has_content:
+            keep[i] = False
+            removed.append({"section": block["lines"][0].lstrip("# ").strip(), "begins": "(heading with nothing left under it)", "lines": 1, "names": []})
+    out_lines: list[str] = []
+    previous_blank = False
+    for i, block in enumerate(blocks):
+        if not keep[i]:
+            continue
+        if block["kind"] == "blank":
+            if previous_blank:
+                continue
+            previous_blank = True
+        else:
+            previous_blank = False
+        out_lines.extend(block["lines"])
+    pruned = "\n".join(out_lines).rstrip("\n") + "\n"
+    rewritten = []
+    for old, new in README_REWRITES:
+        if old in pruned:
+            pruned = pruned.replace(old, new)
+            rewritten.append({"old": old, "new": new})
+    return pruned, removed, rewritten
+
 
 
 def _sha(raw: bytes) -> str:
@@ -243,7 +420,7 @@ def _json_text(value) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
 
-def regenerated_catalogue(upstream: str, content: dict[str, bytes]) -> tuple[str, list[str]]:
+def regenerated_catalogue(upstream: str, content: dict[str, bytes], readme_summary: str | None = None) -> tuple[str, list[str]]:
     """The source catalogue for shipped content only: a row whose path is not shipped is dropped, and
     each remaining row gets the byte count and SHA-256 of the bytes shipped. Returns the text and the dropped ids."""
     catalogue = json.loads(upstream)
@@ -253,8 +430,13 @@ def regenerated_catalogue(upstream: str, content: dict[str, bytes]) -> tuple[str
         if raw is None:
             dropped.append(row["id"])
             continue
-        kept.append({**row, "bytes": len(raw), "sha256": _sha(raw)})
+        refreshed = {**row, "bytes": len(raw), "sha256": _sha(raw)}
+        if readme_summary is not None and row["path"] == "README.md":
+            refreshed["summary"] = readme_summary
+        kept.append(refreshed)
     catalogue["sources"] = kept
+    if readme_summary is not None:
+        catalogue["summary"] = STANDALONE_SUMMARY
     return _json_text(catalogue), dropped
 
 
@@ -311,9 +493,11 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
     version = version or upstream_domain["version"]
 
     content: dict[str, bytes] = {rel: (ROOT / rel).read_bytes() for rel in plan_["shipped"]}
-    content["README.md"] = subset_readme((ROOT / "README.md").read_text(encoding="utf-8")).encode("utf-8")
+    readme_text, readme_removed, readme_rewritten = subset_readme((ROOT / "README.md").read_text(encoding="utf-8"), omitted_only_names(plan_), shipped_names(plan_))
+    content["README.md"] = readme_text.encode("utf-8")
     upstream_catalogue = (ROOT / "catalogue.json").read_text(encoding="utf-8")
-    catalogue_text, dropped_rows = regenerated_catalogue(upstream_catalogue, content)
+    intro = readme_text.split("\n\n")[1].replace("\n", " ").strip()
+    catalogue_text, dropped_rows = regenerated_catalogue(upstream_catalogue, content, intro)
     content["catalogue.json"] = catalogue_text.encode("utf-8")
     domain_upstream = (ROOT / "domain.json").read_text(encoding="utf-8")
     binding_upstream = (ROOT / "bindings" / "binding.json").read_bytes()
@@ -358,8 +542,9 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
         "Install and test:\n\n    python -m pip install \".[test]\"\n    python -m pytest\n\n"
         f"The full domain's descriptors are kept as inert reference copies in {REFERENCE_DIR}/ (see NOTICE.txt there).\n"
         "catalogue.json lists the shipped content only, with the byte count and SHA-256 of each file as shipped.\n"
-        "README.md is the full package's README with a first-read section, and with its mounting and\n"
-        "sibling-package sections replaced. Other files that omitted code reads are shipped unchanged.\n\n"
+        "README.md is the full package's README with a first-read section, its mounting and sibling-package\n"
+        "sections replaced, and every passage that named something only an omitted module defines removed;\n"
+        "SUBSET.json lists the removed passages. Other files that omitted code reads are shipped unchanged.\n\n"
         "Identity: SUBSET.json lists every other file with its size and SHA-256. The tree id of the exact bytes\n"
         "(regular files, mode 100644, no line-ending or attribute filter) is printed by build_subset.py --identify.\n"
     )
@@ -388,6 +573,8 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
                        "catalogue_digest_refreshed_to": _sha(catalogue_text.encode("utf-8"))},
             "binding": {"path": DESCRIPTORS["bindings/binding.json"], "sha256": _sha(binding_upstream)},
         },
+        "readme_removed_passages": readme_removed,
+        "readme_rewritten_sentences": readme_rewritten,
         "catalogue": {"sources": len(json.loads(catalogue_text)["sources"]), "dropped_rows": dropped_rows,
                       "full_package_sha256": _sha(upstream_catalogue.encode("utf-8"))},
         "generated": sorted([*generated_text, "SUBSET.json", f"{REFERENCE_NOTICE}"]),

@@ -168,6 +168,68 @@ class SubsetBuild(unittest.TestCase):
             (root / "a.txt").write_bytes(b"hello\r\n")
             self.assertNotEqual(build_subset.identify(root)["tree"], "f5ee2b3a2a8b823bf7b9861db4842e9fe9bcf06a")
 
+    def test_the_readme_names_nothing_only_an_omitted_module_defines(self):
+        names = build_subset.omitted_only_names(build_subset.plan())
+        self.assertTrue(names)
+        text = _tree(self.first)["README.md"].decode("utf-8")
+        section = ""
+        for block in build_subset._readme_blocks(text):
+            if block["kind"] == "heading":
+                section = block["lines"][0].lstrip("# ").strip()
+                continue
+            if section in build_subset.GENERATED_HEADINGS or block["kind"] == "blank":
+                continue
+            with self.subTest(section=section, begins=block["lines"][0][:60]):
+                self.assertEqual(build_subset._tokens(block["lines"]) & names, set())
+
+    def test_every_removed_passage_is_listed_and_gone(self):
+        removed = self.manifest["readme_removed_passages"]
+        self.assertTrue(removed)
+        text = _tree(self.first)["README.md"].decode("utf-8")
+        upstream = (ROOT / "README.md").read_text(encoding="utf-8")
+        for row in removed:
+            with self.subTest(section=row["section"], begins=row["begins"]):
+                self.assertTrue({"section", "begins", "lines", "names"} <= set(row))
+                if row["begins"].startswith("(the whole section"):
+                    self.assertIn(f"## {row['section']}", upstream)
+                    self.assertNotIn(f"## {row['section']}", text)
+                elif not row["begins"].startswith("(heading"):
+                    self.assertIn(row["begins"], upstream)
+                    self.assertNotIn(row["begins"], text)
+        for row in self.manifest["readme_rewritten_sentences"]:
+            self.assertIn(row["old"], upstream)
+            self.assertIn(row["new"], text)
+            self.assertNotIn(row["old"], text)
+
+    def test_pruning_removes_what_names_an_omitted_name_and_the_sections_it_empties(self):
+        sample = (
+            "# Title\n\nIntro.\n\n"
+            "## Only omitted\n\nCall `gone_function(x)` first.\n\nThen it returns.\n\n"
+            "## Mixed\n\n- `kept_function(a)` does one thing.\n- `gone_function(b)` does another.\n\n"
+            "## Mixed two\n\n### Sub\n\n- `gone_function(c)` item.\n\n### Other\n\n- `kept_function(d)` item.\n\n"
+            "## Nothing about code\n\nPlain words.\n"
+        )
+        text, removed, _ = build_subset.prune_readme(sample, {"gone_function"}, {"kept_function"})
+        self.assertIn("kept_function", text)
+        self.assertNotIn("gone_function", text)
+        self.assertNotIn("## Only omitted", text)
+        self.assertNotIn("Then it returns", text)
+        self.assertNotIn("### Sub", text)
+        self.assertIn("### Other", text)
+        self.assertIn("## Mixed", text)
+        self.assertIn("Plain words.", text)
+        self.assertIn("Intro.", text)
+        self.assertEqual({r["section"] for r in removed}, {"Only omitted", "Mixed", "Mixed two", "Sub"})
+
+    def test_the_catalogue_describes_the_edition_not_the_full_domain(self):
+        out = _tree(self.first)
+        catalogue = json.loads(out["catalogue.json"])
+        self.assertEqual(catalogue["summary"], build_subset.STANDALONE_SUMMARY)
+        readme_row = next(r for r in catalogue["sources"] if r["path"] == "README.md")
+        self.assertEqual(readme_row["summary"], out["README.md"].decode("utf-8").split("\n\n")[1].replace("\n", " ").strip())
+        # the full package's descriptors keep their own summaries
+        self.assertNotEqual(json.loads((ROOT / "catalogue.json").read_bytes())["summary"], catalogue["summary"])
+
 
 if __name__ == "__main__":
     unittest.main()
