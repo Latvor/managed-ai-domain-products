@@ -81,8 +81,9 @@ class SubsetBuild(unittest.TestCase):
         self.assertEqual(out["LICENSE"], (ROOT / "LICENSE").read_bytes())
         self.assertNotIn(b"public_edition", out["pyproject.toml"])
         self.assertIn(b"pytest==9.2.0", out["requirements.txt"])
+        edited = {r["file"] for r in self.manifest["document_removed_passages"] + self.manifest["document_rewritten_sentences"]}
         for rel in out:
-            if rel not in ("README.md", "catalogue.json", "pyproject.toml", "requirements.txt", "SUBSET.json", "SUBSET.txt") and not rel.startswith("reference/"):
+            if rel not in ("README.md", "catalogue.json", "pyproject.toml", "requirements.txt", "SUBSET.json", "SUBSET.txt", *edited) and not rel.startswith("reference/"):
                 with self.subTest(file=rel):
                     self.assertEqual(out[rel], (ROOT / rel).read_bytes())
         for tool in build_subset.TOOLING:
@@ -199,7 +200,8 @@ class SubsetBuild(unittest.TestCase):
         for row in self.manifest["readme_rewritten_sentences"]:
             self.assertIn(row["old"], upstream)
             self.assertIn(row["new"], text)
-            self.assertNotIn(row["old"], text)
+            if row["old"] not in row["new"]:
+                self.assertNotIn(row["old"], text)
 
     def test_pruning_removes_what_names_an_omitted_name_and_the_sections_it_empties(self):
         sample = (
@@ -220,6 +222,62 @@ class SubsetBuild(unittest.TestCase):
         self.assertIn("Plain words.", text)
         self.assertIn("Intro.", text)
         self.assertEqual({r["section"] for r in removed}, {"Only omitted", "Mixed", "Mixed two", "Sub"})
+
+    def test_a_cache_the_repository_ignores_does_not_enter_the_edition(self):
+        listed = set(build_subset._all_files())
+        self.assertTrue(listed)
+        self.assertFalse([name for name in listed if ".ruff_cache" in name or "__pycache__" in name or ".pytest_cache" in name])
+        self.assertFalse([name for name in _tree(self.first) if ".ruff_cache" in name or "egg-info" in name])
+
+    def test_every_relative_markdown_link_in_the_edition_reaches_a_shipped_file(self):
+        tree = _tree(self.first)
+        checked = 0
+        for rel, raw in tree.items():
+            if not rel.endswith(".md"):
+                continue
+            for target in build_subset.LINK.findall(raw.decode("utf-8")):
+                if "://" in target or target.startswith("mailto:"):
+                    continue
+                resolved = (Path(rel).parent / target).as_posix()
+                resolved = Path(__import__("os").path.normpath(resolved)).as_posix()
+                checked += 1
+                with self.subTest(file=rel, target=target):
+                    self.assertTrue(resolved in tree or any(k.startswith(resolved.rstrip("/") + "/") for k in tree))
+        self.assertGreater(checked, 10)
+
+    def test_no_shipped_document_outside_the_readme_names_code_only_an_omitted_module_defines(self):
+        names = build_subset.omitted_only_names(build_subset.plan())
+        for rel, raw in _tree(self.first).items():
+            if rel.endswith(".md") and rel != "README.md":
+                with self.subTest(file=rel):
+                    self.assertEqual(build_subset._tokens(raw.decode("utf-8").split("\n")) & names, set())
+        self.assertEqual(build_subset.edition_problems(_tree(self.first), names), [])
+
+    def test_the_journey_practice_document_loses_its_profiler_section_and_the_manifest_says_so(self):
+        rel = "practices/continuous-journey-probing-and-cost-profiling.md"
+        text = _tree(self.first)[rel].decode("utf-8")
+        upstream = (ROOT / rel).read_text(encoding="utf-8")
+        self.assertIn("products_journey_profiler", upstream)
+        self.assertNotIn("products_journey_profiler", text)
+        self.assertIn("## Four-stage continuous graph-coupled probing loop", text)
+        rows = [r for r in self.manifest["document_removed_passages"] if r["file"] == rel]
+        self.assertEqual([r["section"] for r in rows], ["Structural journey-graph and compounding-cost profiler"])
+        for row in self.manifest["document_rewritten_sentences"]:
+            self.assertIn(row["old"], (ROOT / row["file"]).read_text(encoding="utf-8"))
+            self.assertIn(row["new"], _tree(self.first)[row["file"]].decode("utf-8"))
+
+    def test_the_edition_check_reports_a_dangling_link_and_an_omitted_name_and_the_build_refuses_it(self):
+        content = {
+            "README.md": b"# T\n\nSee [x](gone.py).\n",
+            "practices/a.md": b"# A\n\nRun `gone_function()` and see [y](../missing.json) and [z](b.md) and [w](https://example.org/q).\n",
+            "practices/b.md": b"# B\n",
+        }
+        problems = build_subset.edition_problems(content, {"gone_function"})
+        self.assertEqual(
+            sorted((p["file"], p["problem"].split()[0]) for p in problems),
+            [("README.md", "link"), ("practices/a.md", "link"), ("practices/a.md", "names")],
+        )
+        self.assertEqual(build_subset.edition_problems({"README.md": b"# T\n\nSee [x](practices/b.md).\n", "practices/b.md": b"# B\n"}, {"gone_function"}), [])
 
     def test_the_catalogue_describes_the_edition_not_the_full_domain(self):
         out = _tree(self.first)

@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -55,12 +56,22 @@ README_PROVENANCE = "Running without the sibling packages"
 
 
 def _all_files() -> list[str]:
-    found = []
-    for path in sorted(ROOT.rglob("*")):
-        parts = path.relative_to(ROOT).parts
-        if path.is_file() and not (SKIP_PARTS & set(parts)):
-            found.append(path.relative_to(ROOT).as_posix())
-    return found
+    """Every file of the package a reader of the repository would see: tracked files and untracked files the
+    repository does not ignore. A cache an editor, linter or test runner left in the working tree is not part
+    of the package and must not change the edition. Without git, every file outside SKIP_PARTS."""
+    try:
+        listed = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            capture_output=True, check=True, creationflags=0x08000000 if os.name == "nt" else 0,
+        ).stdout.decode("utf-8").split("\0")
+        return sorted({name for name in listed if name and (ROOT / name).is_file() and not (SKIP_PARTS & set(Path(name).parts))})
+    except (OSError, subprocess.CalledProcessError):
+        found = []
+        for path in sorted(ROOT.rglob("*")):
+            parts = path.relative_to(ROOT).parts
+            if path.is_file() and not (SKIP_PARTS & set(parts)):
+                found.append(path.relative_to(ROOT).as_posix())
+        return found
 
 
 def _module_path(name: str) -> str:
@@ -338,6 +349,7 @@ def _tokens(block_lines: list[str]) -> set[str]:
 
 README_REWRITES = (
     ("Nine gates read captured markup or a published receipt", "These gates read captured markup or a published receipt"),
+    ("the shared `profiling.py sensor-discovery` engine", "the shared `profiling.py sensor-discovery` engine, which this edition does not ship"),
 )
 
 
@@ -410,6 +422,53 @@ def prune_readme(text: str, names: set[str], shipped: set[str] | None = None) ->
             rewritten.append({"old": old, "new": new})
     return pruned, removed, rewritten
 
+
+
+LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
+CHECKED_TEXT = (".md", ".txt")
+GENERATED_TEXT = ("SUBSET.txt", REFERENCE_NOTICE)
+
+
+def prune_documents(content: dict[str, bytes], names: set[str], shipped: set[str]) -> tuple[list[dict], list[dict]]:
+    """Apply the README rule to every other shipped Markdown document, in place. Returns the removed passages
+    and the rewritten sentences."""
+    removed: list[dict] = []
+    rewritten: list[dict] = []
+    for rel in sorted(content):
+        if not rel.endswith(".md") or rel == "README.md":
+            continue
+        text = content[rel].decode("utf-8")
+        pruned, passages, rewrites = prune_readme(text, names, shipped)
+        if pruned != text:
+            content[rel] = pruned.encode("utf-8")
+        removed.extend({"file": rel, **passage} for passage in passages)
+        rewritten.extend({"file": rel, **rewrite} for rewrite in rewrites)
+    return removed, rewritten
+
+
+def edition_problems(content: dict[str, bytes], names: set[str]) -> list[dict]:
+    """What a reader of the edition would trip over: a relative Markdown link to a file the edition does not
+    hold, and, outside the README (which is pruned and recorded on its own), a reference to code that only an
+    omitted module defines. An empty list is the check passing."""
+    problems: list[dict] = []
+    for rel, raw in sorted(content.items()):
+        if not rel.endswith(CHECKED_TEXT) or rel in GENERATED_TEXT:
+            continue
+        text = raw.decode("utf-8")
+        if rel.endswith(".md"):
+            base = Path(rel).parent
+            for target in LINK.findall(text):
+                if "://" in target or target.startswith("mailto:"):
+                    continue
+                resolved = (base / target).as_posix()
+                resolved = str(Path(os.path.normpath(resolved))).replace("\\", "/")
+                if resolved not in content and not any(k.startswith(resolved.rstrip("/") + "/") for k in content):
+                    problems.append({"file": rel, "problem": "link to a file the edition does not hold", "target": target})
+        if rel != "README.md":
+            hit = sorted(_tokens(text.split("\n")) & names)
+            if hit:
+                problems.append({"file": rel, "problem": "names code only an omitted module defines", "names": hit[:6]})
+    return problems
 
 
 def _sha(raw: bytes) -> str:
@@ -495,6 +554,7 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
     content: dict[str, bytes] = {rel: (ROOT / rel).read_bytes() for rel in plan_["shipped"]}
     readme_text, readme_removed, readme_rewritten = subset_readme((ROOT / "README.md").read_text(encoding="utf-8"), omitted_only_names(plan_), shipped_names(plan_))
     content["README.md"] = readme_text.encode("utf-8")
+    document_removed, document_rewritten = prune_documents(content, omitted_only_names(plan_), shipped_names(plan_))
     upstream_catalogue = (ROOT / "catalogue.json").read_text(encoding="utf-8")
     intro = readme_text.split("\n\n")[1].replace("\n", " ").strip()
     catalogue_text, dropped_rows = regenerated_catalogue(upstream_catalogue, content, intro)
@@ -550,6 +610,9 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
     )
     for rel, text in generated_text.items():
         content[rel] = text.encode("utf-8")
+    problems = edition_problems(content, omitted_only_names(plan_))
+    if problems:
+        raise SystemExit("the edition would not stand on its own:\n" + json.dumps(problems, indent=1))
     manifest = {
         "format": "products-subset/2",
         "source_tree": source_tree,
@@ -575,6 +638,9 @@ def build(out: Path, source_tree: str | None, name: str | None = None, version: 
         },
         "readme_removed_passages": readme_removed,
         "readme_rewritten_sentences": readme_rewritten,
+        "document_removed_passages": document_removed,
+        "document_rewritten_sentences": document_rewritten,
+        "edition_checks": {"relative_markdown_links_resolve": True, "no_omitted_only_code_named_outside_readme": True},
         "catalogue": {"sources": len(json.loads(catalogue_text)["sources"]), "dropped_rows": dropped_rows,
                       "full_package_sha256": _sha(upstream_catalogue.encode("utf-8"))},
         "generated": sorted([*generated_text, "SUBSET.json", f"{REFERENCE_NOTICE}"]),
