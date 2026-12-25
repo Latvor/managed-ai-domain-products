@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "a1d0945dff0e49be99a2b8a1f961e4e8f2047fc4c1aad5eb7383af82c6fa6d7e"
+    "sha256": "aefd2bf23c6db023658b7ab3cc8042e17b0b080c046234883ca51223e4becfa8"
   },
   "binding": {
     "path": "bindings/binding.json",
@@ -4073,7 +4073,7 @@
     "products-sensor-binding": {
       "$id": "products-sensor-binding/1",
       "title": "Products Sensor Binding",
-      "description": "Structural framing contract for Products observation channels without hardcoded model bans, scout tiers, or Nyquist ceilings.",
+      "description": "Products observation channels with bounded batch sizes and Tier 1 semantic resolution.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -4158,11 +4158,13 @@
             },
             "products_max_batch_size": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 10
             },
             "code_max_batch_size": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 5
             },
             "scout": {
               "type": "object",
@@ -4227,7 +4229,23 @@
                   "pattern": "\\S"
                 }
               }
-            }
+            },
+            "anyOf": [
+              {
+                "properties": {
+                  "q_levels": {
+                    "maximum": 4
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "tier": {
+                    "pattern": "^(?!\\s*(observational|semantic|tier1|tier1_semantic|tier1_transducer)\\s*$)"
+                  }
+                }
+              }
+            ]
           }
         }
       }

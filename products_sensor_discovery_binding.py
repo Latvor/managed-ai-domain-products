@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Structural contract validator and catalogue pin checker for Products sensor bindings.
 
-Validates `products-sensor-binding/1` structural framing (chunking bounds, unique channel IDs,
-and catalogue/domain manifest SHA-256 parity) without hardcoded scout tiers, model-family
-blacklists, Nyquist channel ceilings, or external judge subprocess calls.
+Validates `products-sensor-binding/1` chunking, batch sizes, Tier 1 resolution, unique
+channel IDs, and catalogue/domain manifest SHA-256 parity. Model selection and
+calibration remain outside the structural checks.
 """
 
 from __future__ import annotations
@@ -129,6 +129,7 @@ _TRANSDUCER_KEYS = frozenset({
     "scout",
 })
 _SCOUT_KEYS = frozenset({"scout_tier", "model_id", "effort", "calibration_receipt_sha"})
+_TIER1_CHANNELS = frozenset({"observational", "semantic", "tier1", "tier1_semantic", "tier1_transducer"})
 _CHANNEL_KEYS = frozenset({"sensor_id", "tier", "q_levels", "open_residual", "covered_surfaces"})
 
 
@@ -240,18 +241,14 @@ def _validate_transducer_policy(doc: Mapping[str, Any]) -> str | None:
             type(max_dims) is int and max_dims >= 1,
             "max_dimensions_per_prompt must be a positive integer",
         )
-    prod_batch = transducer.get("products_max_batch_size")
-    if prod_batch is not None:
-        _require(
-            type(prod_batch) is int and prod_batch >= 1,
-            "products_max_batch_size must be a positive integer",
-        )
-    code_batch = transducer.get("code_max_batch_size")
-    if code_batch is not None:
-        _require(
-            type(code_batch) is int and code_batch >= 1,
-            "code_max_batch_size must be a positive integer",
-        )
+    for field in ("products_max_batch_size", "code_max_batch_size"):
+        if field in transducer:
+            size = transducer[field]
+            limit = PRODUCTS_SENSOR_BASELINE[field]
+            _require(
+                type(size) is int and 1 <= size <= limit,
+                f"{field} must be an integer in [1, {limit}]",
+            )
     return model_floor
 
 
@@ -274,12 +271,15 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
         seen_ids.add(cid)
         _require(isinstance(tier, str) and bool(tier.strip()), f"channel {cid!r} requires non-empty tier")
         assert isinstance(tier, str)
+        tier_key = tier.strip()
         if "q_levels" in ch:
             q_levels = ch["q_levels"]
             _require(
                 type(q_levels) is int and q_levels >= 1,
                 f"channel {cid!r} q_levels must be a positive integer",
             )
+            if tier_key in _TIER1_CHANNELS:
+                _require(q_levels <= 4, f"channel {cid!r} Tier 1 q_levels must not exceed 4")
         if "open_residual" in ch:
             _require(
                 type(ch["open_residual"]) is bool,
@@ -292,7 +292,6 @@ def _validate_channels(doc: Mapping[str, Any]) -> tuple[int, dict[str, int]]:
             all(isinstance(s, str) and bool(s.strip()) for s in surfaces),
             f"channel {cid!r} covered_surfaces must contain non-empty strings",
         )
-        tier_key = tier.strip()
         tier_counts[tier_key] = tier_counts.get(tier_key, 0) + 1
 
     return len(channels), dict(sorted(tier_counts.items()))

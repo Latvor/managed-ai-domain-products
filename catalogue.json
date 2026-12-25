@@ -133,8 +133,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-sensor-binding/1.",
       "exposure": "available",
-      "bytes": 3776,
-      "sha256": "1abd7932ff901e9ac30391df7722cdd9874be052db8d31bc457a50e95a8cd0ab"
+      "bytes": 4168,
+      "sha256": "4d2e797770610265334f88a0407ef2df3018eb252cedf816b0a23d19cfa944bc"
     },
     {
       "id": "products/practices/continuous-journey-probing-and-cost-profiling.md",

@@ -308,13 +308,53 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         sdk_doc = binding.to_domain_sdk_sensor_binding(valid)
         self.assertEqual(sdk_doc["channels"][0]["q_levels"], 4)
 
+        def reject(doc: dict, field: str) -> None:
+            for check in (binding.validate_sensor_binding, binding.to_domain_sdk_sensor_binding):
+                with self.subTest(check=check.__name__), self.assertRaisesRegex(ValueError, field):
+                    check(doc)
+
+        schema = json.loads(SCHEMA_DOC.read_bytes())["properties"]
+        batch_schema = schema["transducer_policy"]["properties"]
+        for field, limit in (("products_max_batch_size", 10), ("code_max_batch_size", 5)):
+            self.assertEqual(batch_schema[field]["maximum"], limit)
+            for value in (limit + 1, 0, -1, None, True, 1.5, "2"):
+                doc = copy.deepcopy(valid)
+                doc["transducer_policy"][field] = value
+                with self.subTest(field=field, value=value):
+                    reject(doc, field)
+
+        for policy, expected in (({}, 10), ({"products_max_batch_size": 1, "code_max_batch_size": 1}, 1)):
+            doc = copy.deepcopy(valid)
+            doc["transducer_policy"] = policy
+            projected = binding.to_domain_sdk_sensor_binding(doc)
+            self.assertEqual(
+                projected["transducer_policy"]["batch_policy"],
+                {"default_size": expected, "limit": expected},
+            )
+
+        bounded, other_tiers = schema["channels"]["items"]["anyOf"]
+        self.assertEqual(bounded["properties"]["q_levels"]["maximum"], 4)
+        unbounded_tier = other_tiers["properties"]["tier"]["pattern"]
+        for tier in ("observational", "semantic", "tier1", "tier1_semantic", " tier1_transducer "):
+            with self.subTest(tier=tier):
+                self.assertNotRegex(tier, unbounded_tier)
+                doc = copy.deepcopy(valid)
+                doc["channels"][1].update(tier=tier, q_levels=4)
+                self.assertEqual(binding.to_domain_sdk_sensor_binding(doc)["channels"][1]["q_levels"], 4)
+                doc["channels"][1]["q_levels"] = 5
+                reject(doc, "q_levels")
+
+        for tier in ("deterministic", "custom_observer_tier"):
+            doc = copy.deepcopy(valid)
+            self.assertRegex(tier, unbounded_tier)
+            doc["channels"][0].update(tier=tier, q_levels=5)
+            self.assertEqual(binding.to_domain_sdk_sensor_binding(doc)["channels"][0]["q_levels"], 5)
+
         for bad_q in ("four", 0, -1, True, 2.5, None):
             doc = copy.deepcopy(valid)
             doc["channels"][0]["q_levels"] = bad_q
-            with self.subTest(q_levels=bad_q), self.assertRaises(ValueError):
-                binding.validate_sensor_binding(doc)
-            with self.subTest(sdk_q_levels=bad_q), self.assertRaises(ValueError):
-                binding.to_domain_sdk_sensor_binding(doc)
+            with self.subTest(q_levels=bad_q):
+                reject(doc, "q_levels")
 
         for bad_open in ("yes", 1, None):
             doc = copy.deepcopy(valid)
