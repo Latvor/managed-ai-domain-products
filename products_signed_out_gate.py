@@ -342,7 +342,8 @@ def _before_smells(capture: _Capture, route: str, markup: CanvasMarkup) -> list[
 
 
 def _after_smells(
-    capture: _Capture, queries: tuple[_Query, ...], before_lit: set[frozenset[str]], route: str, markup: CanvasMarkup,
+    capture: _Capture, queries: tuple[_Query, ...], before_lit: set[frozenset[str]],
+    route: str, markup: CanvasMarkup, *, island_count: int,
 ) -> list[Smell]:
     label = capture.label
     smells = []
@@ -366,16 +367,11 @@ def _after_smells(
     fields = {f.attrs.get("id") for f in _intent_fields(capture.document, markup)} - {None, ""}
     if capture.active is None or capture.active not in fields:
         smells.append(Smell("intent-focus-lost", route, f"{label}: focus is on {capture.active or 'nothing'}, not the intent field"))
-    islands = _islands(capture.document, markup)
-    island_keys = [i.attrs["data-island"] for i in islands]
-    unique_island_keys = set(island_keys)
-    if len(unique_island_keys) != len(island_keys):
-        smells.append(Smell("capture-malformed", route, f"{label}: duplicate data-island keys in canvas markup"))
     lit = _lit(capture, markup)
     if not lit:
         smells.append(Smell("intent-no-response", route, f"{label}: the question lights no island"))
-    elif len(lit) == len(unique_island_keys) and len(unique_island_keys) > 1:
-        smells.append(Smell("guide-highlight-everything", route, f"{label}: the question lights all {len(unique_island_keys)} islands"))
+    elif len(lit) == island_count and island_count > 1:
+        smells.append(Smell("guide-highlight-everything", route, f"{label}: the question lights all {island_count} islands"))
     elif not {i.attrs["data-island"] for i in _seen_islands(capture, markup)} & lit:
         smells.append(Smell("response-offscreen", route, f"{label}: no lit island is in the first viewport"))
     elif any(intent.answer_islands != lit for intent in intents):
@@ -538,10 +534,14 @@ def signed_out_canvas_smells(
                 smells.append(Smell("capture-signed-in", route, f"{capture.label}: the visitor was signed in"))
             if capture.scrolled:
                 smells.append(Smell("not-first-viewport", route, f"{capture.label}: the page was scrolled before the capture"))
+            islands = _islands(capture.document, markup)
+            island_count = len({i.attrs["data-island"] for i in islands})
+            if island_count != len(islands):
+                smells.append(Smell("capture-malformed", route, f"{capture.label}: duplicate data-island keys in canvas markup"))
             smells += _canvas_smells(capture, route, markup, min_domains)
             smells += _oracle_smells(capture, queries, oracle, route, markup)
             if capture.phase == "before":
                 smells += _before_smells(capture, route, markup)
             else:
-                smells += _after_smells(capture, queries, before_lit, route, markup)
+                smells += _after_smells(capture, queries, before_lit, route, markup, island_count=island_count)
     return ordered(smells)

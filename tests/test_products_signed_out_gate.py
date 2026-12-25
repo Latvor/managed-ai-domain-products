@@ -309,6 +309,15 @@ class FirstViewportIslandsTest(unittest.TestCase):
         self.assertEqual(codes(runs, oracle_for(runs, desktop_before=seen)), ["islands-not-visible"])
         self.assertEqual(codes(runs, oracle_for(runs, desktop_before=seen), min_domains=1), [])
 
+        # One measured island cannot establish visibility for two domains.
+        aliases = (("billing", "finance"), ("billing", "research"))
+        before = capture(
+            "desktop", "before", markup=canvas(islands=aliases), measured=boxes("desktop", islands=aliases),
+        )
+        runs = full_run(desktop_before=before)
+        oracle = oracle_for(runs, desktop_before=observation(before, seen=("billing",)))
+        self.assertEqual(codes(runs, oracle), ["capture-malformed"])
+
     def test_an_island_hidden_in_the_markup_does_not_count(self):
         hidden = canvas().replace('data-island="search"', 'data-island="search" hidden')
         runs = full_run(desktop_before=capture("desktop", "before", markup=hidden))
