@@ -367,7 +367,10 @@ def to_domain_sdk_sensor_binding(
         "transducer_policy": projected_policy,
     }
     if doc.get("profiling_engine") is not None:
-        out["profiling_engine"] = dict(doc["profiling_engine"])
+        engine = dict(doc["profiling_engine"])
+        if engine.get("operations") is not None:
+            engine["operations"] = list(engine["operations"])
+        out["profiling_engine"] = engine
     return out
 
 

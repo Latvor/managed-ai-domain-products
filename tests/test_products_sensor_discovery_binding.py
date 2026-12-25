@@ -224,6 +224,19 @@ class ProductsSensorDiscoveryBindingTests(unittest.TestCase):
         self.assertEqual(alt_sdk["transducer_policy"]["scout"]["model_id"], "observer-b")
         self.assertEqual(alt_sdk["transducer_policy"]["scout"]["effort"], "medium")
 
+        doc = _valid_binding()
+        engine = doc["profiling_engine"]
+        for operations in (engine["operations"], []):
+            with self.subTest(operations=operations):
+                engine["operations"] = operations.copy()
+                projected = binding.to_domain_sdk_sensor_binding(doc)
+                engine["operations"].append(" ")
+                self.assertEqual(projected["profiling_engine"]["operations"], operations)
+
+        del engine["operations"]
+        projected = binding.to_domain_sdk_sensor_binding(doc)
+        self.assertNotIn("operations", projected["profiling_engine"])
+
     def test_check_products_catalogue_rejects_path_escape_and_rebound_required_ids(self) -> None:
         with TemporaryDirectory() as td:
             outer = Path(td)
