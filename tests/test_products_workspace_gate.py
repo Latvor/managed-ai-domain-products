@@ -164,20 +164,26 @@ class WorkspaceEvidenceTests(TestCase):
 
     def test_known_fact_removes_only_its_question_and_keeps_required_signature(self):
         settled = line("settled", "Paper ordered") + line("next", "Print tomorrow")
-        fact = line("ask", "Which ink?") + "<button>Answer</button>"
+        question = line("ask", "Which ink?")
         signature = (line("ask", "Lead must sign") + line("holder", "Ada") + line("waiting", "Ben by noon")
                      + line("no", "Cancel") + line("silence", "Wait") + "<button>Sign</button>")
         ink = fixture("ink", {"settled": "Paper ordered", "next": "Print tomorrow", "ask": "Which ink?"},
                       controls={"Answer": True})
         sign = fixture("order", {"ask": "Lead must sign", "holder": "Ada", "waiting": "Ben by noon",
                                  "no": "Cancel", "silence": "Wait"}, controls={"Sign": True})
-        pending = capture(card("ink", settled + fact) + card("order", signature))
+        order = card("order", signature)
+        question_only = capture(card("ink", settled + question) + order)
+        pending = capture(card("ink", settled + question + "<button>Answer</button>") + order)
         known = replace(ink, inline={**ink.inline, "ask": None}, controls={"Answer": False})
-        resolved = capture(card("ink", settled) + card("order", signature))
+        resolved = capture(card("ink", settled) + order)
         self.assertEqual(codes(pending, ink, sign), [])
         self.assertEqual(codes(resolved, known, sign), [])
-        self.assertIn("workspace-action-unexpected", codes(pending, known, sign))
-        self.assertIn("workspace-action-missing", codes(resolved, ink, sign))
+        self.assertEqual(codes(pending, known, sign),
+                         ["workspace-action-unexpected", "workspace-inline-mismatch"])
+        self.assertEqual(codes(resolved, ink, sign),
+                         ["workspace-action-missing", "workspace-inline-mismatch"])
+        self.assertEqual(codes(question_only, known, sign), ["workspace-inline-mismatch"])
+        self.assertEqual(codes(question_only, ink, sign), ["workspace-action-missing"])
         self.assertEqual(codes(capture(card("ink", settled)), known, sign), ["workspace-item-missing"])
 
     def test_bad_or_ambiguous_evidence_never_passes(self):
