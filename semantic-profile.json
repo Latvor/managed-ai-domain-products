@@ -161,6 +161,7 @@
         "products_receipt_gate.py",
         "products_auth_gate.py",
         "products_workshop_gate.py",
+        "products_workspace_gate.py",
         "products_signed_out_gate.py",
         "products_claim_gate.py",
         "products_first_result.py",

@@ -81,6 +81,7 @@ py-modules = [
     "products_wire",
     "products_workflow_validation",
     "products_workshop_gate",
+    "products_workspace_gate",
     "public_edition",
     "stats",
 ]

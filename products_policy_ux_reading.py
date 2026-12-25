@@ -95,6 +95,12 @@ class Governance:
         return "\n".join(" ".join(line.split()) for line in lines if line.strip())
 
 
+def read_fragment(markup: str) -> Governance:
+    """Use the same visibility and accessible-copy rules for a captured workspace fragment."""
+    document = read_page(markup)
+    return Governance(document, document, frozenset(e for e in walk(document) if _visible(e)))
+
+
 def read_governance(capture: PolicyCapture) -> Governance:
     document = read_page(capture.markup)
     roots = [

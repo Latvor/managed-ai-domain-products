@@ -144,6 +144,7 @@
       "coord_ecosystem"
     ],
     "products_workshop_gate": [],
+    "products_workspace_gate": [],
     "stats": []
   },
   "siblings": [
@@ -157,12 +158,12 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 895,
-    "declared_tests_without_siblings": 479,
-    "production_modules": 71,
-    "production_modules_without_siblings": 37,
-    "test_modules": 64,
-    "test_modules_without_siblings": 32
+    "declared_tests": 904,
+    "declared_tests_without_siblings": 488,
+    "production_modules": 72,
+    "production_modules_without_siblings": 38,
+    "test_modules": 65,
+    "test_modules_without_siblings": 33
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
@@ -541,6 +542,11 @@
     },
     "tests/test_products_workshop_gate.py": {
       "declared_tests": 18,
+      "needs": [],
+      "skips_without": []
+    },
+    "tests/test_products_workspace_gate.py": {
+      "declared_tests": 9,
       "needs": [],
       "skips_without": []
     },
