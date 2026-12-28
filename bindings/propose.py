@@ -14,6 +14,7 @@ from managed_ai_domain_sdk.contracts import PlanIR, PlanLimits, PlanProposal, Pl
 
 from products_claim_gate import REGISTER_FORMAT
 
+from .intake import NATIVE_CUT
 from ._common import (
     COMPILER,
     DOMAIN,
@@ -42,6 +43,8 @@ def propose(observation: Any, ports: Any = None) -> PlanProposal:
     require(observed.domain_id == DOMAIN, "observation belongs to another domain")
     require(observed.complete, "an incomplete observation is not proposable: "
             + observed.incomplete_reason)
+    require(not observed.source_cut.startswith(NATIVE_CUT + "/"),
+            "native observations are not wording proposals")
     require(len(observed.pins) == 1, "a Products observation pins exactly one register")
     (pin,) = observed.pins
 

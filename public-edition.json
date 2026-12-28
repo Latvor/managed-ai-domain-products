@@ -100,6 +100,10 @@
     "products_mounted_discovery": [
       "managed_ai_information"
     ],
+    "products_native_health": [
+      "managed_ai_domain_sdk",
+      "managed_ai_information"
+    ],
     "products_observer": [
       "coord_ecosystem",
       "managed_ai_etl",
@@ -158,11 +162,11 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 904,
+    "declared_tests": 910,
     "declared_tests_without_siblings": 488,
-    "production_modules": 72,
+    "production_modules": 73,
     "production_modules_without_siblings": 38,
-    "test_modules": 65,
+    "test_modules": 66,
     "test_modules_without_siblings": 33
   },
   "test_modules": {
@@ -389,6 +393,14 @@
     "tests/test_products_mounted_discovery.py": {
       "declared_tests": 8,
       "needs": [
+        "managed_ai_information"
+      ],
+      "skips_without": []
+    },
+    "tests/test_products_native_health.py": {
+      "declared_tests": 6,
+      "needs": [
+        "managed_ai_domain_sdk",
         "managed_ai_information"
       ],
       "skips_without": []
