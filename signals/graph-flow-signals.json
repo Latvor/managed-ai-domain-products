@@ -1,0 +1,84 @@
+{
+  "active": true,
+  "content": {
+    "namespace_prefix": "repo-",
+    "target": "main",
+    "witness": "codegraph-main-manifest",
+    "namespace": "/content/repo_name",
+    "reference": "/content/scope",
+    "base": "/content/commit",
+    "signals": [
+      {
+        "id": "owner",
+        "path": "/content/repo_name",
+        "evaluator": {
+          "equals": "managed-ai-domain-products"
+        }
+      },
+      {
+        "id": "settled",
+        "path": "/content/pending",
+        "evaluator": {
+          "equals": []
+        }
+      },
+      {
+        "id": "populated",
+        "path": "/content/file_count",
+        "evaluator": {
+          "uint_at_least": 1
+        }
+      },
+      {
+        "id": "dangling",
+        "path": "/content/invariants/dangling",
+        "evaluator": {
+          "equals": 0
+        }
+      },
+      {
+        "id": "duplicate_pairs",
+        "path": "/content/invariants/duplicate_pairs",
+        "evaluator": {
+          "equals": 0
+        }
+      },
+      {
+        "id": "reverse_pairs",
+        "path": "/content/invariants/reverse_pairs",
+        "evaluator": {
+          "equals": 0
+        }
+      },
+      {
+        "id": "lint",
+        "path": "/content/invariants/lint",
+        "evaluator": {
+          "equals": 0
+        }
+      },
+      {
+        "id": "sccs",
+        "path": "/content/invariants/sccs",
+        "evaluator": {
+          "equals": 0
+        }
+      },
+      {
+        "id": "min_hub_reach",
+        "path": "/content/invariants/min_hub_reach",
+        "evaluator": {
+          "number_equals": 1.0
+        }
+      },
+      {
+        "id": "two_hop_reach",
+        "path": "/content/invariants/two_hop_reach",
+        "evaluator": {
+          "number_equals": 1.0
+        }
+      }
+    ]
+  },
+  "id": "graph-flow-signals"
+}
