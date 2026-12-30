@@ -23,6 +23,210 @@
         {
           "op": "tool:products.claim-wording.check",
           "effect": "pure"
+        },
+        {
+          "contract": "graph-flow/v1",
+          "boundary": "Integration",
+          "emissions": [
+            {
+              "source": "prediction",
+              "outcome": "Clear",
+              "destination": "integration",
+              "route": {
+                "id": "products-to-business",
+                "ordinal": 0,
+                "kind": "graph-to-graph",
+                "from": {
+                  "graph": "products",
+                  "group": "publish",
+                  "role": "producer",
+                  "purpose": "qualified-claim-register",
+                  "members": [
+                    "qualified-claim-register",
+                    "qualified-claim-register-evidence"
+                  ]
+                },
+                "to": {
+                  "graph": "business",
+                  "group": "intake",
+                  "role": "receiver",
+                  "purpose": "reconcile-offer",
+                  "members": [
+                    "products-qualified-claim-register",
+                    "products-qualified-claim-register-evidence"
+                  ]
+                },
+                "origin": "products",
+                "forecaster": "products-forecaster",
+                "reasoning": "products",
+                "wake": "reconcile-offer",
+                "projection": [
+                  "qualified-claim-register",
+                  "qualified-claim-register-evidence"
+                ],
+                "omissions": [],
+                "obligations": [
+                  {
+                    "id": "preserve-qualified-claim-register",
+                    "participants": [
+                      {
+                        "id": "qualified-claim-register",
+                        "role": "publish",
+                        "value": "caedc5df5e97810fea5ad81802698041c785b040b63de9c828b11b1405476ef9"
+                      },
+                      {
+                        "id": "qualified-claim-register-evidence",
+                        "role": "evidence",
+                        "value": "718350b4716eae2969845cd6ae1d57900b18b998ece9fc9eefc670eaf6122245"
+                      }
+                    ],
+                    "direction": "in",
+                    "guard": "qualified-claim-register-evidence",
+                    "alternative": "return-for-revision"
+                  }
+                ],
+                "sensors": [
+                  "publication-pin",
+                  "evidence-pin"
+                ],
+                "due": 64,
+                "cost": 1
+              }
+            },
+            {
+              "source": "prediction",
+              "outcome": "Clear",
+              "destination": "integration",
+              "route": {
+                "id": "products-to-writing",
+                "ordinal": 0,
+                "kind": "graph-to-graph",
+                "from": {
+                  "graph": "products",
+                  "group": "publish",
+                  "role": "producer",
+                  "purpose": "qualified-claim-register",
+                  "members": [
+                    "qualified-claim-register",
+                    "qualified-claim-register-evidence"
+                  ]
+                },
+                "to": {
+                  "graph": "writing",
+                  "group": "intake",
+                  "role": "receiver",
+                  "purpose": "verify-claim-wording",
+                  "members": [
+                    "products-qualified-claim-register",
+                    "products-qualified-claim-register-evidence"
+                  ]
+                },
+                "origin": "products",
+                "forecaster": "products-forecaster",
+                "reasoning": "products",
+                "wake": "verify-claim-wording",
+                "projection": [
+                  "qualified-claim-register",
+                  "qualified-claim-register-evidence"
+                ],
+                "omissions": [],
+                "obligations": [
+                  {
+                    "id": "preserve-qualified-claim-register",
+                    "participants": [
+                      {
+                        "id": "qualified-claim-register",
+                        "role": "publish",
+                        "value": "caedc5df5e97810fea5ad81802698041c785b040b63de9c828b11b1405476ef9"
+                      },
+                      {
+                        "id": "qualified-claim-register-evidence",
+                        "role": "evidence",
+                        "value": "718350b4716eae2969845cd6ae1d57900b18b998ece9fc9eefc670eaf6122245"
+                      }
+                    ],
+                    "direction": "in",
+                    "guard": "qualified-claim-register-evidence",
+                    "alternative": "return-for-revision"
+                  }
+                ],
+                "sensors": [
+                  "publication-pin",
+                  "evidence-pin"
+                ],
+                "due": 64,
+                "cost": 1
+              }
+            }
+          ],
+          "receivers": [
+            {
+              "route": "business-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-offer-claims",
+                "members": [
+                  "business-commercial-profile",
+                  "business-commercial-profile-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-commercial-profile",
+                  "participants": [
+                    {
+                      "id": "commercial-profile",
+                      "role": "publish",
+                      "value": "75a4743838ed14fa88f27f1471a8082dc2fca061b901fe26dc3996c520d733cb"
+                    },
+                    {
+                      "id": "commercial-profile-evidence",
+                      "role": "evidence",
+                      "value": "00fe7b60278d2549a83004854b997174114344ae45874b674db94121ffaeefda"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "commercial-profile-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            },
+            {
+              "route": "media-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-rendered-claims",
+                "members": [
+                  "media-readback-evidence",
+                  "media-readback-evidence-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-readback-evidence",
+                  "participants": [
+                    {
+                      "id": "readback-evidence",
+                      "role": "publish",
+                      "value": "44cc7686feb68d124ad26b2fefb88d1382795bbce324bdfe2c03f82c102c947d"
+                    },
+                    {
+                      "id": "readback-evidence-evidence",
+                      "role": "evidence",
+                      "value": "77b9410cf6a78b1c9786ccedbcb37c37070ccfbe53ecd1afa048016e8e12a0fa"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "readback-evidence-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            }
+          ]
         }
       ],
       "effects": [

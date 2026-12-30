@@ -137,7 +137,9 @@ def test_manifest_agrees_with_the_port_modules():
         assert port["contract"] == sdk_contracts.PORT_CONTRACTS[name] == module.CONTRACT
     propose = MANIFEST["ports"]["propose"]
     assert propose["compiler"] == COMMON.COMPILER
-    assert propose["capabilities"] == list(PORTS["propose"][0].CAPABILITIES)
+    *operations, flow = propose["capabilities"]
+    assert operations == list(PORTS["propose"][0].CAPABILITIES)
+    check_integration(flow, MANIFEST["ports"])
     assert MANIFEST["ports"]["evidence"]["predicates"] == list(PORTS["evidence"][0].PREDICATES)
     assert MANIFEST["ports"]["publish"]["targets"] == list(PORTS["publish"][0].TARGETS.values())
 
@@ -512,3 +514,33 @@ def test_binding_files_name_no_machine_location():
     for path in sorted(BINDINGS.rglob("*")):
         if path.is_file() and path.suffix in {".py", ".json"} and "__pycache__" not in path.parts:
             assert not machine.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)
+
+
+def check_integration(flow, ports):
+    """Each receiver owns a separate mount with one graph-to-graph route."""
+    assert (flow["contract"], flow["boundary"]) == ("graph-flow/v1", "Integration")
+    assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == ["business", "writing"]
+    assert [r["route"] for r in flow["receivers"]] == ["business-to-products", "media-to-products"]
+    for emission in flow["emissions"]:
+        assert (emission["source"], emission["outcome"], emission["destination"]) == (
+            "prediction", "Clear", "integration")
+        route = emission["route"]
+        assert (route["kind"], route["ordinal"]) == ("graph-to-graph", 0)
+        assert route["from"]["graph"] == route["origin"] == "products"
+        assert route["forecaster"] != route["origin"]
+        assert route["from"]["purpose"] in ports["publish"]["targets"]
+        assert route["projection"] == route["from"]["members"] and not route["omissions"]
+        joint, = route["obligations"]
+        assert [p["id"] for p in joint["participants"]] == route["projection"]
+        for member, role in zip(joint["participants"], ("publish", "evidence"), strict=True):
+            raw = json.dumps(ports[role], sort_keys=True, separators=(",", ":")).encode()
+            assert member["role"] == role and member["value"] == hashlib.sha256(raw).hexdigest()
+    for receiver in flow["receivers"]:
+        port = receiver["port"]
+        assert (port["graph"], port["group"], port["role"]) == ("products", "intake", "receiver")
+        joint, = receiver["obligations"]
+        publication, evidence = joint["participants"]
+        assert (publication["role"], evidence["role"]) == ("publish", "evidence")
+        assert joint["direction"] == "in" and joint["guard"] == evidence["id"]
+        assert joint["alternative"] == "return-for-revision"
+        assert len(set(port["members"])) == 2
