@@ -400,16 +400,11 @@ def publication_inputs(url, commit):
     witness = dict(id=declaration["content"]["witness"], kind="products-claim-health", content=content,
                    basis=[f"{ns}:{key}@{version}" for (ns, key), (version, _) in sources.items()],
                    relations=[dict(relation="derived-from", target=n) for n in (MANIFEST, MODULE, target)])
-    witness["relations"].extend(dict(relation="derived-from", target=f"{ns}:{ident}")
-                                for ns, kinds in SOURCES.items() for ident in kinds)
-    witness["relations"].extend(dict(relation="derived-from", target=f"{ns}:{key.removeprefix('records/')}")
-                                for ns, key in carriers)
-    linked = {r["target"] for r in witness["relations"]}
-    for ns, key in sources:
-        if ns != NAMESPACE and key.startswith("records/"):
-            ref = f"{ns}:{key.removeprefix('records/')}"
-            if ref not in linked:
-                witness["relations"].append(dict(relation="derived-from", target=ref))
+    # The pinned sources already contain each carrier, peer and study record once.
+    witness["relations"].extend(
+        dict(relation="derived-from", target=f"{ns}:{key.removeprefix('records/')}")
+        for ns, key in sources if ns != NAMESPACE and key.startswith("records/")
+    )
     return [witness, declaration]
 
 
