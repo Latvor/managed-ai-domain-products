@@ -23,14 +23,15 @@ from managed_ai_information.store.protocol.reverse_footprint import INDEX_EDITIO
 
 from bindings import evidence, intake, propose, publish
 from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
-from products_claim_gate import comprehension_report
+from products_claim_gate import comprehension_report, valid_agency_remit
 from products_native_health import NativeReader, Reading, Rule, compare_answers
 from signals.handoff import (
     CODE, CUT, HANDOFF, REQUEST, address, bind_sources, development_sources, peer_source, read_source,
 )
 from signals.operational import (
     DUTY, LATVOR, LAUNCH, OBSERVATION, PRODUCTS, RESEARCH, SOURCES,
-    carrier_keys, launch_order, products_duties, research_basis, study_health, study_summary,
+    UX, UX_WITNESS, agency_basis, carrier_keys, launch_order, products_duties, research_basis,
+    study_health, study_summary,
     tertiary_signals,
 )
 
@@ -230,6 +231,32 @@ def _study_namespaces(url):
     return studies
 
 
+def _ux_edition(url):
+    """Reproduce the UX owner's digest on a single pinned inventory of local heads."""
+    query = dict(namespace=UX, prefix_utf8="records/", limit=1024, max_bytes=4194304, pin=True)
+    rows = {}
+    while True:
+        raw = _run("membus-cli", "--origin", url, "get", "--select", "id",
+                   data=json.dumps(dict(prefix=query)).encode())
+        page = json.loads(raw)["result"]
+        for row in page["records"]:
+            ident, version = row["value"], row["meta"]["version"]
+            require(base64.b64decode(row["key"], validate=True).decode() == "records/" + ident
+                    and ident not in rows and type(version) is int and version > 0,
+                    "invalid UX inventory")
+            rows[ident] = version
+        if not page["truncated"]:
+            break
+        require(page["next_cursor"] and page["next_cursor"] != query.get("after_key_b64"),
+                "incomplete UX inventory")
+        query.update(after_key_b64=page["next_cursor"], snapshot_seq=page["snapshot_seq"],
+                     snapshot_pin=page["snapshot_pin"])
+    for ident in ("graph-flow-signals", UX_WITNESS):
+        require(rows.pop(ident, None), "missing UX measurement")
+    require(rows, "empty UX inventory")
+    return sha256_bytes("\n".join(f"{i}@{rows[i]}" for i in sorted(rows)).encode())
+
+
 def _studies(url, names):
     declaration = "graph-flow-signals"
     sources = _batch(url, [address((ns, declaration)) for ns in names])
@@ -242,15 +269,34 @@ def _studies(url, names):
     sources.update(_batch(url, [address((ns, spec["witness"])) for ns, (spec, _) in bindings.items()]))
     reports = {}
     for ns, (spec, pin) in bindings.items():
-        head, occurrence = read_source(sources, (ns, spec["witness"]), "health-witness")
+        if ns == UX:
+            require(spec["witness"] == UX_WITNESS, "wrong UX witness")
+        kind = "graph-health-witness" if ns == UX else "health-witness"
+        head, occurrence = read_source(sources, (ns, spec["witness"]), kind)
         reports[ns] = dict(declaration=pin, witness=occurrence,
                            **study_health(ns, spec, head["content"]))
     return reports, sources
 
 
 def _recheck(url, sources, names):
+    ux = address((UX, UX_WITNESS))
+    if ux in sources:
+        measured = native_record(sources[ux][1])["content"]["measured"]
+        require(_ux_edition(url) == measured["base"], "stale UX measurement")
     require(_batch(url, list(sources)) == sources, "claim inputs moved during measurement")
     require(_study_namespaces(url) == names, "study inventory moved during measurement")
+
+
+def agency_replay():
+    """Exercise decision boundaries with constructed cases, independently of reader outcomes."""
+    advice = dict(user_choice="reserved", ai_remit="recommend", outcome_authority="user")
+    delegated = dict(user_choice="none", ai_remit="act", outcome_authority="ai")
+    return dict(advice=advice, delegated=delegated,
+                accepts_advice=valid_agency_remit(advice),
+                accepts_delegation=valid_agency_remit(delegated),
+                rejects_overreach=not valid_agency_remit(dict(delegated, ai_remit="recommend")),
+                rejects_reversal=not valid_agency_remit(dict(delegated, user_choice="reserved")),
+                reader_comprehension="unmeasured")
 
 
 def live_health(url, inputs, order, carriers):
@@ -275,8 +321,11 @@ def live_health(url, inputs, order, carriers):
         require(carrier["active"] is True and "records/" + carrier["id"] == address[1]
                 and carrier["kind"] in ("obligation", "cw-task"), f"invalid launch duty {address}")
     graphs[LATVOR].update(order)
-    return dict(operational=graphs, research=research_basis(heads[RESEARCH], versions[RESEARCH]),
-                tertiary=tertiary_signals(heads[LATVOR][DUTY], heads[LATVOR][OBSERVATION]))
+    research = research_basis(heads[RESEARCH], versions[RESEARCH])
+    research["Wave-392A"] = agency_basis(heads[RESEARCH], versions[RESEARCH])
+    tertiary = tertiary_signals(heads[LATVOR][DUTY], heads[LATVOR][OBSERVATION])
+    tertiary["Wave-392A"] = agency_replay()
+    return dict(operational=graphs, research=research, tertiary=tertiary)
 
 
 def _peer_files(first, active):
@@ -380,12 +429,13 @@ def publication_inputs(url, commit):
     report = reconcile([first[module], second[file_key]], blob.decode().strip())
     routes, peers, witnesses = _routes(root, cut, editions, files, second, url)
     names = _study_namespaces(url)
-    reports, studies = _studies(url, names)
+    reports, studies = _studies(url, [*names, UX])
     sources = {**first, **second, **witnesses, **studies}
     content = dict(format="products-claim-health/1", namespace=NAMESPACE, reference="main",
                    base=commit, peer_editions=editions, reconciliation=report,
                    routes=routes, cut_epoch=cut["cut_epoch"],
                    **claim_replay(root), **live_health(url, sources, order, carriers))
+    content["operational"][UX] = reports.pop(UX)
     content["studies"] = study_summary(names, reports)
     content["operational"].update(reports)
     content.update(bind_sources(sources, peers, routes, content))

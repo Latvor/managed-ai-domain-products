@@ -43,6 +43,7 @@ __all__ = (
     "TRIAL_FORMAT",
     "ComprehensionReport",
     "QuestionResult",
+    "valid_agency_remit",
     "claim_wording_smells",
     "comprehension_report",
     "register_digest",
@@ -52,7 +53,7 @@ TRIAL_FORMAT = "claim-comprehension-trial/1"
 OBSERVED_KINDS = frozenset({"peak", "check"})
 QUESTIONS = ("observed", "timed", "covered")
 _STRUCTURAL_SMELLS = frozenset({
-    "register-invalid", "claim-invalid", "claim-scope-missing", "claim-untimed", "projection-basis-missing",
+    "claim-agency-invalid", "register-invalid", "claim-invalid", "claim-scope-missing", "claim-untimed", "projection-basis-missing",
 })
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -163,12 +164,38 @@ def _check_smells(claim: Mapping, cid: str, text: str, route: str) -> list[Smell
     return smells
 
 
+_AGENCY_FIELDS = ("user_choice", "ai_remit", "outcome_authority")
+
+
+def valid_agency_remit(claim: Mapping) -> bool:
+    """Check who decides one outcome under the Wave-392A role distinction.
+
+    A reserved choice stays with the user. Explicitly declaring no remaining
+    choice still requires an accountable actor. Diagnosis and advice confer
+    no decision authority. An AI may act within a remit set by someone else.
+    This checks the declared roles only. It cannot establish comprehension.
+    """
+    if not isinstance(claim, Mapping):
+        return False
+    choice, remit, authority = (claim.get(k) for k in _AGENCY_FIELDS)
+    return (
+        choice in ("reserved", "none")
+        and remit in ("none", "diagnose", "recommend", "act")
+        and authority in ("user", "ai", "reviewer", "team")
+        and (choice == "reserved") == (authority == "user")
+        and (authority != "ai" or remit == "act")
+    )
+
+
 def _claim_smells(claim: Mapping, route: str, kinds: Mapping[str, str]) -> list[Smell]:
     cid = str(claim.get("claim_id"))
     kind, text, value = claim.get("kind"), claim.get("text"), claim.get("value")
     if kind not in KINDS or not _texty(text) or not _number(value) or not _texty(claim.get("unit")):
         return [Smell("claim-invalid", route, f"{cid}: a claim has a kind ({', '.join(KINDS)}), text, value and unit")]
     smells = []
+    if any(k in claim for k in _AGENCY_FIELDS) and not valid_agency_remit(claim):
+        smells.append(Smell("claim-agency-invalid", route,
+                            f"{cid}: specify a consistent user choice, AI remit and outcome authority"))
     if not _prints(text, value):
         smells.append(Smell("claim-number-unstated", route, f"{cid}: the wording does not print {value}"))
     covers = claim.get("covers")
@@ -266,6 +293,7 @@ def _substance(register: Mapping) -> dict[str, tuple]:
             _normal(c["checked"]) if _texty(c.get("checked")) else None,
             _normal(c["scope"]) if _texty(c.get("scope")) else None,
             c.get("sample"), c.get("passed"),
+            tuple(c.get(k) for k in _AGENCY_FIELDS),
         )
     return out
 
@@ -376,6 +404,8 @@ def comprehension_report(trial: Mapping, registers: Mapping[str, bytes]) -> Comp
             smells.append(Smell("trial-sources-differ", route, "the two versions do not cite identical source pins"))
         if _substance(a) != _substance(b):
             smells.append(Smell("trial-substance-differs", route, "the versions differ in more than wording"))
+    # Preserve descriptive scores but withhold a winner for incomparable registers.
+    comparable = not smells
     readers, problems = _readers(trial, versions, route)
     smells += problems
     tallies: dict[tuple[str, str], list[tuple[bool, float]]] = {(v, q): [] for v in sorted(versions) for q in QUESTIONS}
@@ -413,5 +443,5 @@ def comprehension_report(trial: Mapping, registers: Mapping[str, bytes]) -> Comp
         scored = [r for r in results if r.question == question and r.accuracy is not None]
         ranked = sorted(scored, key=lambda r: (-r.accuracy, r.median_ms, r.version))
         tie = len(ranked) > 1 and (ranked[0].accuracy, ranked[0].median_ms) == (ranked[1].accuracy, ranked[1].median_ms)
-        leaders[question] = ranked[0].version if len(ranked) == 2 and not tie else None
+        leaders[question] = ranked[0].version if comparable and len(ranked) == 2 and not tie else None
     return ComprehensionReport(tuple(results), leaders, ordered(smells))

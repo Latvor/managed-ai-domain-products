@@ -12,6 +12,7 @@ from products_claim_gate import (
     claim_wording_smells,
     comprehension_report,
     register_digest,
+    valid_agency_remit,
 )
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "landing-competence"
@@ -112,6 +113,48 @@ class ClaimWordingTest(unittest.TestCase):
 
         bad_basis = with_claim("projected-week", basis=[["peak-throughput"]])
         self.assertEqual(codes(bad_basis), ["projection-basis-missing"])
+
+
+class AgencyRemitTest(unittest.TestCase):
+    advice = dict(user_choice="reserved", ai_remit="recommend", outcome_authority="user")
+    delegated = dict(user_choice="none", ai_remit="act", outcome_authority="ai")
+
+    def test_explicit_roles_do_not_invent_a_user_decision(self):
+        for roles in (self.advice, self.delegated, dict(self.advice, ai_remit="diagnose"),
+                      dict(self.advice, ai_remit="act"),
+                      dict(self.delegated, ai_remit="none", outcome_authority="reviewer")):
+            with self.subTest(roles=roles):
+                self.assertTrue(valid_agency_remit(roles))
+                self.assertEqual(codes(with_claim("gate-check", **roles)), [])
+
+    def test_choice_advice_and_authority_are_not_interchangeable(self):
+        for roles in (dict(self.delegated, user_choice="reserved"),
+                      dict(self.advice, user_choice="none"),
+                      dict(self.delegated, ai_remit="recommend"),
+                      dict(self.delegated, ai_remit="diagnose"),
+                      dict(self.delegated, ai_remit="none")):
+            with self.subTest(roles=roles):
+                self.assertFalse(valid_agency_remit(roles))
+                self.assertEqual(codes(with_claim("gate-check", **roles)), ["claim-agency-invalid"])
+
+    def test_partial_or_unknown_roles_are_not_explicit_absence(self):
+        self.assertFalse(valid_agency_remit({}))
+        for field in self.advice:
+            for bad in (None, False, [], "unknown", " "):
+                roles = dict(self.advice, **{field: bad})
+                with self.subTest(roles=roles):
+                    self.assertFalse(valid_agency_remit(roles))
+                    self.assertIn("claim-agency-invalid", codes(with_claim("gate-check", **roles)))
+
+    def test_authority_change_is_not_a_wording_trial(self):
+        a, a_pin = pinned(with_claim("gate-check", **self.advice))
+        for change, reason in ((self.delegated, "trial-substance-differs"),
+                               (dict(self.advice, outcome_authority="ai"), "trial-invalid")):
+            b, b_pin = pinned(with_claim("gate-check", **change))
+            trial = dict(TRIAL, versions=dict(a=a_pin, b=b_pin))
+            report = comprehension_report(trial, {"a": a, "b": b})
+            self.assertIn(reason, {s.code for s in report.smells})
+            self.assertTrue(all(v is None for v in report.leaders.values()))
 
 
 class ComprehensionTrialTest(unittest.TestCase):

@@ -9,6 +9,8 @@ from managed_ai_information.store.protocol.graph_targets import relation_target
 from bindings._common import require
 
 PRODUCTS = "oulipoly-products"
+UX = "oulipoly-products-ux"
+UX_WITNESS = "products-ux-health-witness"
 LATVOR = "latvor-product"
 RESEARCH = "oulipoly-research-studies"
 
@@ -28,11 +30,13 @@ WAVES = {
     "Wave-297A": ("study-wave297a-signals-and-duties-composition-20261222",
                   "challenge-wave297a-signals-and-duties-2135773-20261222"),
 }
+AGENCY = "wave392a-unfamiliar-reader-clarity-agency-benefit-20261224"
+AGENCY_STUDY, AGENCY_CHALLENGE = "study-" + AGENCY, "challenge-" + AGENCY
 SOURCES = {
     PRODUCTS: {INDEX: "open-duties-index", TABLE: "open-duties-table",
                **dict.fromkeys(HANDOFFS, "obligation")},
     LATVOR: {LAUNCH: "operational-readiness-index", DUTY: "obligation", OBSERVATION: "observation"},
-    RESEARCH: {ident: kind for pair in WAVES.values()
+    RESEARCH: {ident: kind for pair in (*WAVES.values(), (AGENCY_STUDY, AGENCY_CHALLENGE))
                for ident, kind in zip(pair, ("study", "challenge"), strict=True)},
 }
 
@@ -99,7 +103,26 @@ def carrier_keys(order):
 
 def _study_check(measured, signal):
     """Replay the study predicates. Missing inputs and unfamiliar operators stay unknown."""
-    path = signal["path"]
+    pending = [(signal["path"], signal["evaluator"])]
+    verdict = True
+    while pending:
+        path, expr = pending.pop()
+        (op, expected), = expr.items()
+        if op == "at":
+            pending.append((expected["path"], expected["evaluator"]))
+        elif op == "all" and expected:
+            pending.extend((path, child) for child in expected)
+        else:
+            result = _operand(measured, path, op, expected)
+            if result is False:
+                return False
+            if result is None:
+                verdict = None
+    return verdict
+
+
+def _operand(measured, path, op, expected):
+    """Only a path under the declared measurement can supply a condition."""
     if not path.startswith("/content/measured/"):
         return None
     value = measured
@@ -108,7 +131,6 @@ def _study_check(measured, signal):
         if not isinstance(value, dict) or key not in value:
             return None
         value = value[key]
-    (op, expected), = signal["evaluator"].items()
     if op == "equals":
         # JSON booleans and numbers are distinct, even inside arrays and objects.
         return canonical_json_bytes(value) == canonical_json_bytes(expected)
@@ -131,6 +153,7 @@ def study_health(namespace, declaration, witness):
             and isinstance(measured["base"], str) and re.fullmatch("[0-9a-f]{64}", measured["base"]),
             f"wrong study scope for {namespace}")
     results = {s["id"]: _study_check(measured, s) for s in declaration["signals"]}
+    require(results and len(results) == len(declaration["signals"]), "empty or duplicate conditions")
     failed = sorted(k for k, v in results.items() if v is False)
     unknown = sorted(k for k, v in results.items() if v is None)
     # Studies report failures as mappings, names, pairs or rows of explanations.
@@ -155,6 +178,22 @@ def study_summary(names, reports):
                 met=sum(row["met"] for row in reports.values()),
                 unmet=sum(len(row["unmet"]) for row in reports.values()),
                 unmeasured=sum(len(row["unmeasured"]) for row in reports.values()))
+
+
+def agency_basis(heads, versions):
+    """This Challenge names the study occurrence in target_record and its challenges edge."""
+    study = heads[AGENCY_STUDY]["content"]
+    review = heads[AGENCY_CHALLENGE]
+    reply = review["content"]
+    target = f"{AGENCY_STUDY}@{versions[AGENCY_STUDY]}"
+    limits = study["receiving_use"]["Remaining uncertainty"]
+    require(study["wave"] == reply["wave"] == "Wave-392A" and study["disposition"]
+            and reply["target_record"] == target and reply["verbatim_challenge"]
+            and _targets(review, "challenges") == {AGENCY_STUDY}
+            and reply["verdict_summary"] and limits, "missing or stale Wave-392A challenge")
+    return dict(study=f"{RESEARCH}:records/{target}",
+                challenge=f"{RESEARCH}:records/{AGENCY_CHALLENGE}@{versions[AGENCY_CHALLENGE]}",
+                standing=study["disposition"], limits=[limits], challenge_verdict=reply["verdict_summary"])
 
 
 def research_basis(heads, versions):

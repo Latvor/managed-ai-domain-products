@@ -162,8 +162,8 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 931,
-    "declared_tests_without_siblings": 488,
+    "declared_tests": 939,
+    "declared_tests_without_siblings": 492,
     "production_modules": 73,
     "production_modules_without_siblings": 38,
     "test_modules": 66,
@@ -307,7 +307,7 @@
       "skips_without": []
     },
     "tests/test_products_claim_gate.py": {
-      "declared_tests": 16,
+      "declared_tests": 20,
       "needs": [],
       "skips_without": []
     },
@@ -398,7 +398,7 @@
       "skips_without": []
     },
     "tests/test_products_native_health.py": {
-      "declared_tests": 27,
+      "declared_tests": 31,
       "needs": [
         "managed_ai_domain_sdk",
         "managed_ai_information"

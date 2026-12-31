@@ -227,6 +227,18 @@ class StudyHealth(unittest.TestCase):
                 self.content = dict(measured=self.measured, **refusal)
                 self.assertEqual(self.report()["verdict"], "not met")
 
+    def test_compound_forecast_requires_a_population_and_a_result(self):
+        self.spec["signals"] = [dict(id="forecast", path="/content/measured/debt", evaluator={
+            "all": [{"uint_at_most": 0}, {"at": {"path": "/content/measured/count",
+                                                 "evaluator": {"uint_at_least": 1}}}]})]
+        self.assertEqual(self.report()["verdict"], "met")
+        self.measured["count"] = 0
+        self.assertEqual(self.report()["unmet"], ["forecast"])
+        del self.measured["count"]
+        self.assertEqual(self.report()["unmeasured"], ["forecast"])
+        self.measured["debt"] = 1
+        self.assertEqual(self.report()["unmet"], ["forecast"])
+
     def test_aggregate_separates_coverage_and_verdict(self):
         from signals.operational import study_summary
 
@@ -298,6 +310,80 @@ class StudyHealth(unittest.TestCase):
             batch.return_value = {key: (4, b"measurement")}
             with self.assertRaisesRegex(BindingRefusal, "inputs moved"):
                 _recheck("store", sources, [self.name])
+
+
+class UXHealth(unittest.TestCase):
+    def test_digest_excludes_measurement_but_covers_all_pages(self):
+        import base64
+        from unittest.mock import patch
+        from signals.products_health import UX_WITNESS, _ux_edition
+
+        def page(rows, more):
+            records = [dict(value=i, key=base64.b64encode(("records/" + i).encode()).decode(),
+                            meta=dict(version=v)) for i, v in rows]
+            return json.dumps(dict(result=dict(records=records, truncated=more, next_cursor="cursor",
+                                               snapshot_seq=13, snapshot_pin="snapshot"))).encode()
+
+        pages = [page([("a", 3), ("graph-flow-signals", 9)], True),
+                 page([(UX_WITNESS, 9), ("z", 7)], False)]
+        with patch("signals.products_health._run", side_effect=pages) as run:
+            self.assertEqual(_ux_edition("store"), sha256(b"a@3\nz@7").hexdigest())
+            query = json.loads(run.call_args.kwargs["data"])["prefix"]
+            self.assertEqual((query["snapshot_seq"], query["snapshot_pin"], query["after_key_b64"]),
+                             (13, "snapshot", "cursor"))
+        with patch("signals.products_health._run", side_effect=[pages[0], pages[0]]):
+            with self.assertRaises(BindingRefusal):
+                _ux_edition("store")
+
+    def test_ux_uses_its_own_kind_owner_and_current_digest(self):
+        from unittest.mock import patch
+        from signals.products_health import UX, UX_WITNESS, _recheck, _studies
+
+        def sealed(ident, kind, content):
+            return (4, seal_record_envelope(dict(format=STORE_FORMAT, id=ident, revision=1, active=True,
+                                                 kind=kind, content=content, basis=[], relations=[],
+                                                 updated_at="2000-01-01T00:00:00+00:00")))
+
+        decl = "graph-flow-signals"
+        spec = dict(witness=UX_WITNESS, target="current", namespace="/content/measured/namespace",
+                    reference="/content/measured/reference", base="/content/measured/base",
+                    signals=[dict(id="owner", path="/content/measured/owner", evaluator=dict(equals=True))])
+        measured = dict(namespace=UX, reference="current", base="f" * 64, owner=False)
+        w = dict(measured=measured, not_met=[dict(signal="owner")])
+        key = UX, "records/" + UX_WITNESS
+        rows = {(UX, "records/" + decl): sealed(decl, decl, spec), key: sealed(UX_WITNESS, "graph-health-witness", w)}
+        with patch("signals.products_health._batch", side_effect=lambda url, keys: {k: rows[k] for k in keys}):
+            reports, sources = _studies("store", [UX])
+            self.assertEqual(reports[UX]["unmet"], ["owner"])
+            self.assertEqual(reports[UX]["verdict"], "not met")
+            self.assertEqual(sources, rows)
+            with patch("signals.products_health._ux_edition", return_value="0" * 64):
+                with self.assertRaisesRegex(BindingRefusal, "stale UX"):
+                    _recheck("store", rows, [])
+            rows[key] = sealed(UX_WITNESS, "health-witness", w)
+            with self.assertRaises(BindingRefusal):
+                _studies("store", [UX])
+
+    def test_agency_requires_the_exact_challenged_study_and_keeps_limits(self):
+        from signals.operational import AGENCY_CHALLENGE as review, AGENCY_STUDY as study, agency_basis
+        from signals.products_health import agency_replay
+
+        source = dict(wave="Wave-392A", disposition="provisional",
+                      receiving_use={"Remaining uncertainty": "No human readings"})
+        reply = dict(wave="Wave-392A", target_record=study + "@2", verbatim_challenge="qualified",
+                     verdict_summary="open")
+        heads = {study: dict(content=source),
+                 review: dict(content=reply, relations=[dict(relation="challenges", target=study)])}
+        versions = {study: 2, review: 3}
+        basis = agency_basis(heads, versions)
+        self.assertEqual(basis["challenge_verdict"], "open")
+        self.assertEqual(basis["limits"], ["No human readings"])
+        self.assertEqual(agency_replay()["reader_comprehension"], "unmeasured")
+        with self.assertRaises(BindingRefusal):
+            agency_basis(heads, {study: 4, review: 3})
+        heads[review]["relations"].clear()
+        with self.assertRaises(BindingRefusal):
+            agency_basis(heads, versions)
 
 
 class NativeHealth(unittest.TestCase):

@@ -112,6 +112,29 @@
         ] }
       },
       {
+        "id": "products-ux-conditions-met",
+        "path": "/content/operational/oulipoly-products-ux/verdict",
+        "evaluator": { "all": [
+          { "equals": "met" },
+          { "at": { "path": "/content/operational/oulipoly-products-ux/conditions", "evaluator": { "uint_at_least": 1 } } },
+          { "at": { "path": "/content/operational/oulipoly-products-ux/unmet", "evaluator": { "equals": [] } } },
+          { "at": { "path": "/content/operational/oulipoly-products-ux/unmeasured", "evaluator": { "equals": [] } } },
+          { "at": { "path": "/content/operational/oulipoly-products-ux/owner_adverse", "evaluator": { "equals": false } } }
+        ] }
+      },
+      {
+        "id": "wave-392a-agency-remit",
+        "path": "/content/tertiary/Wave-392A/accepts_advice",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/tertiary/Wave-392A/accepts_delegation", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/tertiary/Wave-392A/rejects_overreach", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/tertiary/Wave-392A/rejects_reversal", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/research/Wave-392A/challenge", "evaluator": { "len_gte": 1 } } },
+          { "at": { "path": "/content/research/Wave-392A/limits", "evaluator": { "len_gte": 1 } } }
+        ] }
+      },
+      {
         "id": "products-standing-duties",
         "path": "/content/operational/oulipoly-products/postings_match",
         "evaluator": { "all": [
