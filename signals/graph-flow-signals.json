@@ -92,6 +92,26 @@
         ] }
       },
       {
+        "id": "study-witness-coverage",
+        "path": "/content/studies/covered",
+        "evaluator": { "all": [
+          { "uint_at_least": 1 },
+          { "at": { "path": "/content/studies/conditions", "evaluator": { "uint_at_least": 1 } } },
+          { "at": { "path": "/content/studies/unmeasured", "evaluator": { "equals": 0 } } }
+        ] }
+      },
+      {
+        "id": "study-conditions-met",
+        "path": "/content/studies/verdict",
+        "evaluator": { "all": [
+          { "equals": "met" },
+          { "at": { "path": "/content/studies/red", "evaluator": { "equals": [] } } },
+          { "at": { "path": "/content/studies/unknown", "evaluator": { "equals": [] } } },
+          { "at": { "path": "/content/studies/unmet", "evaluator": { "equals": 0 } } },
+          { "at": { "path": "/content/studies/unmeasured", "evaluator": { "equals": 0 } } }
+        ] }
+      },
+      {
         "id": "products-standing-duties",
         "path": "/content/operational/oulipoly-products/postings_match",
         "evaluator": { "all": [

@@ -162,7 +162,7 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 925,
+    "declared_tests": 931,
     "declared_tests_without_siblings": 488,
     "production_modules": 73,
     "production_modules_without_siblings": 38,
@@ -398,7 +398,7 @@
       "skips_without": []
     },
     "tests/test_products_native_health.py": {
-      "declared_tests": 21,
+      "declared_tests": 27,
       "needs": [
         "managed_ai_domain_sdk",
         "managed_ai_information"

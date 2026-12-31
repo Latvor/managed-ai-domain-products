@@ -13,8 +13,10 @@ from pathlib import Path
 import subprocess
 import sys
 from types import SimpleNamespace
+from urllib.request import urlopen
 
 from managed_ai_domain_sdk.pack import REGISTRY_NAMESPACE, verify_domain_pack
+from managed_ai_domain_sdk.pack_signals import validate_signals
 from managed_ai_domain_sdk.types import sha256_bytes, strict_json_loads
 from managed_ai_information.store.protocol.edition_pins import native_record
 from managed_ai_information.store.protocol.reverse_footprint import INDEX_EDITION, owner_projection
@@ -24,11 +26,12 @@ from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
 from products_claim_gate import comprehension_report
 from products_native_health import NativeReader, Reading, Rule, compare_answers
 from signals.handoff import (
-    CODE, CUT, HANDOFF, REQUEST, address, bind_sources, development_sources, peer_source,
+    CODE, CUT, HANDOFF, REQUEST, address, bind_sources, development_sources, peer_source, read_source,
 )
 from signals.operational import (
     DUTY, LATVOR, LAUNCH, OBSERVATION, PRODUCTS, RESEARCH, SOURCES,
-    carrier_keys, launch_order, products_duties, research_basis, tertiary_signals,
+    carrier_keys, launch_order, products_duties, research_basis, study_health, study_summary,
+    tertiary_signals,
 )
 
 NAMESPACE = "repo-managed-ai-domain-products"
@@ -213,6 +216,43 @@ def _postings(url, namespace, owners):
                 and len(actual) == len(page["edges"]))
 
 
+def _study_namespaces(url):
+    # Directory metadata has its own endpoint. All graph heads go through the native batch reader.
+    with urlopen(url.rstrip("/") + "/v2/namespaces", timeout=15) as response:
+        directory = strict_json_loads(response.read(), label="namespace directory")
+    names = directory["namespaces"]
+    require(isinstance(names, list) and all(isinstance(ns, str) for ns in names),
+            "invalid namespace directory")
+    prefix = "oulipoly-study-"
+    studies = sorted(ns for ns in names if ns.startswith(prefix))
+    require(studies and prefix not in studies and len(set(studies)) == len(studies),
+            "empty or ambiguous study inventory")
+    return studies
+
+
+def _studies(url, names):
+    declaration = "graph-flow-signals"
+    sources = _batch(url, [address((ns, declaration)) for ns in names])
+    bindings = {}
+    for ns in names:
+        source = ns, declaration
+        head, pin = read_source(sources, source, declaration)
+        validate_signals(sources[address(source)][1])
+        bindings[ns] = head["content"], pin
+    sources.update(_batch(url, [address((ns, spec["witness"])) for ns, (spec, _) in bindings.items()]))
+    reports = {}
+    for ns, (spec, pin) in bindings.items():
+        head, occurrence = read_source(sources, (ns, spec["witness"]), "health-witness")
+        reports[ns] = dict(declaration=pin, witness=occurrence,
+                           **study_health(ns, spec, head["content"]))
+    return reports, sources
+
+
+def _recheck(url, sources, names):
+    require(_batch(url, list(sources)) == sources, "claim inputs moved during measurement")
+    require(_study_namespaces(url) == names, "study inventory moved during measurement")
+
+
 def live_health(url, inputs, order, carriers):
     heads, versions, graphs = {}, {}, {}
     for namespace, kinds in SOURCES.items():
@@ -339,11 +379,15 @@ def publication_inputs(url, commit):
     blob = _run("git", "rev-parse", f"{commit}:examples/landing-competence/conversion-register-b.json")
     report = reconcile([first[module], second[file_key]], blob.decode().strip())
     routes, peers, witnesses = _routes(root, cut, editions, files, second, url)
-    sources = {**first, **second, **witnesses}
+    names = _study_namespaces(url)
+    reports, studies = _studies(url, names)
+    sources = {**first, **second, **witnesses, **studies}
     content = dict(format="products-claim-health/1", namespace=NAMESPACE, reference="main",
                    base=commit, peer_editions=editions, reconciliation=report,
                    routes=routes, cut_epoch=cut["cut_epoch"],
                    **claim_replay(root), **live_health(url, sources, order, carriers))
+    content["studies"] = study_summary(names, reports)
+    content["operational"].update(reports)
     content.update(bind_sources(sources, peers, routes, content))
     conservation = content["conservation"]
     conservation.update(pins=report["pins"], register=content["qualified"]["register_sha256"])
@@ -351,7 +395,7 @@ def publication_inputs(url, commit):
                                   and content["qualified"]["claims"] == len(conservation["ids"]))
     declaration = json.loads(Path(__file__).with_name("graph-flow-signals.json").read_bytes())
     require(declaration["content"]["witness"] == "products-claim-health", "wrong witness owner")
-    require(_batch(url, list(sources)) == sources, "claim inputs moved during measurement")
+    _recheck(url, sources, names)
     require(_run("git", "rev-parse", "HEAD").decode().strip() == commit, "Products commit moved")
     witness = dict(id=declaration["content"]["witness"], kind="products-claim-health", content=content,
                    basis=[f"{ns}:{key}@{version}" for (ns, key), (version, _) in sources.items()],

@@ -169,6 +169,136 @@ class ProductBarriers(unittest.TestCase):
             _peer_files(rows, {"business": key})
 
 
+class StudyHealth(unittest.TestCase):
+    def setUp(self):
+        self.name = "oulipoly-study-example"
+        self.spec = dict(witness="independent-name", target="current",
+                         namespace="/content/measured/namespace", reference="/content/measured/reference",
+                         base="/content/measured/base", signals=[
+                             dict(id="entered", path="/content/measured/entered", evaluator=dict(equals=True)),
+                             dict(id="open", path="/content/measured/open", evaluator=dict(equals=[])),
+                             dict(id="count", path="/content/measured/count", evaluator=dict(uint_at_least=1)),
+                             dict(id="debt", path="/content/measured/debt", evaluator=dict(uint_at_most=0)),
+                         ])
+        self.measured = dict(namespace=self.name, reference="current", base="b" * 64,
+                             entered=True, open=[], count=1, debt=0)
+        self.content = dict(measured=self.measured, not_met=[])
+
+    def report(self):
+        from signals.operational import study_health
+
+        return study_health(self.name, self.spec, self.content)
+
+    def test_inventory_is_discovered_sorted_and_nonempty(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from signals.products_health import _study_namespaces
+
+        def inventory(names):
+            raw = json.dumps(dict(namespaces=names)).encode()
+            with patch("signals.products_health.urlopen", return_value=BytesIO(raw)):
+                return _study_namespaces("http://store/")
+
+        new = "oulipoly-study-another"
+        self.assertEqual(inventory([self.name, "other", new, "prefix-" + new]), [new, self.name])
+        for names in ([], ["other"], [new, new], ["oulipoly-study-"], [None], new):
+            with self.subTest(names=names), self.assertRaises(BindingRefusal):
+                inventory(names)
+
+    def test_failure_and_unsupported_evidence_cannot_turn_green(self):
+        self.assertEqual(self.report()["verdict"], "met")
+        self.measured.update(entered=1, open=["gap"], count=True, debt=1)
+        report = self.report()
+        self.assertEqual(report["met"], 0)
+        self.assertEqual(report["unmet"], ["debt", "entered", "open"])
+        self.assertEqual(report["unmeasured"], ["count"])
+        self.assertEqual(report["verdict"], "not met")
+        self.measured.update(entered=True, count=2, debt=0)
+        del self.measured["open"]
+        self.spec["signals"][0]["evaluator"] = dict(exists=True)
+        self.assertEqual(self.report()["unmeasured"], ["entered", "open"])
+        self.assertEqual(self.report()["verdict"], "unknown")
+
+    def test_owner_refusals_survive_a_passing_replay(self):
+        for refusal in (dict(verdict="not met"), dict(not_met={"count": "too few"}),
+                        dict(not_met=[dict(condition="count")]), dict(unmet=["count"]),
+                        dict(unmet=[["count", "too few"]])):
+            with self.subTest(refusal=refusal):
+                self.content = dict(measured=self.measured, **refusal)
+                self.assertEqual(self.report()["verdict"], "not met")
+
+    def test_aggregate_separates_coverage_and_verdict(self):
+        from signals.operational import study_summary
+
+        reports = {self.name: self.report()}
+        self.measured["debt"] = 1
+        self.measured["namespace"] = self.name = "oulipoly-study-next"
+        reports[self.name] = self.report()
+        summary = study_summary(list(reports), reports)
+        self.assertEqual((summary["discovered"], summary["covered"]), (2, 2))
+        self.assertEqual((summary["conditions"], summary["met"], summary["unmet"]), (8, 7, 1))
+        self.assertEqual(summary["red"], [self.name])
+        self.assertEqual(summary["verdict"], "not met")
+        with self.assertRaises(BindingRefusal):
+            study_summary([*reports, "oulipoly-study-missing"], reports)
+        with self.assertRaises(BindingRefusal):
+            study_summary([], {})
+
+    def test_pins_follow_declaration_and_reject_substitution(self):
+        from unittest.mock import patch
+        from signals.products_health import _studies
+
+        def row(name, content, *, active=True, kind="health-witness"):
+            return seal_record_envelope(dict(format=STORE_FORMAT, id=name, revision=1, active=active,
+                                             kind=kind, content=content, basis=[], relations=[],
+                                             updated_at="2000-01-01T00:00:00+00:00"))
+
+        decl = "graph-flow-signals"
+        name = self.spec["witness"]
+        inputs = {(self.name, "records/" + decl): (7, row(decl, self.spec, kind=decl)),
+                  (self.name, "records/" + name): (9, row(name, self.content))}
+
+        def batch(url, keys):
+            return {k: inputs[k] for k in keys}
+
+        with patch("signals.products_health._batch", side_effect=batch):
+            reports, sources = _studies("store", [self.name])
+            self.assertEqual(sources, inputs)
+            report = reports[self.name]
+            self.assertEqual(report["declaration"]["version"], 7)
+            self.assertEqual(report["witness"]["id"], name)
+            self.assertEqual(report["witness"]["version"], 9)
+            for invalid in (row("other", self.content), row(name, self.content, active=False),
+                            row(name, self.content, kind="other"),
+                            row(name, dict(measured=dict(self.measured, namespace="other"))),
+                            row(name, dict(measured=dict(self.measured, reference="old"))),
+                            row(name, dict(measured=dict(self.measured, base=""))),
+                            row(name, self.content).replace(b'"entered"', b'"altered"')):
+                inputs[self.name, "records/" + name] = (10, invalid)
+                with self.assertRaises(ValueError):
+                    _studies("store", [self.name])
+            inputs[self.name, "records/" + name] = (9, row(name, self.content))
+            self.spec["signals"].append(self.spec["signals"][0])
+            inputs[self.name, "records/" + decl] = (11, row(decl, self.spec, kind=decl))
+            with self.assertRaises(ValueError):
+                _studies("store", [self.name])
+
+    def test_recheck_detects_new_graph_or_moved_witness(self):
+        from unittest.mock import patch
+        from signals.products_health import _recheck
+
+        key = self.name, "records/" + self.spec["witness"]
+        sources = {key: (3, b"measurement")}
+        with patch("signals.products_health._batch", return_value=sources) as batch, \
+                patch("signals.products_health._study_namespaces", return_value=[self.name]) as names:
+            _recheck("store", sources, [self.name])
+            names.return_value = [self.name, "oulipoly-study-new"]
+            with self.assertRaisesRegex(BindingRefusal, "inventory moved"):
+                _recheck("store", sources, [self.name])
+            batch.return_value = {key: (4, b"measurement")}
+            with self.assertRaisesRegex(BindingRefusal, "inputs moved"):
+                _recheck("store", sources, [self.name])
+
 
 class NativeHealth(unittest.TestCase):
     def setUp(self):

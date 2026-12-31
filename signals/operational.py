@@ -1,8 +1,9 @@
-"""Compare Products' duty index and Latvor's launch order with their operational evidence."""
+"""Measure Products duties, launch steps and the conditions declared by operational studies."""
 
 from collections import Counter
 import re
 
+from managed_ai_domain_sdk.types import canonical_json_bytes
 from managed_ai_information.store.protocol.graph_targets import relation_target
 
 from bindings._common import require
@@ -94,6 +95,66 @@ def carrier_keys(order):
         require(target and target[0] in (LATVOR, PRODUCTS), "unexpected launch duty source")
         keys.append((target[0], "records/" + target[1]))
     return keys
+
+
+def _study_check(measured, signal):
+    """Replay the study predicates. Missing inputs and unfamiliar operators stay unknown."""
+    path = signal["path"]
+    if not path.startswith("/content/measured/"):
+        return None
+    value = measured
+    for part in path.removeprefix("/content/measured/").split("/"):
+        key = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(value, dict) or key not in value:
+            return None
+        value = value[key]
+    (op, expected), = signal["evaluator"].items()
+    if op == "equals":
+        # JSON booleans and numbers are distinct, even inside arrays and objects.
+        return canonical_json_bytes(value) == canonical_json_bytes(expected)
+    if type(value) is int and 0 <= value < 2**64:
+        if op == "uint_at_least":
+            return value >= expected
+        if op == "uint_at_most":
+            return value <= expected
+    return None
+
+
+def study_health(namespace, declaration, witness):
+    """Measure the selected edition without turning the presence of a witness into a pass."""
+    measured = witness["measured"]
+    require(declaration.get("namespace_prefix", "") == ""
+            and all(declaration[key] == "/content/measured/" + key
+                    for key in ("namespace", "reference", "base"))
+            and measured["namespace"] == namespace
+            and declaration["target"] == measured["reference"] == "current"
+            and isinstance(measured["base"], str) and re.fullmatch("[0-9a-f]{64}", measured["base"]),
+            f"wrong study scope for {namespace}")
+    results = {s["id"]: _study_check(measured, s) for s in declaration["signals"]}
+    failed = sorted(k for k, v in results.items() if v is False)
+    unknown = sorted(k for k, v in results.items() if v is None)
+    # Studies report failures as mappings, names, pairs or rows of explanations.
+    # An explicit refusal survives even if all the replayed predicates pass.
+    adverse = (witness.get("verdict", "met") != "met"
+               or any(witness[k] not in ([], {}) for k in ("not_met", "unmet") if k in witness))
+    verdict = "not met" if failed or adverse else "unknown" if unknown else "met"
+    return dict(base=measured["base"], reference=measured["reference"], verdict=verdict,
+                conditions=len(results), met=sum(v is True for v in results.values()),
+                unmet=failed, unmeasured=unknown, owner_adverse=adverse)
+
+
+def study_summary(names, reports):
+    """Distinguish complete coverage of the directory from satisfaction of the conditions."""
+    require(names and len(names) == len(reports) and set(names) == reports.keys(),
+            "incomplete study inventory")
+    red = sorted(ns for ns, row in reports.items() if row["verdict"] == "not met")
+    unknown = sorted(ns for ns, row in reports.items() if row["verdict"] == "unknown")
+    return dict(discovered=len(names), covered=len(reports), red=red, unknown=unknown,
+                verdict="not met" if red else "unknown" if unknown else "met",
+                conditions=sum(row["conditions"] for row in reports.values()),
+                met=sum(row["met"] for row in reports.values()),
+                unmet=sum(len(row["unmet"]) for row in reports.values()),
+                unmeasured=sum(len(row["unmeasured"]) for row in reports.values()))
 
 
 def research_basis(heads, versions):
