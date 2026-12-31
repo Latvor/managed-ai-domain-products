@@ -157,6 +157,71 @@
                 "due": 64,
                 "cost": 1
               }
+            },
+            {
+              "source": "prediction",
+              "outcome": "Clear",
+              "destination": "integration",
+              "route": {
+                "id": "products-to-research",
+                "ordinal": 0,
+                "kind": "graph-to-graph",
+                "from": {
+                  "graph": "products",
+                  "group": "publish",
+                  "role": "producer",
+                  "purpose": "qualified-claim-register",
+                  "members": [
+                    "qualified-claim-register",
+                    "qualified-claim-register-evidence"
+                  ]
+                },
+                "to": {
+                  "graph": "research",
+                  "group": "intake",
+                  "role": "receiver",
+                  "purpose": "investigate-residual",
+                  "members": [
+                    "products-qualified-claim-register",
+                    "products-qualified-claim-register-evidence"
+                  ]
+                },
+                "origin": "products",
+                "forecaster": "products-forecaster",
+                "reasoning": "products",
+                "wake": "investigate-residual",
+                "projection": [
+                  "qualified-claim-register",
+                  "qualified-claim-register-evidence"
+                ],
+                "omissions": [],
+                "obligations": [
+                  {
+                    "id": "preserve-qualified-claim-register",
+                    "participants": [
+                      {
+                        "id": "qualified-claim-register",
+                        "role": "publish",
+                        "value": "caedc5df5e97810fea5ad81802698041c785b040b63de9c828b11b1405476ef9"
+                      },
+                      {
+                        "id": "qualified-claim-register-evidence",
+                        "role": "evidence",
+                        "value": "718350b4716eae2969845cd6ae1d57900b18b998ece9fc9eefc670eaf6122245"
+                      }
+                    ],
+                    "direction": "in",
+                    "guard": "qualified-claim-register-evidence",
+                    "alternative": "return-for-revision"
+                  }
+                ],
+                "sensors": [
+                  "publication-pin",
+                  "evidence-pin"
+                ],
+                "due": 64,
+                "cost": 1
+              }
             }
           ],
           "receivers": [
@@ -222,6 +287,39 @@
                   ],
                   "direction": "in",
                   "guard": "readback-evidence-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            },
+            {
+              "route": "research-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-product-claims",
+                "members": [
+                  "research-study-lineage",
+                  "research-study-lineage-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-study-lineage",
+                  "participants": [
+                    {
+                      "id": "study-lineage",
+                      "role": "publish",
+                      "value": "9c2a747cf0e05f394a80b56848692f9d9c1abb531cf736e396303967bdcad67e"
+                    },
+                    {
+                      "id": "study-lineage-evidence",
+                      "role": "evidence",
+                      "value": "b10e875c7a68ae2346e90f3dba27f061295fa1a9e8b8e6045848c1bdfff8b78e"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "study-lineage-evidence",
                   "alternative": "return-for-revision"
                 }
               ]

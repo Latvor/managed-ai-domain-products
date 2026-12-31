@@ -253,3 +253,153 @@ class NativeHealth(unittest.TestCase):
         self.assertFalse(measure()["reconciled"])
         peer["receivers"].clear()
         self.assertFalse(measure()["reconciled"])
+
+    def test_research_return_distinguishes_an_offer_from_a_matching_receipt(self):
+        from copy import deepcopy
+        from pathlib import Path
+
+        from signals.products_health import _flow, route_health
+
+        root = Path(__file__).resolve().parents[1]
+        products = json.loads((root / "bindings/binding.json").read_bytes())
+        route, = (e["route"] for e in _flow(products)["emissions"]
+                  if e["route"]["id"] == "products-to-research")
+        peer = dict(contract="graph-flow/v1", boundary="Integration", receivers=[])
+        research = dict(domain="research", ports=dict(propose=dict(capabilities=["lookup", peer])))
+
+        def report():
+            return route_health(products, research, "qualified-claim-register", "investigate-residual")
+
+        self.assertTrue(report()["offered"])
+        self.assertEqual(report()["receivers"], 0)
+        self.assertFalse(report()["reconciled"])
+        receipt = dict(route=route["id"], port=deepcopy(route["to"]),
+                       obligations=deepcopy(route["obligations"]))
+        peer["receivers"].append(receipt)
+        self.assertTrue(report()["reconciled"])
+        peer["receivers"].append(receipt)
+        self.assertFalse(report()["reconciled"])
+        peer["receivers"].pop()
+        receipt["obligations"][0]["participants"][1]["value"] = "other"
+        self.assertFalse(report()["reconciled"])
+        route["wake"] = "unrelated"
+        self.assertFalse(report()["offered"])
+
+    def test_products_handoffs_check_owner_editions_and_table_links(self):
+        from signals.operational import HANDOFFS, INDEX, TABLE, products_duties
+
+        rows = [dict(id=k, number=5, kind="obligation", asks=k, owner="Products",
+                     state="open", own_state="status=standing") for k in HANDOFFS]
+        versions = dict.fromkeys(HANDOFFS, 5)
+        heads = {k: dict(content=dict(title=k, owner="Products", status="standing",
+                                      trigger_and_action="when", distinguishing_evidence="how",
+                                      return_condition="return")) for k in HANDOFFS}
+        heads[INDEX] = dict(content=dict(tables=[dict(record=TABLE, rows=len(rows))]),
+                            relations=[dict(relation="has-part", target=TABLE)])
+        heads[TABLE] = dict(content=dict(rows=rows, how_many=len(rows)), relations=[
+            dict(relation="part-of", target=INDEX),
+            *(dict(relation="says-where-it-stands", target=k) for k in HANDOFFS)])
+        self.assertTrue(products_duties(heads, versions)["linked"])
+        self.assertEqual(products_duties(heads, versions)["drift"], [])
+        versions[HANDOFFS[0]] += 1
+        heads[HANDOFFS[1]]["content"]["owner"] = "new owner"
+        self.assertEqual(products_duties(heads, versions)["drift"], list(HANDOFFS[:2]))
+        heads[TABLE]["relations"].pop()
+        self.assertFalse(products_duties(heads, versions)["linked"])
+
+    def test_launch_order_recounts_disjoint_steps_and_checks_carriers(self):
+        from signals.operational import LATVOR, OBSERVATION, carrier_keys, launch_order
+
+        counts = {"all": 2, "left": 1, "built, a check is left": 0, "finished": 1, "waiting": 1}
+        data = dict(steps=[dict(id="one", kind="waiting", carried_by="duty")],
+                    built_and_to_be_checked=[], finished=[dict(id="two", carried_by="duty")],
+                    counts=dict(steps=counts), limits={"scope": "inside"})
+        head = dict(content=data, relations=[dict(relation="evidenced-by", target=OBSERVATION),
+                                             dict(relation="tracks-open-obligation", target="duty")])
+        self.assertTrue(launch_order(head)["counts_match"])
+        self.assertEqual(carrier_keys(launch_order(head)), [(LATVOR, "records/duty")])
+        with self.assertRaises(BindingRefusal):
+            carrier_keys(dict(carriers=["other:duty"]))
+        counts["left"] = 0
+        head["relations"].pop()
+        self.assertFalse(launch_order(head)["counts_match"])
+        self.assertEqual(launch_order(head)["unlinked"], ["duty"])
+        data["finished"][0]["id"] = "one"
+        with self.assertRaises(BindingRefusal):
+            launch_order(head)
+
+    def test_tertiary_signals_keep_negative_and_unobserved_results_distinct(self):
+        from signals.operational import DUTY, OBSERVATION, tertiary_signals
+
+        run = dict(duty=DUTY, program="trial", on="sample 12345678", holds=["a"],
+                   fails=["b"], no_program=["c"])
+        observation = dict(content=dict(rows=[run], limits=["local only"]),
+                           relations=[dict(relation="measures", target=DUTY)])
+        rows = [dict(id=k, by="owner", do="try", fails_if="lost", state=state,
+                     last_run=last, **{"pass": "kept"}) for k, state, last in (
+                         ("a", "closed", dict(record=OBSERVATION, result="Holds", on="sample@12345678")),
+                         ("b", "open", dict(record=OBSERVATION, result="Fails", on="sample@12345678")),
+                         ("c", "open", dict(result="Never run. It has no program yet.")))]
+        duty = dict(content=dict(rows=rows, claim_boundary="no external claim"),
+                    relations=[dict(relation="measured-by", target=OBSERVATION)])
+        report = tertiary_signals(duty, observation)
+        self.assertEqual(report["Wave-276A"]["outcomes"], {"a": "met", "b": "not met", "c": "not known"})
+        self.assertEqual(report["Wave-276A"]["measured"], 2)
+        self.assertEqual(report["Wave-276A"]["limits"], ["local only"])
+        self.assertEqual(report["Wave-297A"]["drift"], [])
+        rows[0]["last_run"]["on"] = "sample@ffffffff"
+        self.assertEqual(tertiary_signals(duty, observation)["Wave-297A"]["drift"], ["a"])
+        rows[1]["state"] = rows[2]["state"] = "closed"
+        rows[0]["last_run"]["record"] = "different"
+        self.assertEqual(tertiary_signals(duty, observation)["Wave-297A"]["drift"], ["a", "b", "c"])
+        run["fails"].append("a")
+        with self.assertRaises(BindingRefusal):
+            tertiary_signals(duty, observation)
+        run["fails"] = []
+        with self.assertRaises(BindingRefusal):
+            tertiary_signals(duty, observation)
+        run["fails"] = ["b"]
+        observation["content"]["limits"] = []
+        with self.assertRaises(BindingRefusal):
+            tertiary_signals(duty, observation)
+
+    def test_challenges_are_bound_to_the_current_studies(self):
+        from signals.operational import RESEARCH, WAVES, research_basis
+
+        heads, versions = {}, {}
+        for wave, (study, challenge) in WAVES.items():
+            versions.update({study: 3, challenge: 4})
+            heads[study] = dict(content=dict(wave=wave, limits=["narrow"], disposition="provisional"))
+            heads[challenge] = dict(content=dict(wave=wave, verbatim_return="qualified"),
+                                    basis=[f"{RESEARCH}:records/{study}@3"])
+        result = research_basis(heads, versions)
+        self.assertEqual(result["Wave-297A"]["limits"], ["narrow"])
+        versions[WAVES["Wave-276A"][0]] = 5
+        with self.assertRaises(BindingRefusal):
+            research_basis(heads, versions)
+
+    def test_postings_must_cover_the_sealed_source_and_both_index_directions(self):
+        from unittest.mock import patch
+
+        from managed_ai_information.store.protocol.reverse_footprint import INDEX_EDITION, owner_projection
+        from signals.products_health import _postings
+
+        self.add("owner", 8, {}, links=[dict(relation="references", target="second")])
+        _, raw = self.data["source", "records/owner", 8]
+        key = "records/owner"
+        _, (edge,) = owner_projection("source", key, raw, (INDEX_EDITION,))
+        row = dict(edge.to_wire(), owner_key=list(key.encode()), in_indexed=True, out_indexed=True)
+        page = dict(edges=[row], truncated=False, next_cursor=None, denied_frontier=[], redacted_views=0)
+
+        def measure():
+            with patch("signals.products_health._run", return_value=json.dumps(dict(ok=True, result=page))):
+                return _postings("url", "source", [(key, raw)])["postings_match"]
+
+        self.assertTrue(measure())
+        row["in_indexed"] = False
+        self.assertFalse(measure())
+        row["in_indexed"], row["meta"] = True, []
+        self.assertFalse(measure())
+        page["truncated"] = True
+        with self.assertRaises(BindingRefusal):
+            measure()

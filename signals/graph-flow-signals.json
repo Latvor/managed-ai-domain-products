@@ -65,6 +65,69 @@
           { "at": { "path": "/content/routes/products-to-writing/publication", "evaluator": { "equals": true } } },
           { "at": { "path": "/content/routes/products-to-writing/evidence", "evaluator": { "equals": true } } }
         ] }
+      },
+      {
+        "id": "research-study-lineage",
+        "path": "/content/routes/research-to-products/reconciled",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/routes/research-to-products/publication", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/research-to-products/evidence", "evaluator": { "equals": true } } }
+        ] }
+      },
+      {
+        "id": "products-research-return",
+        "path": "/content/routes/products-to-research/offered",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/routes/products-to-research/publication", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/products-to-research/evidence", "evaluator": { "equals": true } } },
+          { "any": [
+            { "at": { "path": "/content/routes/products-to-research/receivers", "evaluator": { "equals": 0 } } },
+            { "at": { "path": "/content/routes/products-to-research/reconciled", "evaluator": { "equals": true } } }
+          ] }
+        ] }
+      },
+      {
+        "id": "products-standing-duties",
+        "path": "/content/operational/oulipoly-products/postings_match",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/operational/oulipoly-products/linked", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/operational/oulipoly-products/handoffs", "evaluator": { "len_eq": 3 } } },
+          { "at": { "path": "/content/operational/oulipoly-products/drift", "evaluator": { "equals": [] } } }
+        ] }
+      },
+      {
+        "id": "latvor-launch-order",
+        "path": "/content/operational/latvor-product/postings_match",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/operational/latvor-product/counts_match", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/operational/latvor-product/carriers", "evaluator": { "len_gte": 1 } } },
+          { "at": { "path": "/content/operational/latvor-product/unlinked", "evaluator": { "equals": [] } } },
+          { "at": { "path": "/content/operational/latvor-product/observation_linked", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/operational/latvor-product/steps/all", "evaluator": { "uint_at_least": 1 } } }
+        ] }
+      },
+      {
+        "id": "wave-276a-independent-results",
+        "path": "/content/tertiary/Wave-276A/measured",
+        "evaluator": { "all": [
+          { "uint_at_least": 1 },
+          { "at": { "path": "/content/research/Wave-276A/challenge", "evaluator": { "len_gte": 1 } } },
+          { "at": { "path": "/content/tertiary/Wave-276A/limits", "evaluator": { "len_gte": 1 } } }
+        ] }
+      },
+      {
+        "id": "wave-297a-duty-composition",
+        "path": "/content/tertiary/Wave-297A/drift",
+        "evaluator": { "all": [
+          { "equals": [] },
+          { "at": { "path": "/content/research/Wave-297A/challenge", "evaluator": { "len_gte": 1 } } },
+          { "at": { "path": "/content/tertiary/Wave-297A/covered", "evaluator": { "uint_at_least": 1 } } },
+          { "at": { "path": "/content/tertiary/Wave-297A/claim_boundary", "evaluator": { "len_gte": 1 } } }
+        ] }
       }
     ]
   }

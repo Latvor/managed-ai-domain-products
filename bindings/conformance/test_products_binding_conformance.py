@@ -519,8 +519,17 @@ def test_binding_files_name_no_machine_location():
 def check_integration(flow, ports):
     """Each receiver owns a separate mount with one graph-to-graph route."""
     assert (flow["contract"], flow["boundary"]) == ("graph-flow/v1", "Integration")
-    assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == ["business", "writing"]
-    assert [r["route"] for r in flow["receivers"]] == ["business-to-products", "media-to-products"]
+    assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == ["business", "writing", "research"]
+    assert [r["route"] for r in flow["receivers"]] == [
+        "business-to-products", "media-to-products", "research-to-products"]
+    intake = flow["receivers"][-1]
+    assert intake["port"]["purpose"] == "verify-product-claims"
+    assert intake["port"]["members"] == ["research-study-lineage", "research-study-lineage-evidence"]
+    returned = flow["emissions"][-1]["route"]
+    assert returned["id"] == "products-to-research"
+    assert returned["to"]["purpose"] == returned["wake"] == "investigate-residual"
+    assert returned["to"]["members"] == [
+        "products-qualified-claim-register", "products-qualified-claim-register-evidence"]
     for emission in flow["emissions"]:
         assert (emission["source"], emission["outcome"], emission["destination"]) == (
             "prediction", "Clear", "integration")

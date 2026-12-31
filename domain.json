@@ -14,7 +14,7 @@
   },
   "binding": {
     "path": "bindings/binding.json",
-    "sha256": "713b21a42745ea37580b9b6dd91fa4268a3612485d27f5545ab2348c3d3a2e12"
+    "sha256": "8ac223278ebb7b0b992b089169c572f578ab2264d6d5f3afcfba5488f1e1fa60"
   },
   "entry_sources": [
     "products/README.md",

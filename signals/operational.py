@@ -1,0 +1,154 @@
+"""Compare Products' duty index and Latvor's launch order with their operational evidence."""
+
+from collections import Counter
+import re
+
+from managed_ai_information.store.protocol.graph_targets import relation_target
+
+from bindings._common import require
+
+PRODUCTS = "oulipoly-products"
+LATVOR = "latvor-product"
+RESEARCH = "oulipoly-research-studies"
+
+INDEX = "index-oulipoly-products-open-duties"
+TABLE = "open-duties-01-obligations-gaps-letters"
+HANDOFFS = (
+    "obligation-business-demand-intake-20261225",
+    "obligation-demonstration-to-communication-20261225",
+    "obligation-dp3-development-and-semantic-return-20261225",
+)
+LAUNCH = "index-latvor-launch-order"
+DUTY = "obligation-latvor-limit-stop-and-way-back-owner-return-20261225"
+OBSERVATION = "observation-latvor-ing-2501-rows-behind-the-two-lists-on-todays-mains-20261227"
+WAVES = {
+    "Wave-276A": ("study-wave276a-tertiary-signals-vs-prose-judge-busywork-20261222",
+                  "challenge-wave276a-tertiary-signals-vs-prose-judge-busywork-20261222"),
+    "Wave-297A": ("study-wave297a-signals-and-duties-composition-20261222",
+                  "challenge-wave297a-signals-and-duties-2135773-20261222"),
+}
+SOURCES = {
+    PRODUCTS: {INDEX: "open-duties-index", TABLE: "open-duties-table",
+               **dict.fromkeys(HANDOFFS, "obligation")},
+    LATVOR: {LAUNCH: "operational-readiness-index", DUTY: "obligation", OBSERVATION: "observation"},
+    RESEARCH: {ident: kind for pair in WAVES.values()
+               for ident, kind in zip(pair, ("study", "challenge"), strict=True)},
+}
+
+
+def _targets(head, relation):
+    return {r["target"] for r in head["relations"] if r.get("relation") == relation}
+
+
+def _index(rows, field):
+    result = {row[field]: row for row in rows}
+    require(result and len(result) == len(rows) and all(result), f"missing or duplicate {field}")
+    return result
+
+
+def products_duties(heads, versions):
+    """Read the three standing handoffs back from their owners, independently of the table."""
+    index, table = heads[INDEX], heads[TABLE]
+    parts = _index(index["content"]["tables"], "record")
+    data = table["content"]
+    rows = _index(data["rows"], "id")
+    linked = (parts.keys() == _targets(index, "has-part")
+              and INDEX in _targets(table, "part-of")
+              and parts[TABLE]["rows"] == data["how_many"] == len(rows)
+              and rows.keys() == _targets(table, "says-where-it-stands"))
+    drift = []
+    for ident in HANDOFFS:
+        source = heads[ident]["content"]
+        row = rows.get(ident, {})
+        if not (row.get("number") == versions[ident] and row.get("kind") == "obligation"
+                and row.get("asks") == source["title"] and row.get("owner") == source["owner"]
+                and row.get("own_state") == "status=" + source["status"]
+                and row.get("state") == "open" and source["status"] == "standing"
+                and all(source.get(k) for k in ("trigger_and_action", "distinguishing_evidence",
+                                                "return_condition", "owner", "title"))):
+            drift.append(ident)
+    return dict(index=INDEX, tables=len(parts), table=TABLE, rows=len(rows), linked=linked,
+                handoffs=list(HANDOFFS), drift=drift)
+
+
+def launch_order(head):
+    """Recount disjoint steps and follow the launch order's link to the recorded run."""
+    data = head["content"]
+    steps, built, done = data["steps"], data["built_and_to_be_checked"], data["finished"]
+    rows = _index(steps + built + done, "id")
+    counts = Counter(row["kind"] for row in steps)
+    counts.update({"all": len(rows), "left": len(steps),
+                   "built, a check is left": len(built), "finished": len(done)})
+    carriers = {row["carried_by"] for row in rows.values()}
+    targets = _targets(head, "tracks-open-obligation") | _targets(head, "waits-on")
+    return dict(index=LAUNCH, steps=dict(counts), counts_match=dict(counts) == data["counts"]["steps"],
+                carriers=sorted(carriers), unlinked=sorted(carriers - targets),
+                observation_linked=OBSERVATION in _targets(head, "evidenced-by"), limits=data["limits"])
+
+
+def carrier_keys(order):
+    """Follow only local and Products references in the launch order."""
+    keys = []
+    for name in order["carriers"]:
+        target = relation_target(LATVOR, name)
+        require(target and target[0] in (LATVOR, PRODUCTS), "unexpected launch duty source")
+        keys.append((target[0], "records/" + target[1]))
+    return keys
+
+
+def research_basis(heads, versions):
+    result = {}
+    for wave, (study, challenge) in WAVES.items():
+        source, review = heads[study]["content"], heads[challenge]
+        pin = f"{RESEARCH}:records/{study}@{versions[study]}"
+        require(source["wave"] == wave and source["limits"] and source["disposition"]
+                and review["content"]["wave"].removeprefix("Wave-") == wave.removeprefix("Wave-")
+                and review["content"]["verbatim_return"] and pin in review["basis"],
+                f"missing or stale study challenge for {wave}")
+        result[wave] = dict(study=pin, challenge=f"{RESEARCH}:records/{challenge}@{versions[challenge]}",
+                            standing=source["disposition"], limits=source["limits"])
+    return result
+
+
+def tertiary_signals(duty, observation):
+    """Keep the run's three outcomes separate from the duty owner's closure decisions."""
+    source = observation["content"]
+    require(DUTY in _targets(observation, "measures") and OBSERVATION in _targets(duty, "measured-by"),
+            "disconnected duty and observation")
+    matches = [r for r in source["rows"] if r["duty"] == DUTY]
+    require(len(matches) == 1 and source["limits"], "missing, ambiguous or unqualified observation")
+    run = matches[0]
+    require(run["program"] and run["on"] and duty["content"]["claim_boundary"],
+            "missing observation scope")
+    outcomes = {}
+    for field, state in (("holds", "met"), ("fails", "not met"), ("no_program", "not known")):
+        checks = run.get(field, [])
+        require(isinstance(checks, list), "invalid observation group")
+        for check in checks:
+            require(check not in outcomes, "conflicting observation")
+            outcomes[check] = state
+    rows = _index(duty["content"]["rows"], "id")
+    require(outcomes.keys() == rows.keys(), "incomplete duty coverage")
+    drift = []
+    for check, state in outcomes.items():
+        row = rows[check]
+        last = row["last_run"]
+        if state == "not known":
+            consistent = (not last.get("record") and row["state"] == "open"
+                          and last["result"].startswith("Never run"))
+        else:
+            expected = ("Holds", "closed") if state == "met" else ("Fails", "open")
+            editions = re.findall(r"([\w-]+)@([0-9a-f]{8,40})", last.get("on", ""))
+            consistent = (last.get("record") == OBSERVATION and editions
+                          and all(f"{repo} {commit[:8]}" in run["on"] for repo, commit in editions)
+                          and (last["result"], row["state"]) == expected)
+        if not consistent or not all(row.get(k) for k in ("by", "do", "pass", "fails_if")):
+            drift.append(check)
+    return {
+        "Wave-276A": dict(observation=OBSERVATION, program=run["program"], on=run["on"],
+                          measured=sum(v != "not known" for v in outcomes.values()),
+                          outcomes=outcomes, limits=source["limits"]),
+        "Wave-297A": dict(duty=DUTY, covered=len(rows), drift=sorted(drift),
+                          open=sorted(k for k, row in rows.items() if row["state"] == "open"),
+                          claim_boundary=duty["content"]["claim_boundary"]),
+    }
