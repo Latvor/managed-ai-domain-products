@@ -1,84 +1,71 @@
 {
+  "id": "graph-flow-signals",
+  "kind": "graph-flow-signals",
   "active": true,
+  "relations": [
+    { "relation": "measures", "target": "products-claim-health" }
+  ],
   "content": {
-    "namespace_prefix": "repo-",
+    "witness": "products-claim-health",
+    "namespace": "/content/namespace",
     "target": "main",
-    "witness": "codegraph-main-manifest",
-    "namespace": "/content/repo_name",
-    "reference": "/content/scope",
-    "base": "/content/commit",
+    "reference": "/content/reference",
+    "base": "/content/base",
     "signals": [
+      { "id": "products-claim-cut", "path": "/content/format", "evaluator": { "equals": "products-claim-health/1" } },
+      { "id": "claim-register-pin", "path": "/content/qualified/register_sha256", "evaluator": { "regex_bounded": "^[0-9a-f]{64}$" } },
+      { "id": "registered-claims", "path": "/content/qualified/claims", "evaluator": { "uint_at_least": 1 } },
+      { "id": "claim-wording", "path": "/content/qualified/outcome", "evaluator": { "equals": "supports" } },
+      { "id": "claim-evidence", "path": "/content/qualified/evidence_pinned", "evaluator": { "equals": true } },
       {
-        "id": "owner",
-        "path": "/content/repo_name",
-        "evaluator": {
-          "equals": "managed-ai-domain-products"
-        }
+        "id": "contradicted-claim-isolation",
+        "path": "/content/challenged/outcome",
+        "evaluator": { "all": [
+          { "equals": "contradicts" },
+          { "at": { "path": "/content/challenged/evidence_pinned", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/challenged/findings", "evaluator": { "uint_at_least": 1 } } },
+          { "at": { "path": "/content/challenged/target", "evaluator": { "equals": "claim-wording-findings" } } }
+        ] }
+      },
+      { "id": "claim-comparison", "path": "/content/trial_findings", "evaluator": { "equals": [] } },
+      {
+        "id": "register-reconciliation",
+        "path": "/content/reconciliation/verdict",
+        "evaluator": { "all": [
+          { "equals": "held" },
+          { "at": { "path": "/content/reconciliation/reason", "evaluator": { "equals": "agreement" } } },
+          { "at": { "path": "/content/reconciliation/conflict", "evaluator": { "equals": false } } },
+          { "at": { "path": "/content/reconciliation/pins", "evaluator": { "len_eq": 2 } } },
+          { "at": { "path": "/content/reconciliation/matches_register", "evaluator": { "equals": true } } }
+        ] }
+      },
+      { "id": "commercial-profile", "path": "/content/routes/business-to-products/publication", "evaluator": { "equals": true } },
+      { "id": "rendered-readback", "path": "/content/routes/media-to-products/publication", "evaluator": { "equals": true } },
+      {
+        "id": "claim-evidence-fan-in",
+        "path": "/content/qualified/target",
+        "evaluator": { "all": [
+          { "equals": "qualified-claim-register" },
+          { "at": { "path": "/content/qualified/publication_sha256", "evaluator": { "regex_bounded": "^[0-9a-f]{64}$" } } },
+          { "at": { "path": "/content/qualified/findings", "evaluator": { "equals": 0 } } },
+          { "at": { "path": "/content/routes/business-to-products/evidence", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/business-to-products/reconciled", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/media-to-products/evidence", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/media-to-products/reconciled", "evaluator": { "equals": true } } }
+        ] }
       },
       {
-        "id": "settled",
-        "path": "/content/pending",
-        "evaluator": {
-          "equals": []
-        }
-      },
-      {
-        "id": "populated",
-        "path": "/content/file_count",
-        "evaluator": {
-          "uint_at_least": 1
-        }
-      },
-      {
-        "id": "dangling",
-        "path": "/content/invariants/dangling",
-        "evaluator": {
-          "equals": 0
-        }
-      },
-      {
-        "id": "duplicate_pairs",
-        "path": "/content/invariants/duplicate_pairs",
-        "evaluator": {
-          "equals": 0
-        }
-      },
-      {
-        "id": "reverse_pairs",
-        "path": "/content/invariants/reverse_pairs",
-        "evaluator": {
-          "equals": 0
-        }
-      },
-      {
-        "id": "lint",
-        "path": "/content/invariants/lint",
-        "evaluator": {
-          "equals": 0
-        }
-      },
-      {
-        "id": "sccs",
-        "path": "/content/invariants/sccs",
-        "evaluator": {
-          "equals": 0
-        }
-      },
-      {
-        "id": "min_hub_reach",
-        "path": "/content/invariants/min_hub_reach",
-        "evaluator": {
-          "number_equals": 1.0
-        }
-      },
-      {
-        "id": "two_hop_reach",
-        "path": "/content/invariants/two_hop_reach",
-        "evaluator": {
-          "number_equals": 1.0
-        }
+        "id": "qualified-register-receivers",
+        "path": "/content/routes/products-to-business/reconciled",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/routes/products-to-business/publication", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/products-to-business/evidence", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/products-to-writing/reconciled", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/products-to-writing/publication", "evaluator": { "equals": true } } },
+          { "at": { "path": "/content/routes/products-to-writing/evidence", "evaluator": { "equals": true } } }
+        ] }
       }
     ]
-  },
-  "id": "graph-flow-signals"
+  }
 }

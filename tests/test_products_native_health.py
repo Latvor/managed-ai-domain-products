@@ -178,3 +178,78 @@ class NativeHealth(unittest.TestCase):
             self.assertEqual(result["evidence"], 0)
             self.assertEqual(bool(item["reopening"]), state == "closed")
             self.assertEqual(bool(report["subject"]["end"]), state == "closed")
+
+    def test_register_comparison_binds_both_native_answers_to_the_checkout(self):
+        from signals.products_health import NAMESPACE, reconcile
+
+        path = "examples/landing-competence/conversion-register-b.json"
+        fields = dict(repo_name=NAMESPACE.removeprefix("repo-"), path=path,
+                      canonical_occurrence_id="test-occurrence")
+        self.add("module", 3, dict(fields, git_blob="one"), namespace=NAMESPACE)
+        self.add("file", 4, dict(fields, git_object_id="one"), namespace=NAMESPACE)
+        self.add("newer", 5, dict(fields, git_object_id="two"), namespace=NAMESPACE)
+        module = self.data[NAMESPACE, "records/module", 3]
+        file = self.data[NAMESPACE, "records/file", 4]
+        newer = self.data[NAMESPACE, "records/newer", 5]
+        same = reconcile([module, file], "one")
+        self.assertEqual((same["verdict"], same["reason"], same["conflict"]),
+                         ("held", "agreement", False))
+        self.assertTrue(same["matches_register"])
+        self.assertFalse(reconcile([module, file], "two")["matches_register"])
+        self.assertEqual(reconcile([module, newer], "one")["verdict"], "drift")
+        self.assertEqual(reconcile([module], "one")["verdict"], "insufficient-evidence")
+
+    def test_claim_signals_replay_the_pinned_trial_and_publication_targets(self):
+        from pathlib import Path
+
+        from managed_ai_domain_sdk.pack_signals import validate_signals
+        from signals.products_health import claim_replay
+
+        root = Path(__file__).resolve().parents[1]
+        raw = (root / "signals/graph-flow-signals.json").read_bytes()
+        validate_signals(raw)
+        binding = json.loads(raw)["content"]
+        self.assertEqual(binding["witness"], "products-claim-health")
+        report = claim_replay(root)
+        self.assertEqual(report["trial_findings"], [])
+        for label, version in (("qualified", "b"), ("challenged", "a")):
+            vector = root / "bindings/conformance/fixtures" / f"observation-{version}.json"
+            expected = json.loads(vector.read_bytes())["expected"]
+            row = report[label]
+            self.assertTrue(row["evidence_pinned"])
+            self.assertEqual(row["outcome"], expected["outcome"])
+            self.assertEqual(row["target"], expected["target"])
+            self.assertEqual(row["publication_sha256"], expected["publication"])
+        self.assertEqual(report["qualified"]["findings"], 0)
+        self.assertGreater(report["challenged"]["findings"], 0)
+
+    def test_joint_route_requires_distinct_participants_and_receiver_agreement(self):
+        from copy import deepcopy
+        from pathlib import Path
+
+        from signals.products_health import route_health
+
+        root = Path(__file__).resolve().parents[1]
+        sender = json.loads((root / "bindings/binding.json").read_bytes())
+        flow, = (c for c in sender["ports"]["propose"]["capabilities"] if "emissions" in c)
+        route = flow["emissions"][0]["route"]
+        received = dict(route=route["id"], port=deepcopy(route["to"]),
+                        obligations=deepcopy(route["obligations"]))
+        peer = dict(contract="graph-flow/v1", boundary="Integration", receivers=[received])
+        receiver = dict(domain="business", ports=dict(propose=dict(capabilities=[peer])))
+
+        def measure():
+            return route_health(sender, receiver, "qualified-claim-register", "reconcile-offer")
+
+        self.assertTrue(all(measure().values()))
+        received["obligations"][0]["guard"] = "unrelated"
+        self.assertFalse(measure()["reconciled"])
+        # Both copies agreeing on a bad evidence pin must still fail.
+        joint, = route["obligations"]
+        joint["participants"][1]["value"] = joint["participants"][0]["value"]
+        received["obligations"] = deepcopy(route["obligations"])
+        self.assertFalse(measure()["evidence"])
+        joint["participants"].pop()
+        self.assertFalse(measure()["reconciled"])
+        peer["receivers"].clear()
+        self.assertFalse(measure()["reconciled"])
