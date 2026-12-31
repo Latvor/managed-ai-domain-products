@@ -66,6 +66,9 @@
           { "at": { "path": "/content/routes/products-to-writing/evidence", "evaluator": { "equals": true } } }
         ] }
       },
+      { "id": "presentation-probe-finding", "path": "/content/routes/presentation-to-products/reconciled", "evaluator": { "equals": true } },
+      { "id": "writing-composition-proof", "path": "/content/routes/writing-to-products/reconciled", "evaluator": { "equals": true } },
+      { "id": "presentation-claim-register", "path": "/content/routes/products-to-presentation/reconciled", "evaluator": { "equals": true } },
       {
         "id": "research-study-lineage",
         "path": "/content/routes/research-to-products/reconciled",

@@ -519,23 +519,32 @@ def test_binding_files_name_no_machine_location():
 def check_integration(flow, ports):
     """Each receiver owns a separate mount with one graph-to-graph route."""
     assert (flow["contract"], flow["boundary"]) == ("graph-flow/v1", "Integration")
-    assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == ["business", "writing", "research"]
-    assert [r["route"] for r in flow["receivers"]] == [
-        "business-to-products", "media-to-products", "research-to-products"]
-    intake = flow["receivers"][-1]
-    assert intake["port"]["purpose"] == "verify-product-claims"
-    assert intake["port"]["members"] == ["research-study-lineage", "research-study-lineage-evidence"]
-    returned = flow["emissions"][-1]["route"]
-    assert returned["id"] == "products-to-research"
-    assert returned["to"]["purpose"] == returned["wake"] == "investigate-residual"
-    assert returned["to"]["members"] == [
-        "products-qualified-claim-register", "products-qualified-claim-register-evidence"]
+    destinations = {
+        "business": "reconcile-offer",
+        "writing": "verify-claim-wording",
+        "research": "investigate-residual",
+        "presentation": "verify-presentation-claims",
+    }
+    sources = {
+        "business": ("commercial-profile", "verify-offer-claims"),
+        "media": ("readback-evidence", "verify-rendered-claims"),
+        "research": ("study-lineage", "verify-product-claims"),
+        "presentation": ("presentation-probe-finding", "verify-product-claims"),
+        "writing": ("writing-composition-proof", "verify-product-claims"),
+    }
+    assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == list(destinations)
+    assert [r["route"] for r in flow["receivers"]] == [f"{src}-to-products" for src in sources]
     for emission in flow["emissions"]:
         assert (emission["source"], emission["outcome"], emission["destination"]) == (
             "prediction", "Clear", "integration")
         route = emission["route"]
         assert (route["kind"], route["ordinal"]) == ("graph-to-graph", 0)
         assert route["from"]["graph"] == route["origin"] == "products"
+        destination = route["to"]["graph"]
+        assert route["id"] == f"products-to-{destination}"
+        assert route["to"]["purpose"] == route["wake"] == destinations[destination]
+        assert route["to"]["members"] == [
+            "products-qualified-claim-register", "products-qualified-claim-register-evidence"]
         assert route["forecaster"] != route["origin"]
         assert route["from"]["purpose"] in ports["publish"]["targets"]
         assert route["projection"] == route["from"]["members"] and not route["omissions"]
@@ -545,11 +554,17 @@ def check_integration(flow, ports):
             raw = json.dumps(ports[role], sort_keys=True, separators=(",", ":")).encode()
             assert member["role"] == role and member["value"] == hashlib.sha256(raw).hexdigest()
     for receiver in flow["receivers"]:
+        source = receiver["route"].removesuffix("-to-products")
+        target, purpose = sources[source]
         port = receiver["port"]
+        assert port["purpose"] == purpose
+        assert port["members"] == [f"{source}-{target}", f"{source}-{target}-evidence"]
         assert (port["graph"], port["group"], port["role"]) == ("products", "intake", "receiver")
         joint, = receiver["obligations"]
         publication, evidence = joint["participants"]
+        assert joint["id"] == f"preserve-{target}"
+        assert (publication["id"], evidence["id"]) == (target, f"{target}-evidence")
         assert (publication["role"], evidence["role"]) == ("publish", "evidence")
+        assert all(re.fullmatch("[0-9a-f]{64}", p["value"]) for p in (publication, evidence))
         assert joint["direction"] == "in" and joint["guard"] == evidence["id"]
         assert joint["alternative"] == "return-for-revision"
-        assert len(set(port["members"])) == 2

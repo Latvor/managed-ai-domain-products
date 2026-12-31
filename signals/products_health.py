@@ -31,14 +31,17 @@ from signals.operational import (
 NAMESPACE = "repo-managed-ai-domain-products"
 MANIFEST = "codegraph-main-manifest"
 MODULE = "mod-examples-landing-competence-conversion-register-b-json"
-PEERS = ("business", "media", "writing", "research")
+PEERS = ("business", "media", "writing", "research", "presentation")
 ROUTES = (
     ("business", "products", "commercial-profile", "verify-offer-claims"),
     ("media", "products", "readback-evidence", "verify-rendered-claims"),
     ("research", "products", "study-lineage", "verify-product-claims"),
+    ("presentation", "products", "presentation-probe-finding", "verify-product-claims"),
+    ("writing", "products", "writing-composition-proof", "verify-product-claims"),
     ("products", "research", "qualified-claim-register", "investigate-residual"),
     ("products", "business", "qualified-claim-register", "reconcile-offer"),
     ("products", "writing", "qualified-claim-register", "verify-claim-wording"),
+    ("products", "presentation", "qualified-claim-register", "verify-presentation-claims"),
 )
 
 

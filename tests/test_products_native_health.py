@@ -223,6 +223,27 @@ class NativeHealth(unittest.TestCase):
         self.assertEqual(report["qualified"]["findings"], 0)
         self.assertGreater(report["challenged"]["findings"], 0)
 
+    def test_peer_claim_routes_are_measured_and_require_a_matching_receiver(self):
+        from pathlib import Path
+
+        from signals.products_health import PEERS, ROUTES
+
+        root = Path(__file__).resolve().parents[1]
+        declaration = json.loads((root / "signals/graph-flow-signals.json").read_bytes())
+        signals = declaration["content"]["signals"]
+        expected = (
+            ("presentation", "products", "presentation-probe-finding", "verify-product-claims"),
+            ("writing", "products", "writing-composition-proof", "verify-product-claims"),
+            ("products", "presentation", "qualified-claim-register", "verify-presentation-claims"),
+        )
+        for src, dst, target, wake in expected:
+            with self.subTest(route=f"{src}-to-{dst}"):
+                self.assertIn(dst if src == "products" else src, PEERS)
+                self.assertEqual(ROUTES.count((src, dst, target, wake)), 1)
+                path = f"/content/routes/{src}-to-{dst}/reconciled"
+                self.assertEqual([s["evaluator"] for s in signals if s["path"] == path],
+                                 [{"equals": True}])
+
     def test_joint_route_requires_distinct_participants_and_receiver_agreement(self):
         from copy import deepcopy
         from pathlib import Path

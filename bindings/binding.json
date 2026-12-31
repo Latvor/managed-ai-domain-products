@@ -222,6 +222,71 @@
                 "due": 64,
                 "cost": 1
               }
+            },
+            {
+              "source": "prediction",
+              "outcome": "Clear",
+              "destination": "integration",
+              "route": {
+                "id": "products-to-presentation",
+                "ordinal": 0,
+                "kind": "graph-to-graph",
+                "from": {
+                  "graph": "products",
+                  "group": "publish",
+                  "role": "producer",
+                  "purpose": "qualified-claim-register",
+                  "members": [
+                    "qualified-claim-register",
+                    "qualified-claim-register-evidence"
+                  ]
+                },
+                "to": {
+                  "graph": "presentation",
+                  "group": "intake",
+                  "role": "receiver",
+                  "purpose": "verify-presentation-claims",
+                  "members": [
+                    "products-qualified-claim-register",
+                    "products-qualified-claim-register-evidence"
+                  ]
+                },
+                "origin": "products",
+                "forecaster": "products-forecaster",
+                "reasoning": "products",
+                "wake": "verify-presentation-claims",
+                "projection": [
+                  "qualified-claim-register",
+                  "qualified-claim-register-evidence"
+                ],
+                "omissions": [],
+                "obligations": [
+                  {
+                    "id": "preserve-qualified-claim-register",
+                    "participants": [
+                      {
+                        "id": "qualified-claim-register",
+                        "role": "publish",
+                        "value": "caedc5df5e97810fea5ad81802698041c785b040b63de9c828b11b1405476ef9"
+                      },
+                      {
+                        "id": "qualified-claim-register-evidence",
+                        "role": "evidence",
+                        "value": "718350b4716eae2969845cd6ae1d57900b18b998ece9fc9eefc670eaf6122245"
+                      }
+                    ],
+                    "direction": "in",
+                    "guard": "qualified-claim-register-evidence",
+                    "alternative": "return-for-revision"
+                  }
+                ],
+                "sensors": [
+                  "publication-pin",
+                  "evidence-pin"
+                ],
+                "due": 64,
+                "cost": 1
+              }
             }
           ],
           "receivers": [
@@ -320,6 +385,72 @@
                   ],
                   "direction": "in",
                   "guard": "study-lineage-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            },
+            {
+              "route": "presentation-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-product-claims",
+                "members": [
+                  "presentation-presentation-probe-finding",
+                  "presentation-presentation-probe-finding-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-presentation-probe-finding",
+                  "participants": [
+                    {
+                      "id": "presentation-probe-finding",
+                      "role": "publish",
+                      "value": "3cdfbfd6476f24c9adac3083963cf651bd42489615726c5ec270af58f0e0e492"
+                    },
+                    {
+                      "id": "presentation-probe-finding-evidence",
+                      "role": "evidence",
+                      "value": "50e4974ab1979873f32b8612e5bf116ce0654ab96fd34412bdc711d682ff755b"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "presentation-probe-finding-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            },
+            {
+              "route": "writing-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-product-claims",
+                "members": [
+                  "writing-writing-composition-proof",
+                  "writing-writing-composition-proof-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-writing-composition-proof",
+                  "participants": [
+                    {
+                      "id": "writing-composition-proof",
+                      "role": "publish",
+                      "value": "496a6e553eee4b5c24d1a5727b168e9128765268b1efb451402eb4e85486b0b5"
+                    },
+                    {
+                      "id": "writing-composition-proof-evidence",
+                      "role": "evidence",
+                      "value": "de3e2868decd0e12be7b9001934aa6e36271612e266196ea40d85a5cab805cb5"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "writing-composition-proof-evidence",
                   "alternative": "return-for-revision"
                 }
               ]
