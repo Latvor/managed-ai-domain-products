@@ -23,6 +23,9 @@ from bindings import evidence, intake, propose, publish
 from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
 from products_claim_gate import comprehension_report
 from products_native_health import NativeReader, Reading, Rule, compare_answers
+from signals.handoff import (
+    CODE, CUT, HANDOFF, REQUEST, address, bind_sources, development_sources, peer_source,
+)
 from signals.operational import (
     DUTY, LATVOR, LAUNCH, OBSERVATION, PRODUCTS, RESEARCH, SOURCES,
     carrier_keys, launch_order, products_duties, research_basis, tertiary_signals,
@@ -31,8 +34,10 @@ from signals.operational import (
 NAMESPACE = "repo-managed-ai-domain-products"
 MANIFEST = "codegraph-main-manifest"
 MODULE = "mod-examples-landing-competence-conversion-register-b-json"
-PEERS = ("business", "media", "writing", "research", "presentation")
+PEERS = ("business", "media", "writing", "research", "presentation", CODE)
 ROUTES = (
+    ("products", CODE, "qualified-claim-register", "assess-product-claims"),
+    (CODE, "products", "code-multigraph-observation", "verify-product-claims"),
     ("business", "products", "commercial-profile", "verify-offer-claims"),
     ("media", "products", "readback-evidence", "verify-rendered-claims"),
     ("research", "products", "study-lineage", "verify-product-claims"),
@@ -76,7 +81,11 @@ def claim_replay(root):
         reports[version] = claim_result(source, registers[version])
     trial = root / "examples/landing-competence/claim-comprehension-trial.json"
     report = comprehension_report(json.loads(trial.read_bytes()), registers)
+    ids = [[c["claim_id"] for c in json.loads(registers[v])["claims"]] for v in ("a", "b")]
+    preserved = (bool(ids[1]) and all(ids[1]) and len(set(ids[1])) == len(ids[1])
+                 and sorted(ids[0]) == sorted(ids[1]) and not report.smells)
     return dict(qualified=reports["b"], challenged=reports["a"],
+                conservation=dict(ids=ids[1], preserved=preserved),
                 trial_findings=[s.code for s in report.smells])
 
 
@@ -163,11 +172,14 @@ def _run(*cmd, data=None):
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
 
 
-def _batch(url, keys):
+def _batch(url, keys, *, optional=None):
     requests = [dict(point=dict(namespace=ns, key=key)) for ns, key in keys]
     raw = _run("membus-cli", "--origin", url, "get-batch", data=json.dumps(requests).encode())
     result = {}
     for i, (address, reply) in enumerate(zip(keys, json.loads(raw)["results"], strict=True)):
+        if (address == optional and reply.get("ok") is True and reply["position"] == i
+                and reply.get("miss") is True and reply["status"] == 404):
+            continue
         require(reply.get("ok") is True and not reply.get("miss") and reply["position"] == i,
                 f"missing or misplaced input {address}")
         row = reply["result"]
@@ -229,30 +241,64 @@ def live_health(url, inputs, order, carriers):
 
 def _peer_files(first, active):
     """Resolve immutable pack addresses only from the active official pointers."""
+    cut = strict_json_loads(first[REGISTRY_NAMESPACE, CUT][1], label="domain pack cut")
+    require(cut["format"] == "domain-pack-cut/1" and type(cut["cut_epoch"]) is int
+            and cut["cut_epoch"] > 0, "invalid joint cut")
     editions = {}
     for peer, address in active.items():
         ptr = strict_json_loads(first[address][1], label=peer)
-        require(ptr["format"] == "domain-pack/1" and ptr["domain"] == peer
+        require(ptr == cut["packs"][peer] and ptr["format"] == "domain-pack/1"
+                and ptr["domain"] == peer
                 and ptr["owner"] == "official", "wrong active route owner")
         editions[peer] = ptr["edition_sha256"]
     paths = ("pack.json", "domain.json", "catalogue.json", "bindings/binding.json",
              "signals/graph-flow-signals.json", "seed/records.ndjson")
     files = {p: {k: (REGISTRY_NAMESPACE, f"domains/official/{p}/editions/{ed}/{k}")
                  for k in paths} for p, ed in editions.items()}
-    return editions, files
+    return cut, editions, files
 
 
-def _routes(root, editions, files, second):
-    """Verify the peer payloads before using their binding contracts."""
+def code_contract(bindings, routes):
+    """Report local readiness separately from an absent or mismatched peer."""
+    ports = bindings[CODE]["ports"]
+    name, back = "products-to-" + CODE, CODE + "-to-products"
+    target = "code-multigraph-observation"
+    members = [target, target + "-evidence"]
+    port = dict(graph="products", group="intake", role="receiver", purpose="verify-product-claims",
+                members=[CODE + "-" + m for m in members])
+    participants = [dict(id=m, role=r, value=digest(ports[r]))
+                    for m, r in zip(members, ("publish", "evidence"), strict=True)]
+    joint = dict(id="preserve-" + target, participants=participants, direction="in",
+                 guard=members[1], alternative="return-for-revision")
+    receipts = [r for r in _flow(bindings["products"])["receivers"] if r["route"] == back]
+    inbound = (target in ports["publish"]["targets"]
+               and receipts == [dict(route=back, port=port, obligations=[joint])])
+    senders = sum(e["route"]["id"] == back for e in _flow(bindings[CODE])["emissions"])
+    routes[back].update(senders=senders, intake=inbound)
+    routes[name]["ready"] = routes[name]["offered"] and (
+        routes[name]["receivers"] == 0 or routes[name]["reconciled"])
+    routes[back]["ready"] = inbound and (senders == 0 or routes[back]["reconciled"])
+
+
+def _routes(root, cut, editions, files, second, url):
+    """Resolve each verified pack's witness against the selected repository commit."""
     bindings = {"products": json.loads((root / "bindings/binding.json").read_bytes())}
+    specs = {}
     for peer, keys in files.items():
         pack = {k: second[key][1] for k, key in keys.items()}
         doc = verify_domain_pack(pack)
         require(doc["edition_sha256"] == editions[peer] and doc["domain"] == peer,
                 "wrong route edition")
         bindings[peer] = json.loads(pack["bindings/binding.json"])
-    return {f"{a}-to-{b}": route_health(bindings[a], bindings[b], purpose, wake)
-            for a, b, purpose, wake in ROUTES}
+        specs[peer] = (cut["packs"][peer]["namespace"],
+                       json.loads(pack["signals/graph-flow-signals.json"]), doc["commit"])
+    live = _batch(url, [(ns, "records/" + spec["content"]["witness"])
+                        for ns, spec, _ in specs.values()])
+    peers = {p: peer_source(live, *spec) for p, spec in specs.items()}
+    routes = {f"{a}-to-{b}": route_health(bindings[a], bindings[b], purpose, wake)
+              for a, b, purpose, wake in ROUTES}
+    code_contract(bindings, routes)
+    return routes, peers, live
 
 
 def publication_inputs(url, commit):
@@ -262,7 +308,9 @@ def publication_inputs(url, commit):
     active = {p: (REGISTRY_NAMESPACE, f"domain-packs/{p}/active") for p in PEERS}
     manifest, module = [(NAMESPACE, "records/" + name) for name in (MANIFEST, MODULE)]
     live = [(ns, "records/" + ident) for ns, kinds in SOURCES.items() for ident in kinds]
-    first = _batch(url, [manifest, module, *active.values(), *live])
+    cut_key = REGISTRY_NAMESPACE, CUT
+    live.extend(address(k) for k in HANDOFF if address(k) not in live)
+    first = _batch(url, [manifest, module, cut_key, *active.values(), *live])
     graph = native_record(first[manifest][1])
     owner = native_record(first[module][1])
     cg = graph["content"]
@@ -278,21 +326,29 @@ def publication_inputs(url, commit):
         "unhealthy Products source graph")
     target, = (e["target"] for e in owner["relations"] if e["relation"] == "realized-by")
     file_key = NAMESPACE, "records/" + target
-    editions, files = _peer_files(first, active)
+    cut, editions, files = _peer_files(first, active)
     order = launch_order(native_record(first[LATVOR, "records/" + LAUNCH][1]))
     carriers = carrier_keys(order)
-    second = _batch(url, [file_key, *carriers, *(key for pack in files.values() for key in pack.values())])
+    dev = development_sources(native_record(first[address(REQUEST)][1]))
+    second = _batch(url, [file_key, *carriers, *(address(k) for k in dev),
+                          *(key for pack in files.values() for key in pack.values())])
     file_head = native_record(second[file_key][1])
     require(file_head["id"] == target and file_head["kind"] == "codegraph-file"
             and file_head["content"]["module_id"] == MODULE and owner["kind"] == "code-module",
             "wrong register graph pair")
     blob = _run("git", "rev-parse", f"{commit}:examples/landing-competence/conversion-register-b.json")
     report = reconcile([first[module], second[file_key]], blob.decode().strip())
-    sources = {**first, **second}
+    routes, peers, witnesses = _routes(root, cut, editions, files, second, url)
+    sources = {**first, **second, **witnesses}
     content = dict(format="products-claim-health/1", namespace=NAMESPACE, reference="main",
                    base=commit, peer_editions=editions, reconciliation=report,
-                   routes=_routes(root, editions, files, second),
+                   routes=routes, cut_epoch=cut["cut_epoch"],
                    **claim_replay(root), **live_health(url, sources, order, carriers))
+    content.update(bind_sources(sources, peers, routes, content))
+    conservation = content["conservation"]
+    conservation.update(pins=report["pins"], register=content["qualified"]["register_sha256"])
+    conservation["preserved"] &= (report["matches_register"] and report["reason"] == "agreement"
+                                  and content["qualified"]["claims"] == len(conservation["ids"]))
     declaration = json.loads(Path(__file__).with_name("graph-flow-signals.json").read_bytes())
     require(declaration["content"]["witness"] == "products-claim-health", "wrong witness owner")
     require(_batch(url, list(sources)) == sources, "claim inputs moved during measurement")
@@ -304,6 +360,12 @@ def publication_inputs(url, commit):
                                 for ns, kinds in SOURCES.items() for ident in kinds)
     witness["relations"].extend(dict(relation="derived-from", target=f"{ns}:{key.removeprefix('records/')}")
                                 for ns, key in carriers)
+    linked = {r["target"] for r in witness["relations"]}
+    for ns, key in sources:
+        if ns != NAMESPACE and key.startswith("records/"):
+            ref = f"{ns}:{key.removeprefix('records/')}"
+            if ref not in linked:
+                witness["relations"].append(dict(relation="derived-from", target=ref))
     return [witness, declaration]
 
 

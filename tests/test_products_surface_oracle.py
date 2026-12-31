@@ -452,6 +452,12 @@ class ContextObjectiveTest(unittest.TestCase):
         inv_raw = seal_record_envelope(inv_env)
         inv_sealed_sha = json.loads(inv_raw)["sha256"]
         native_inv_pin = RecordPin("a", "inv-native", 1, inv_sealed_sha, inv_raw)
+        self.assertIs(type(native_inv_pin.body), bytes)
+        self.assertEqual(native_inv_pin.body, inv_raw)
+        with self.assertRaises(SurfaceOracleError):
+            RecordPin("a", "inv-native", 1, inv_sealed_sha, bytearray(inv_raw))
+        with self.assertRaises(SurfaceOracleError):
+            RecordPin("a", "inv-native", 1, "0" * 64, inv_raw)
         intent_nat = {**deepcopy(intent_doc), "inventory_sha256": inv_sealed_sha}
         cells_nat = [{**deepcopy(c), "inventory_sha256": inv_sealed_sha} for c in cells]
         oracle_out, _ = build_goal(

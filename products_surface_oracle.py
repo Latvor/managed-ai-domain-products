@@ -148,7 +148,10 @@ class RecordPin:
         _id(self.record_id)
         _require(type(self.revision) is int and self.revision > 0, "invalid revision")
         expected = _digest(self.sha256)
-        _require(type(self.body) is bytes, "changed record bytes")
+        _require(isinstance(self.body, bytes), "changed record bytes")
+        # Read a sealed bytes subclass through its buffer before hashing or decoding.
+        if type(self.body) is not bytes:
+            object.__setattr__(self, "body", memoryview(self.body).tobytes())
         if sha256(self.body).hexdigest() != expected:
             _require(_native_envelope_digest(self.body) == expected, "changed record bytes")
 

@@ -524,6 +524,7 @@ def check_integration(flow, ports):
         "writing": "verify-claim-wording",
         "research": "investigate-residual",
         "presentation": "verify-presentation-claims",
+        "code-workflows": "assess-product-claims",
     }
     sources = {
         "business": ("commercial-profile", "verify-offer-claims"),
@@ -531,6 +532,7 @@ def check_integration(flow, ports):
         "research": ("study-lineage", "verify-product-claims"),
         "presentation": ("presentation-probe-finding", "verify-product-claims"),
         "writing": ("writing-composition-proof", "verify-product-claims"),
+        "code-workflows": ("code-multigraph-observation", "verify-product-claims"),
     }
     assert [e["route"]["to"]["graph"] for e in flow["emissions"]] == list(destinations)
     assert [r["route"] for r in flow["receivers"]] == [f"{src}-to-products" for src in sources]

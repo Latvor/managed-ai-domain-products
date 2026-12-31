@@ -113,13 +113,27 @@
           { "at": { "path": "/content/operational/latvor-product/steps/all", "evaluator": { "uint_at_least": 1 } } }
         ] }
       },
+      { "id": "claim-register-conservation", "path": "/content/conservation/preserved", "evaluator": { "equals": true } },
       {
-        "id": "wave-276a-independent-results",
-        "path": "/content/tertiary/Wave-276A/measured",
+        "id": "dev-handoff-lineage",
+        "path": "/content/dev_handoff/linked",
         "evaluator": { "all": [
-          { "uint_at_least": 1 },
-          { "at": { "path": "/content/research/Wave-276A/challenge", "evaluator": { "len_gte": 1 } } },
-          { "at": { "path": "/content/tertiary/Wave-276A/limits", "evaluator": { "len_gte": 1 } } }
+          { "equals": true },
+          { "at": { "path": "/content/dev_handoff/index", "evaluator": { "equals": "index-latvor-launch-order" } } },
+          { "at": { "path": "/content/dev_handoff/owners", "evaluator": { "len_eq": 2 } } },
+          { "at": { "path": "/content/dev_handoff/code/id", "evaluator": { "equals": "code-graph-health-witness" } } }
+        ] }
+      },
+      { "id": "products-to-code-workflows", "path": "/content/routes/products-to-code-workflows/ready", "evaluator": { "equals": true } },
+      { "id": "code-workflows-to-products", "path": "/content/routes/code-workflows-to-products/ready", "evaluator": { "equals": true } },
+      {
+        "id": "live-rendered-readback",
+        "path": "/content/rendered/verified",
+        "evaluator": { "all": [
+          { "equals": true },
+          { "at": { "path": "/content/rendered/source/id", "evaluator": { "equals": "media-rendered-readback" } } },
+          { "at": { "path": "/content/rendered/frames", "evaluator": { "len_eq": 2 } } },
+          { "at": { "path": "/content/rendered/emission/version", "evaluator": { "uint_at_least": 1 } } }
         ] }
       },
       {

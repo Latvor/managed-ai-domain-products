@@ -26,6 +26,150 @@ def resolution(content, values):
 RULE = Rule("How many?", "same generation", "generation/1", answer, resolution)
 
 
+class ProductBarriers(unittest.TestCase):
+    def test_roster_preserves_prior_dispositions_and_detects_claim_loss(self):
+        from pathlib import Path
+        from signals.graph_barriers import OUTCOMES, declaration, observations
+        from signals.products_health import NAMESPACE, claim_replay
+
+        c = claim_replay(Path(__file__).resolve().parents[1])
+        frames = [dict(native=color, retained=color, matched=True) for color in ("one", "two")]
+        c.update(namespace=NAMESPACE, reference="main", base="a" * 40, format="products-claim-health/1",
+                 reconciliation=dict(matches_register=True),
+                 dev_handoff=dict(linked=True, steps=dict(all=2), owners=[dict(linked=True)] * 2,
+                                  code=dict(id="code-graph-health-witness")),
+                 rendered=dict(source=dict(id="media-rendered-readback"), frames=frames, verified=True))
+        witness = dict(id="products-claim-health", kind="products-claim-health", active=True, content=c)
+        old = declaration(witness, dict(version=1, sha256="a" * 64))["content"]
+        old["decisions"].append({"proposal": "prior"})
+        old["returns"].append({"receipt": "prior"})
+        pin = dict(version=2, sha256="b" * 64)
+        new = declaration(witness, pin, previous=old)["content"]
+        self.assertEqual(new["decisions"], old["decisions"])
+        self.assertEqual(new["returns"], old["returns"])
+        self.assertEqual(new["base"], sha256(c["base"].encode()).hexdigest())
+        self.assertEqual(new["pin"], pin)
+        self.assertEqual({u["id"] for u in new["uses"]}, OUTCOMES.keys())
+        self.assertTrue(all(u["required"] and u["protected"] for u in new["uses"]))
+        self.assertTrue(all(observations(c).values()))
+        c["conservation"]["ids"].pop()
+        self.assertFalse(observations(c)["claim-register-conservation"])
+        c["challenged"]["target"] = c["qualified"]["target"]
+        self.assertFalse(observations(c)["contradicted-claim-isolation"])
+        old["uses"].pop()
+        with self.assertRaises(BindingRefusal):
+            declaration(witness, pin, previous=old)
+
+    def test_media_native_pixels_must_match_two_distinct_retained_shots(self):
+        from copy import deepcopy
+        from signals.handoff import rendered
+
+        def frame(key):
+            return dict(shot=key, rgba_match=True, repeat_frames=1,
+                        native_hashes=dict(rgba_sha256=key * 64),
+                        pixels=dict(rgba_sha256=key * 64, png_sha256=key * 64, crop_sha256=key * 64,
+                                    crop_peak_alpha=255, discarded_peak_alpha=0))
+
+        graph = dict(scope="main", commit="a" * 40, tree="b" * 40, repo_name="managed-ai-domain-media")
+        data = dict(schema="media-rendered-readback/1", commit=graph["commit"], repo_name=graph["repo_name"],
+                    delivery=dict(receipt="receipt", tree=graph["tree"], emission=dict(version=1, sha256="b"*64)),
+                    receipt_sha256="c"*64, first=frame("a"), second=frame("b"),
+                    joint=dict(same_reader=True, distinct_crop=True, distinct_square=True))
+        self.assertTrue(rendered(data, graph)["verified"])
+        self.assertFalse(rendered(data, dict(graph, commit="c" * 40))["verified"])
+        self.assertFalse(rendered(dict(data, second=deepcopy(data["first"])), graph)["verified"])
+        data["first"]["pixels"]["rgba_sha256"] = "f"*64
+        self.assertFalse(rendered(data, graph)["verified"])
+
+    def test_development_return_needs_each_owner_and_the_launch_carrier(self):
+        from signals.handoff import (CARRIER, DEMAND, HANDOFF, INDEX, INTAKE, RECEIVER,
+                                     REQUEST, development_sources, lineage)
+
+        coordination = "repo-managed-ai-coordination", "duty"
+        cloud = "repo-managed-ai-cloud", "duty"
+        response = coordination[0], "response"
+        heads = {src: dict(relations=[], content=dict(status="partial"))
+                 for src in [*HANDOFF, coordination, cloud, response]}
+
+        def link(a, relation, b):
+            heads[a]["relations"].append(dict(relation=relation, target=":".join(b)))
+
+        link(DEMAND, "transposes-to", INTAKE)
+        link(INTAKE, "receives-from", DEMAND)
+        link(INTAKE, "requests-through", REQUEST)
+        link(REQUEST, "received-by", RECEIVER)
+        link(REQUEST, "return-example", response)
+        link(RECEIVER, "receives-from", REQUEST)
+        link(RECEIVER, "receives", response)
+        link(response, "returns-to", RECEIVER)
+        link(response, "returns-to", REQUEST)
+        link(INDEX, "tracks-open-obligation", [CARRIER[1]])
+        for owner in (coordination, cloud):
+            link(CARRIER, "requested-from", owner)
+            link(REQUEST, "transposes-to", owner)
+            link(owner, "receives-from", REQUEST)
+            link(owner, "returns-to", RECEIVER)
+            link(owner, "considers", response)
+        order = dict(index=INDEX[1], counts_match=True, unlinked=[], observation_linked=True,
+                     carriers=[CARRIER[1]], steps=dict(all=1))
+        self.assertTrue(lineage(heads, order)["linked"])
+        self.assertEqual(lineage(heads, order)["return_status"], "partial")
+        self.assertFalse(lineage(heads, dict(order, carriers=[]))["linked"])
+        self.assertFalse(lineage(heads, dict(order, counts_match=False))["linked"])
+        for owner in (coordination, cloud, response, DEMAND, INDEX):
+            row = heads[owner]["relations"].pop()
+            self.assertFalse(lineage(heads, order)["linked"])
+            heads[owner]["relations"].append(row)
+        link(REQUEST, "transposes-to", coordination)
+        with self.assertRaises(BindingRefusal):
+            development_sources(heads[REQUEST])
+
+    def test_code_ports_distinguish_missing_and_conflicting_counterparts(self):
+        from pathlib import Path
+        from bindings._common import digest
+        from signals.products_health import CODE, ROUTES, _flow, code_contract, route_health
+
+        path = Path(__file__).resolve().parents[1] / "bindings/binding.json"
+        product = json.loads(path.read_bytes())
+        out, back = "products-to-code-workflows", "code-workflows-to-products"
+        route, = (e["route"] for e in _flow(product)["emissions"] if e["route"]["id"] == out)
+        receipt, = (r for r in _flow(product)["receivers"] if r["route"] == back)
+        source = dict(contract="graph-flow/v1", boundary="Integration", emissions=[], receivers=[])
+        ports = dict(propose=dict(capabilities=[source]), evidence=dict(contract="test"),
+                     publish=dict(targets=["code-multigraph-observation"]))
+        actors = {CODE: dict(domain=CODE, ports=ports), "products": product}
+        for participant in receipt["obligations"][0]["participants"]:
+            participant["value"] = digest(ports[participant["role"]])
+
+        def measure():
+            reports = {f"{a}-to-{b}": route_health(actors[a], actors[b], target, wake)
+                       for a, b, target, wake in ROUTES if CODE in (a, b)}
+            code_contract(actors, reports)
+            return reports
+
+        self.assertTrue(all(r["ready"] and not r["reconciled"] for r in measure().values()))
+        source["receivers"].append(dict(route=out, port=route["to"], obligations=route["obligations"]))
+        self.assertTrue(measure()[out]["reconciled"])
+        source["receivers"].append(source["receivers"][0])
+        self.assertFalse(measure()[out]["ready"])
+        receipt["obligations"][0]["participants"][0]["value"] = "a" * 64
+        self.assertFalse(measure()[back]["ready"])
+
+    def test_peer_pointer_cannot_escape_joint_selection(self):
+        from signals.products_health import CUT, REGISTRY_NAMESPACE, _peer_files
+
+        key = REGISTRY_NAMESPACE, "domain-packs/business/active"
+        selected = dict(format="domain-pack/1", domain="business", owner="official", edition_sha256="a"*64)
+        cut = dict(format="domain-pack-cut/1", cut_epoch=1, packs=dict(business=selected))
+        rows = {(REGISTRY_NAMESPACE, CUT): (3, json.dumps(cut).encode()),
+                key: (2, json.dumps(selected).encode())}
+        self.assertEqual(_peer_files(rows, {"business": key})[1]["business"], "a"*64)
+        rows[key] = (4, json.dumps(dict(selected, edition_sha256="b"*64)).encode())
+        with self.assertRaises(BindingRefusal):
+            _peer_files(rows, {"business": key})
+
+
+
 class NativeHealth(unittest.TestCase):
     def setUp(self):
         self.data = {}

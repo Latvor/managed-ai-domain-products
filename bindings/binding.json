@@ -287,6 +287,71 @@
                 "due": 64,
                 "cost": 1
               }
+            },
+            {
+              "source": "prediction",
+              "outcome": "Clear",
+              "destination": "integration",
+              "route": {
+                "id": "products-to-code-workflows",
+                "ordinal": 0,
+                "kind": "graph-to-graph",
+                "from": {
+                  "graph": "products",
+                  "group": "publish",
+                  "role": "producer",
+                  "purpose": "qualified-claim-register",
+                  "members": [
+                    "qualified-claim-register",
+                    "qualified-claim-register-evidence"
+                  ]
+                },
+                "to": {
+                  "graph": "code-workflows",
+                  "group": "intake",
+                  "role": "receiver",
+                  "purpose": "assess-product-claims",
+                  "members": [
+                    "products-qualified-claim-register",
+                    "products-qualified-claim-register-evidence"
+                  ]
+                },
+                "origin": "products",
+                "forecaster": "products-forecaster",
+                "reasoning": "products",
+                "wake": "assess-product-claims",
+                "projection": [
+                  "qualified-claim-register",
+                  "qualified-claim-register-evidence"
+                ],
+                "omissions": [],
+                "obligations": [
+                  {
+                    "id": "preserve-qualified-claim-register",
+                    "participants": [
+                      {
+                        "id": "qualified-claim-register",
+                        "role": "publish",
+                        "value": "caedc5df5e97810fea5ad81802698041c785b040b63de9c828b11b1405476ef9"
+                      },
+                      {
+                        "id": "qualified-claim-register-evidence",
+                        "role": "evidence",
+                        "value": "718350b4716eae2969845cd6ae1d57900b18b998ece9fc9eefc670eaf6122245"
+                      }
+                    ],
+                    "direction": "in",
+                    "guard": "qualified-claim-register-evidence",
+                    "alternative": "return-for-revision"
+                  }
+                ],
+                "sensors": [
+                  "publication-pin",
+                  "evidence-pin"
+                ],
+                "due": 64,
+                "cost": 1
+              }
             }
           ],
           "receivers": [
@@ -451,6 +516,39 @@
                   ],
                   "direction": "in",
                   "guard": "writing-composition-proof-evidence",
+                  "alternative": "return-for-revision"
+                }
+              ]
+            },
+            {
+              "route": "code-workflows-to-products",
+              "port": {
+                "graph": "products",
+                "group": "intake",
+                "role": "receiver",
+                "purpose": "verify-product-claims",
+                "members": [
+                  "code-workflows-code-multigraph-observation",
+                  "code-workflows-code-multigraph-observation-evidence"
+                ]
+              },
+              "obligations": [
+                {
+                  "id": "preserve-code-multigraph-observation",
+                  "participants": [
+                    {
+                      "id": "code-multigraph-observation",
+                      "role": "publish",
+                      "value": "4e9f7e6f1b702074a6e56856ce2f9fe70219463147babca1b461f4f28f9e9996"
+                    },
+                    {
+                      "id": "code-multigraph-observation-evidence",
+                      "role": "evidence",
+                      "value": "ec6a50189af632fcb14f8606e8757fa09a6fc68c1b1ce116177bcc0594f60485"
+                    }
+                  ],
+                  "direction": "in",
+                  "guard": "code-multigraph-observation-evidence",
                   "alternative": "return-for-revision"
                 }
               ]
