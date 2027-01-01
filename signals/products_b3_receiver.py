@@ -68,11 +68,18 @@ def _hold_duty(source_occ: str, role: str, boundary: str, reason: str) -> dict:
     )
 
 
-def open_authenticated_writer(origin: str):
+def open_authenticated_writer(origin: str | None = None):
     """Open the live SelectedWrites DomainWriter for Products via selected_writes."""
     import selected_writes
 
-    return selected_writes.open_receiver("products", "writer", origin=origin)
+    writer = selected_writes.open_receiver("products", "writer")
+    if origin and hasattr(writer, "base_url"):
+        if writer.base_url.rstrip("/") != origin.rstrip("/"):
+            writer.close()
+            raise DomainSdkError(
+                f"SelectedWrites writer origin {writer.base_url!r} != requested {origin!r}"
+            )
+    return writer
 
 
 class AuthenticatedProductsB3Receiver:

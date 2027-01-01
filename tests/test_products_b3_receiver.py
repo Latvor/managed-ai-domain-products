@@ -563,3 +563,19 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
         assert held["use_status"] == "HOLD"
         assert all(s["status"] == "HOLD" for s in held["signals"].values())
 
+
+def test_open_authenticated_writer_uses_two_arg_selected_writes(monkeypatch):
+    import sys
+    from signals.products_b3_receiver import open_authenticated_writer
+
+    calls = []
+    fake_writer = SimpleNamespace(base_url="http://127.0.0.1:18421", close=lambda: None)
+
+    def _open(domain, role):
+        calls.append((domain, role))
+        return fake_writer
+
+    monkeypatch.setitem(sys.modules, "selected_writes", SimpleNamespace(open_receiver=_open))
+    assert open_authenticated_writer("http://127.0.0.1:18421") is fake_writer
+    assert calls == [("products", "writer")]
+
