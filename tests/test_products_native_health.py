@@ -37,7 +37,7 @@ class ProductBarriers(unittest.TestCase):
         c.update(namespace=NAMESPACE, reference="main", base="a" * 40, format="products-claim-health/1",
                  reconciliation=dict(matches_register=True),
                  dev_handoff=dict(linked=True, steps=dict(all=2), owners=[dict(linked=True)] * 2,
-                                  code=dict(id="code-graph-health-witness")),
+                                  code=dict(id="code-graph-health-witness-v2")),
                  rendered=dict(source=dict(id="media-rendered-readback"), frames=frames, verified=True))
         witness = dict(id=WITNESS, kind=WITNESS, active=True, content=c)
         old = declaration(witness, dict(version=1, sha256="a" * 64))["content"]
@@ -58,6 +58,9 @@ class ProductBarriers(unittest.TestCase):
         self.assertEqual({u["id"] for u in new["uses"]}, OUTCOMES.keys())
         self.assertTrue(all(u["required"] and u["protected"] for u in new["uses"]))
         self.assertTrue(all(observations(c).values()))
+        c["dev_handoff"]["code"]["id"] = "code-graph-health-witness"
+        self.assertFalse(observations(c)["dev-handoff-lineage"])
+        c["dev_handoff"]["code"]["id"] = "code-graph-health-witness-v2"
         c["conservation"]["ids"].pop()
         self.assertFalse(observations(c)["claim-register-conservation"])
         c["challenged"]["target"] = c["qualified"]["target"]
@@ -173,6 +176,35 @@ class ProductBarriers(unittest.TestCase):
         rows[key] = (4, json.dumps(dict(selected, edition_sha256="b"*64)).encode())
         with self.assertRaises(BindingRefusal):
             _peer_files(rows, {"business": key})
+
+    def test_code_peer_witness_v2_accepts_live_kind_and_rejects_wrong_kind(self):
+        from signals.handoff import CODE_WITNESS, peer_source
+
+        ns = "repo-code-review-workflows"
+        commit = "7" * 40
+        decl = dict(content=dict(
+            witness=CODE_WITNESS, namespace_prefix="repo-",
+            namespace="/content/codegraph/repo_name",
+            reference="/content/codegraph/scope",
+            base="/content/codegraph/commit", target="main",
+        ))
+        body = dict(codegraph=dict(repo_name="code-review-workflows", scope="main", commit=commit))
+
+        def sealed(ident, kind):
+            return seal_record_envelope(dict(
+                format=STORE_FORMAT, id=ident, revision=1, active=True, kind=kind,
+                content=body, basis=[], relations=[], updated_at="2027-01-01T00:00:00+00:00",
+            ))
+
+        for kind in ("code-graph-health-witness", CODE_WITNESS):
+            rows = {(ns, "records/" + CODE_WITNESS): (9, sealed(CODE_WITNESS, kind))}
+            content, pin = peer_source(rows, ns, decl, commit)
+            self.assertEqual(content, body)
+            self.assertEqual(pin["id"], CODE_WITNESS)
+
+        rows = {(ns, "records/" + CODE_WITNESS): (9, sealed(CODE_WITNESS, "unrelated-kind"))}
+        with self.assertRaises(BindingRefusal):
+            peer_source(rows, ns, decl, commit)
 
 
 class StudyHealth(unittest.TestCase):

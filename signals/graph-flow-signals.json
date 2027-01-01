@@ -626,7 +626,7 @@
             {
               "at": {
                 "evaluator": {
-                  "equals": "code-graph-health-witness"
+                  "equals": "code-graph-health-witness-v2"
                 },
                 "path": "/content/dev_handoff/code/id"
               }

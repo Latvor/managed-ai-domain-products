@@ -10,6 +10,7 @@ from managed_ai_information.store.protocol.edition_pins import native_record
 
 from bindings._common import digest, require
 from products_b3 import WITNESS
+from signals.handoff import CODE_WITNESS
 from signals.products_health import MANIFEST, NAMESPACE, _batch, publication_inputs
 
 LEGACY_WITNESS = "products-claim-health"
@@ -38,7 +39,7 @@ def observations(content):
             and bad["publication_sha256"] != good["publication_sha256"]
             and bad["register_sha256"] != good["register_sha256"],
         "dev-handoff-lineage": dev["linked"] is True and dev["steps"]["all"] > 0
-            and dev["code"]["id"] == "code-graph-health-witness"
+            and dev["code"]["id"] == CODE_WITNESS
             and len(dev["owners"]) == 2 and all(row["linked"] is True for row in dev["owners"]),
         "live-rendered-readback": media["verified"] is True
             and media["source"]["id"] == "media-rendered-readback" and len(media["frames"]) == 2

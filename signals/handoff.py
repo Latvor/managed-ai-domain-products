@@ -9,6 +9,8 @@ from bindings._common import digest, require
 from signals.operational import HANDOFFS, LATVOR, LAUNCH, PRODUCTS, _targets
 
 CODE = "code-workflows"
+CODE_WITNESS = "code-graph-health-witness-v2"
+CODE_WITNESS_KINDS = frozenset({CODE_WITNESS, "code-graph-health-witness"})
 CUT = "domain-packs/_cut/active"
 DEMAND = ("oulipoly-business-operations", "obligation-business-demand-to-products-20261225")
 INTAKE = PRODUCTS, HANDOFFS[0]
@@ -31,7 +33,8 @@ def address(source):
 def read_source(rows, source, kind):
     version, raw = rows[address(source)]
     head = native_record(raw)
-    require(head["active"] is True and head["kind"] == kind and head["id"] == source[1],
+    kinds = (kind,) if isinstance(kind, str) else kind
+    require(head["active"] is True and head["kind"] in kinds and head["id"] == source[1],
             f"wrong operational record {source}")
     return head, dict(namespace=source[0], id=source[1], version=version, sha256=sha256_bytes(raw))
 
@@ -40,7 +43,8 @@ def peer_source(rows, namespace, declaration, commit):
     """Use the peer's signed selector to resolve the source behind its published ports."""
     spec = declaration["content"]
     source = namespace, spec["witness"]
-    head, pin = read_source(rows, source, source[1])
+    kind = CODE_WITNESS_KINDS if source == ("repo-code-review-workflows", CODE_WITNESS) else source[1]
+    head, pin = read_source(rows, source, kind)
 
     def select(field):
         value = head
