@@ -20,7 +20,7 @@ from managed_ai_information.store import domain_api
 from managed_ai_information.store.domain_api import ReadVersion, native_record
 
 from products_b3 import DUTIES, STRUCTURE, WITNESS, declaration as check_declaration
-from products_incidence import DECODER, PREFIX, WIRE
+from products_incidence import DECODER, PREFIX, WIRE, is_forbidden_basis_target
 
 NAMESPACE = "repo-managed-ai-domain-products"
 MANIFEST = "codegraph-main-manifest"
@@ -163,6 +163,8 @@ class AuthenticatedProductsB3Receiver:
             "inventory": [],
             "owners": {},
             "assertions_by_predicate": {},
+            "forbidden_basis": [],
+            "forbidden_predicates": {},
             "parity_gaps": [],
             "parity_adverse": [],
             "currency_gaps": [],
@@ -316,6 +318,16 @@ class AuthenticatedProductsB3Receiver:
                 state["parity_adverse"].append(f"missing inventory owner {ns}:records/{ident}")
                 continue
             try:
+                owner_doc = native_record(owner_entry.value)
+            except Exception as exc:
+                state["parity_adverse"].append(f"unreadable owner record {ns}:{ident}: {exc}")
+                continue
+            if owner_doc.get("active") is not True:
+                msg = f"inventory owner {ns}:{ident} is inactive (active={owner_doc.get('active')!r})"
+                state["parity_gaps"].append(msg)
+                state["currency_gaps"].append(msg)
+                continue
+            try:
                 live_occ = occurrence(owner_entry, domain_api)
             except Exception as exc:
                 state["parity_adverse"].append(f"invalid owner occurrence {ns}:{ident}: {exc}")
@@ -326,16 +338,16 @@ class AuthenticatedProductsB3Receiver:
                     f"inventory owner {ns}:{ident}@{coord[2]} superseded by @{live_occ[2]}"
                 )
                 continue
-            try:
-                owner_doc = native_record(owner_entry.value)
-            except Exception as exc:
-                state["parity_adverse"].append(f"unreadable owner record {ns}:{ident}: {exc}")
-                continue
-            state["owners"][(ns, ident)] = (owner_entry, owner_doc)
 
-            # Check basis pin currency against live store heads.
+            # Check basis pins: forbid witness/barrier/manifest/synthetic-premise targets and verify currency.
             owner_stale = False
+            owner_forbidden = False
             basis = owner_doc.get("basis") or []
+            if not basis:
+                owner_forbidden = True
+                msg = f"assertion owner {ident} has empty basis"
+                state["forbidden_basis"].append(msg)
+                state["parity_adverse"].append(msg)
             seen_basis = set()
             for pin in basis:
                 if not isinstance(pin, dict) or not all(k in pin for k in EDITION):
@@ -346,6 +358,12 @@ class AuthenticatedProductsB3Receiver:
                 if b_key in seen_basis:
                     continue
                 seen_basis.add(b_key)
+                if is_forbidden_basis_target(b_coord[1]):
+                    owner_forbidden = True
+                    msg = f"forbidden basis target {b_coord[0]}:{b_coord[1]} in {ident}"
+                    state["forbidden_basis"].append(msg)
+                    state["parity_adverse"].append(msg)
+                    continue
                 b_entry = self._get(b_coord[0], "records/" + b_coord[1])
                 if b_entry is None:
                     state["currency_gaps"].append(
@@ -355,9 +373,19 @@ class AuthenticatedProductsB3Receiver:
                     continue
                 try:
                     live_b_occ = occurrence(b_entry, domain_api)
+                    b_doc = native_record(b_entry.value)
                 except Exception as exc:
                     state["parity_adverse"].append(f"invalid basis target {b_coord[0]}:{b_coord[1]}: {exc}")
                     owner_stale = True
+                    continue
+                if is_forbidden_basis_target(b_coord[1], b_doc.get("kind")):
+                    owner_forbidden = True
+                    msg = (
+                        f"forbidden basis target {b_coord[0]}:{b_coord[1]} "
+                        f"(kind={b_doc.get('kind')!r}) in {ident}"
+                    )
+                    state["forbidden_basis"].append(msg)
+                    state["parity_adverse"].append(msg)
                     continue
                 if encode(live_b_occ) != encode(b_coord):
                     state["currency_gaps"].append(
@@ -365,7 +393,18 @@ class AuthenticatedProductsB3Receiver:
                     )
                     owner_stale = True
 
-            # Index assertions by predicate family.
+            if owner_forbidden:
+                for assertion in owner_doc.get("content", {}).get("assertions") or []:
+                    pred = assertion.get("predicate_edition")
+                    if isinstance(pred, str):
+                        state["forbidden_predicates"].setdefault(pred, []).append(
+                            f"forbidden witness/manifest/synthetic basis in {ident}"
+                        )
+                continue
+
+            state["owners"][(ns, ident)] = (owner_entry, owner_doc)
+
+            # Index verified non-witness assertions by predicate family.
             for idx, assertion in enumerate(owner_doc.get("content", {}).get("assertions") or []):
                 pred = assertion.get("predicate_edition")
                 if isinstance(pred, str):
@@ -648,7 +687,36 @@ class AuthenticatedProductsB3Receiver:
 
         return duties
 
+    def _family_gate(self, family: str, predicate: str, inc_state: dict) -> dict[str, dict[str, dict]] | None:
+        """Gate P1..P4 on active, verified, non-witness products-assertion/1 ingestion."""
+        forbidden = inc_state["forbidden_predicates"].get(predicate)
+        if forbidden:
+            return {
+                f"b3-{family}-{dim}": {
+                    f"{family.lower()}-basis-guard-{dim.lower()}": _duty(
+                        [_item(predicate, "non_witness_basis", 0, "+", "guard", f"{family}-{dim}", True)],
+                        [_item(predicate, "non_witness_basis", 0, "+", "guard", f"{family}-{dim}", False)],
+                        adverse=list(forbidden),
+                    )
+                }
+                for dim in "BCJVT"
+            }
+        if not inc_state["assertions_by_predicate"].get(predicate):
+            return {
+                f"b3-{family}-{dim}": {
+                    f"{family.lower()}-ingested-{dim.lower()}": _hold_duty(
+                        predicate, f"ingested_{dim.lower()}", f"{family}-{dim}",
+                        f"no active non-witness {predicate} assertions ingested in products-incidence/v1",
+                    )
+                }
+                for dim in "BCJVT"
+            }
+        return None
+
     def _eval_p4(self, content: dict, inc_state: dict, now: datetime) -> dict[str, dict[str, dict]]:
+        gated = self._family_gate("P4", "products.qualifies/1", inc_state)
+        if gated is not None:
+            return gated
         qual = content.get("qualified") or {}
         chal = content.get("challenged") or {}
         cons = content.get("conservation") or {}
@@ -844,6 +912,9 @@ class AuthenticatedProductsB3Receiver:
         }
 
     def _eval_p1(self, content: dict, inc_state: dict) -> dict[str, dict[str, dict]]:
+        gated = self._family_gate("P1", "products.promises/1", inc_state)
+        if gated is not None:
+            return gated
         w392 = (content.get("tertiary") or {}).get("Wave-392A") or {}
         r392 = (content.get("research") or {}).get("Wave-392A") or {}
         src_b = "products.promises/1:Wave-392A"
@@ -926,18 +997,23 @@ class AuthenticatedProductsB3Receiver:
         }
 
     def _eval_p2(self, inc_state: dict) -> dict[str, dict[str, dict]]:
-        # products.travels/1 journey assertions are not yet materialized in live incidence.
+        gated = self._family_gate("P2", "products.travels/1", inc_state)
+        if gated is not None:
+            return gated
         return {
             f"b3-P2-{dim}": {
                 f"travels-journey-{dim.lower()}": _hold_duty(
                     "products.travels/1", f"journey_{dim.lower()}", f"P2-{dim}",
-                    "no products.travels/1 journey assertions materialized in products-incidence/v1",
+                    "products.travels/1 journey verifier awaiting live journey episodes",
                 )
             }
             for dim in "BCJVT"
         }
 
     def _eval_p3(self, content: dict, inc_state: dict) -> dict[str, dict[str, dict]]:
+        gated = self._family_gate("P3", "products.realizes/1", inc_state)
+        if gated is not None:
+            return gated
         rend = content.get("rendered") or {}
         latvor = (content.get("operational") or {}).get("latvor-product") or {}
         dev = content.get("dev_handoff") or {}

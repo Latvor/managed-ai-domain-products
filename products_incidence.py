@@ -3,6 +3,7 @@
 from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime
+import re
 
 from managed_ai_domain_sdk import incidence as inc
 from managed_ai_domain_sdk.incidence.model import require, text
@@ -13,6 +14,43 @@ from products_occurrences import expand_journey, validate_products_payload
 PREFIX = "products-incidence/v1/"
 WIRE = "products-incidence/1"
 DECODER = "products-constituents/1"
+
+_FORBIDDEN_BASIS_EXACT = frozenset({
+    "graph-flow-barriers",
+    "graph-flow-barrier-proposal",
+    "graph-flow-signals",
+    "codegraph-main-manifest",
+    "codegraph-manifest",
+    "module-heads-main-manifest",
+    "mv-main-manifest",
+    "health-witness",
+    "graph-health-witness",
+})
+_FORBIDDEN_BASIS_RE = re.compile(
+    r"(?:^|-)(?:health-witness|claim-health|incidence-premise|incidence-operand)(?:$|-)"
+)
+
+
+def is_forbidden_basis_target(target_id: str, target_kind: str | None = None) -> bool:
+    """Forbid wrapping health witnesses, barriers, codegraph manifests, or synthetic premises."""
+    for value in (target_id, target_kind):
+        if not isinstance(value, str) or not value:
+            continue
+        lowered = value.strip().lower()
+        if lowered in _FORBIDDEN_BASIS_EXACT or _FORBIDDEN_BASIS_RE.search(lowered):
+            return True
+    return False
+
+
+def put_derived_incidence(store, namespace: str, entries, *, read_versions=(), leases=()):
+    """Write search-free derived products-incidence/v1/* metadata (never leaks into Tantivy)."""
+    from managed_ai_information.core.backend_types import BackendRecord
+
+    rows = []
+    for key, value, version in entries:
+        require(isinstance(key, str) and key.startswith(PREFIX), "non-incidence derived key")
+        rows.append(BackendRecord(namespace, key, value, version))
+    return store.put_derived_owners_atomically(rows, read_versions=read_versions, leases=leases)
 
 # A star is an ordered bag. Additional roles come from the signed registration.
 FAMILIES = {
@@ -62,9 +100,13 @@ def extent(row, pointer):
 
 def _pair(pin, resolve, publication):
     coord = [pin[k] for k in inc.EDITION]
+    require(not is_forbidden_basis_target(coord[1]),
+            f"forbidden assertion basis target {coord[1]!r}")
     target = resolve(coord[0], "records/" + coord[1])
     require(_equal(inc.occurrence(target, publication), coord), "retained edition mismatch")
     row = publication.native_record(target.value)
+    require(not is_forbidden_basis_target(coord[1], row.get("kind")),
+            f"forbidden assertion basis target {coord[1]!r} ({row.get('kind')!r})")
     value = extent(row, pin["locator"])
     relation = dict(relation="derived-from", target=f"{coord[0]}:{coord[1]}",
                     target_version=coord[2], target_revision=coord[3], target_sha256=coord[4],

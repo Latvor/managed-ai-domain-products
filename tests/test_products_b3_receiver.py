@@ -1,8 +1,7 @@
-"""Unit and adversarial tests for AuthenticatedProductsB3Receiver (SelectedWrites B3)."""
+"""Unit, adversarial, and disposable-Membus tests for AuthenticatedProductsB3Receiver."""
 
 from __future__ import annotations
 
-from copy import deepcopy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -10,13 +9,20 @@ from types import SimpleNamespace
 
 import pytest
 from managed_ai_domain_sdk.incidence import EDITION, digest, encode, occurrence
-from managed_ai_domain_sdk.types import sha256_bytes
+from managed_ai_domain_sdk.types import DomainSdkError, sha256_bytes
 from managed_ai_information.core.backend_types import BackendRecord
 from managed_ai_information.store import domain_api
 from tools import graph_publication as pub
 
-from products_b3 import DUTIES, STRUCTURE, WITNESS, evaluate
-from products_incidence import DECODER, PREFIX, WIRE
+from products_b3 import DUTIES, STRUCTURE, evaluate
+from products_incidence import (
+    DECODER,
+    PREFIX,
+    WIRE,
+    _pair,
+    is_forbidden_basis_target,
+    put_derived_incidence,
+)
 from signals.products_b3_receiver import (
     MANIFEST,
     NAMESPACE,
@@ -30,14 +36,23 @@ BASE_COMMIT = "a" * 40
 NOW = datetime(2027, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 
 
-def _seal(ident: str, kind: str, content: dict, *, basis=None, relations=None, version: int = 10) -> BackendRecord:
+def _seal(
+    ident: str,
+    kind: str,
+    content: dict,
+    *,
+    basis=None,
+    relations=None,
+    active: bool = True,
+    version: int = 10,
+) -> BackendRecord:
     from managed_ai_information.store.protocol.edition_pins import STORE_FORMAT
 
     body = {
         "format": STORE_FORMAT,
         "id": ident,
         "kind": kind,
-        "active": True,
+        "active": active,
         "revision": 1,
         "previous_object": None,
         "content": content,
@@ -73,7 +88,17 @@ class _MemoryStore:
         return SimpleNamespace(records=rows[:limit], truncated=False, cursor=None)
 
 
-def _make_fixture(store: _MemoryStore, *, stale_intent: bool = False, stale_basis: bool = False):
+def _make_fixture(
+    store: _MemoryStore,
+    *,
+    stale_intent: bool = False,
+    stale_basis: bool = False,
+    empty_inventory: bool = False,
+    assertion_active: bool = True,
+    basis_target_id: str = "oulipoly-product-claim-v1",
+    basis_target_kind: str = "product-claim",
+    predicates: tuple[str, ...] = ("products.qualifies/1",),
+):
     manifest_rec = _seal(
         MANIFEST,
         "codegraph-manifest",
@@ -98,38 +123,57 @@ def _make_fixture(store: _MemoryStore, *, stale_intent: bool = False, stale_basi
     )
     store.records[(NAMESPACE, manifest_rec.key)] = manifest_rec
 
-    legacy_rec = _seal("products-claim-health", "products-claim-health", {"ok": True}, version=90)
-    store.records[(NAMESPACE, legacy_rec.key)] = legacy_rec
+    claim_source = _seal(
+        basis_target_id,
+        basis_target_kind,
+        {"claim_id": "peak-throughput", "population": "latvor-main"},
+        version=95,
+    )
+    store.records[(NAMESPACE, claim_source.key)] = claim_source
 
-    manifest_occ = occurrence(manifest_rec, domain_api)
-    basis_pin = dict(zip(EDITION, manifest_occ))
+    source_occ = occurrence(claim_source, domain_api)
+    basis_pin = dict(zip(EDITION, source_occ))
     if stale_basis:
-        basis_pin["version"] = manifest_occ[2] - 1
+        basis_pin["version"] = source_occ[2] - 1
     basis = [{
         **basis_pin,
-        "role": "served_variant",
+        "role": "display_claim",
         "ordinal": 0,
-        "locator": "/content/commit",
+        "locator": "/content/claim_id",
     }]
-    assertion_rec = _seal(
+    active_assertion_rec = _seal(
         "products-assertion-main-qualifies-v1",
         "products-assertion",
         {
             "format": "products-assertion/1",
-            "assertions": [{
-                "predicate_edition": "products.qualifies/1",
-                "modality": "declared",
-                "effective_interval": {"from": "2027-01-01T00:00:00+00:00", "until": None},
-                "supersession_or_retraction": None,
-                "typed_parameters": {"unresolved": []},
-            }],
+            "assertions": [
+                {
+                    "predicate_edition": pred,
+                    "modality": "declared",
+                    "effective_interval": {"from": "2027-01-01T00:00:00+00:00", "until": None},
+                    "supersession_or_retraction": None,
+                    "typed_parameters": {"unresolved": []},
+                }
+                for pred in predicates
+            ],
             "groups": [],
         },
         basis=basis,
+        active=True,
         version=110,
     )
-    store.records[(NAMESPACE, assertion_rec.key)] = assertion_rec
-    owner_occ = occurrence(assertion_rec, domain_api)
+    owner_occ = occurrence(active_assertion_rec, domain_api)
+    if assertion_active:
+        store.records[(NAMESPACE, active_assertion_rec.key)] = active_assertion_rec
+    else:
+        store.records[(NAMESPACE, active_assertion_rec.key)] = _seal(
+            "products-assertion-main-qualifies-v1",
+            "products-assertion",
+            domain_api.native_record(active_assertion_rec.value)["content"],
+            basis=basis,
+            active=False,
+            version=111,
+        )
 
     registry = {
         "edition": 1,
@@ -154,7 +198,7 @@ def _make_fixture(store: _MemoryStore, *, stale_intent: bool = False, stale_basi
         encode({"edition_ref": intent_ref, "intent": "products-assertion-main-qualifies-v1", "scope": "products/main"}),
         106,
     )
-    store.put(NAMESPACE, PREFIX + "inventory", encode([owner_occ]), 111)
+    store.put(NAMESPACE, PREFIX + "inventory", encode([] if empty_inventory else [owner_occ]), 111)
 
     p_src = store.put(NAMESPACE, f"{PREFIX}cut/nonce1/sources/0", b"sources-page", 112)
     p_own = store.put(NAMESPACE, f"{PREFIX}cut/nonce1/owners/0", b"owners-page", 113)
@@ -193,7 +237,7 @@ def _make_fixture(store: _MemoryStore, *, stale_intent: bool = False, stale_basi
         "namespace": NAMESPACE,
         "reference": "main",
         "base": BASE_COMMIT,
-        "cut_epoch": 51,
+        "cut_epoch": 54,
         "peer_editions": {p: f"{i:064x}" for i, p in enumerate(
             ("business", "media", "writing", "research", "presentation", "code-workflows"), start=1
         )},
@@ -337,9 +381,70 @@ def test_unauthenticated_store_fails_closed():
         assert all(row["status"] == "HOLD" for row in result["signals"].values())
 
 
-def test_honest_pass_fail_hold_partition():
+def test_empty_or_deactivated_inventory_keeps_p1_to_p4_honestly_hold():
+    for kwargs in ({"empty_inventory": True}, {"assertion_active": False}):
+        store = _MemoryStore(scoped=True, token="secret")
+        content, sources, declaration = _make_fixture(store, **kwargs)
+        receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
+        result = evaluate(
+            receiver.inputs(content, sources, declaration),
+            authenticate=receiver.authenticate,
+            certify=receiver.certify,
+        )
+        statuses = {k: v["status"] for k, v in result["signals"].items()}
+        assert statuses[STRUCTURE] == "PASS", kwargs
+        for signal in DUTIES:
+            assert statuses[signal] == "HOLD", (kwargs, signal, statuses[signal])
+        assert result["use_status"] == "HOLD", kwargs
+
+
+@pytest.mark.parametrize(
+    "bad_id,bad_kind",
+    [
+        ("products-claim-health", "products-claim-health"),
+        ("products-claim-health-v2", "products-claim-health-v2"),
+        ("code-graph-health-witness-v2", "code-graph-health-witness-v2"),
+        ("graph-flow-barriers", "graph-flow-barriers"),
+        ("codegraph-main-manifest", "codegraph-manifest"),
+        ("products-incidence-premise-v1", "synthetic-premise"),
+        ("products-incidence-operand-v1", "synthetic-operand"),
+        ("innocent-name", "products-claim-health"),
+        ("innocent-name", "graph-health-witness"),
+    ],
+)
+def test_forbidden_basis_targets_fail_closed_in_incidence_and_receiver(bad_id, bad_kind):
+    assert is_forbidden_basis_target(bad_id, bad_kind) is True
+
     store = _MemoryStore(scoped=True, token="secret")
-    content, sources, declaration = _make_fixture(store)
+    content, sources, declaration = _make_fixture(
+        store, basis_target_id=bad_id, basis_target_kind=bad_kind
+    )
+
+    # 1. products_incidence._pair rejects compiling any assertion wrapping a forbidden target.
+    rec = store.get_record(NAMESPACE, f"records/{bad_id}")
+    occ = occurrence(rec, domain_api)
+    pin = {**dict(zip(EDITION, occ)), "role": "display_claim", "ordinal": 0, "locator": "/content/claim_id"}
+    with pytest.raises(DomainSdkError, match="forbidden assertion basis target"):
+        _pair(pin, store.get_record, domain_api)
+
+    # 2. AuthenticatedProductsB3Receiver rejects it fail-closed (never graduates P4 to PASS!).
+    receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
+    out = evaluate(
+        receiver.inputs(content, sources, declaration),
+        authenticate=receiver.authenticate,
+        certify=receiver.certify,
+    )
+    assert out["signals"]["b3-incidence-parity"]["status"] == "FAIL"
+    for dim in "BCJVT":
+        assert out["signals"][f"b3-P4-{dim}"]["status"] == "FAIL"
+    assert out["use_status"] == "FAIL"
+
+
+def test_honest_pass_fail_hold_partition_with_genuine_non_witness_assertions():
+    # Only P4 (products.qualifies/1) has a genuine non-witness product claim assertion ingested;
+    # P1, P2, and P3 have none and MUST all stay honestly HOLD.
+    store = _MemoryStore(scoped=True, token="secret")
+    content, sources, declaration = _make_fixture(store, predicates=("products.qualifies/1",))
     receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
     assert receiver.authenticated is True
 
@@ -351,14 +456,12 @@ def test_honest_pass_fail_hold_partition():
         STRUCTURE,
         "b3-incidence-parity",
         "b3-currency",
-        "b3-P1-B",
-        "b3-P3-B",
         "b3-P4-B",
         "b3-P4-C",
         "b3-P4-J",
         "b3-P4-T",
     }
-    expected_fail = {"b3-P3-V", "b3-P4-V"}
+    expected_fail = {"b3-P4-V"}
     expected_hold = set((*DUTIES, STRUCTURE)) - expected_pass - expected_fail
 
     assert {k for k, s in statuses.items() if s == "PASS"} == expected_pass
@@ -381,7 +484,6 @@ def test_stale_incidence_intent_and_basis_hold_currency_never_fail():
         )
         assert result["signals"]["b3-currency"]["status"] == "HOLD", kwargs
         assert result["signals"]["b3-P4-T"]["status"] == "HOLD", kwargs
-        # Parity still holds when watermark/pages/inventory match, even if basis lags current commit.
         assert result["signals"]["b3-incidence-parity"]["status"] == "PASS", kwargs
 
 
@@ -396,18 +498,18 @@ def test_planted_adverse_faults_fail_closed():
     assert out["signals"][STRUCTURE]["status"] == "FAIL"
     assert out["signals"]["b3-P4-B"]["status"] == "FAIL"
 
-    # 2. Broken Wave-392A overreach rejection -> b3-P1-B FAIL
+    # 2. Broken Wave-392A overreach rejection when P1 assertion is ingested -> b3-P1-B FAIL
     store = _MemoryStore()
-    content, sources, declaration = _make_fixture(store)
+    content, sources, declaration = _make_fixture(store, predicates=("products.promises/1",))
     content["tertiary"]["Wave-392A"]["rejects_overreach"] = False
     receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
     out = evaluate(receiver.inputs(content, sources, declaration),
                    authenticate=receiver.authenticate, certify=receiver.certify)
     assert out["signals"]["b3-P1-B"]["status"] == "FAIL"
 
-    # 3. Broken dev_handoff lineage -> b3-portal-return and b3-P3-B FAIL
+    # 3. Broken dev_handoff lineage when P3 assertion is ingested -> b3-portal-return and b3-P3-B FAIL
     store = _MemoryStore()
-    content, sources, declaration = _make_fixture(store)
+    content, sources, declaration = _make_fixture(store, predicates=("products.realizes/1",))
     content["dev_handoff"]["linked"] = False
     receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
     out = evaluate(receiver.inputs(content, sources, declaration),
@@ -424,9 +526,11 @@ def test_planted_adverse_faults_fail_closed():
                    authenticate=receiver.authenticate, certify=receiver.certify)
     assert out["signals"]["b3-incidence-parity"]["status"] == "FAIL"
 
-    # 5. Settled studies + UX + Wave-276A/297A -> P4-V & P3-V turn PASS!
+    # 5. Settled studies + UX + Wave-276A/297A with P3+P4 assertions -> P4-V & P3-V turn PASS!
     store = _MemoryStore()
-    content, sources, declaration = _make_fixture(store)
+    content, sources, declaration = _make_fixture(
+        store, predicates=("products.realizes/1", "products.qualifies/1")
+    )
     content["studies"].update(verdict="met", red=[], unmet=0)
     content["operational"]["oulipoly-products-ux"].update(verdict="met", unmet=[], owner_adverse=False)
     content["tertiary"]["Wave-276A"]["outcomes"] = {f"J{i}": "met" for i in range(1, 8)}
@@ -440,12 +544,11 @@ def test_planted_adverse_faults_fail_closed():
     assert out["signals"]["b3-P3-C"]["status"] == "PASS"
     assert out["signals"]["b3-P3-T"]["status"] == "PASS"
     assert out["signals"]["b3-portal-return"]["status"] == "PASS"
-    # P2 journeys & P1 unmeasured still remain HOLD -> use_status stays HOLD (never false PASS!)
     assert out["use_status"] == "HOLD"
 
 
-def test_disposable_membus_selected_writes_roundtrip(tmp_path):
-    """End-to-end SelectedWrites Membus round-trip verifying prefix_page, guards, and fail-closed auth."""
+def test_disposable_membus_selected_writes_roundtrip_zero_tantivy_leak(tmp_path):
+    """End-to-end SelectedWrites Membus round-trip verifying search-free derived incidence writes."""
     from secrets import token_hex
     from test_products_incidence import membus
 
@@ -473,7 +576,6 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
         pub.MembusV2Backend(origin, token=writer_token, publication_namespaces=frozenset({NAMESPACE})) as writer,
         pub.MembusV2Backend(origin, publication_namespaces=frozenset({NAMESPACE})) as unauthed,
     ):
-        # Publish manifest & assertion via native graph publication, then write incidence mount records.
         m_doc = domain_api.native_record(mem.records[(NAMESPACE, f"records/{MANIFEST}")].value)
         m_entry, = pub.publish_graph_heads(
             writer, NAMESPACE,
@@ -481,13 +583,21 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
                 id=MANIFEST, kind=m_doc["kind"], content=m_doc["content"], relations=[],
             )], updated_at=NOW.isoformat()),
         )
-        m_occ = occurrence(m_entry, domain_api)
+        # Publish a genuine non-witness product claim entity (NOT codegraph-main-manifest or witness).
+        claim_entry, = pub.publish_graph_heads(
+            writer, NAMESPACE,
+            pub.head_changes(writer, NAMESPACE, [dict(
+                id="oulipoly-product-claim-v1", kind="product-claim",
+                content={"claim_id": "peak-throughput", "population": "latvor-main"}, relations=[],
+            )], updated_at=NOW.isoformat()),
+        )
+        claim_occ = occurrence(claim_entry, domain_api)
         a_doc = domain_api.native_record(
             mem.records[(NAMESPACE, "records/products-assertion-main-qualifies-v1")].value
         )
         basis = [{
-            **dict(zip(EDITION, m_occ)),
-            "role": "served_variant", "ordinal": 0, "locator": "/content/commit",
+            **dict(zip(EDITION, claim_occ)),
+            "role": "display_claim", "ordinal": 0, "locator": "/content/claim_id",
         }]
         a_entry, = pub.publish_graph_heads(
             writer, NAMESPACE,
@@ -508,16 +618,23 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
             }],
         }
         reg_digest = digest(registry)
-        writer.put_record(NAMESPACE, f"{PREFIX}registry/{reg_digest}", encode(registry))
-        writer.put_record(
-            NAMESPACE, PREFIX + "intent",
-            encode({"edition_ref": f"managed-ai-domain-products@{BASE_COMMIT}",
-                    "intent": "products-assertion-main-qualifies-v1", "scope": "products/main"}),
-        )
-        inv_entry = writer.put_record(NAMESPACE, PREFIX + "inventory", encode([a_occ]))
-        p_src = writer.put_record(NAMESPACE, f"{PREFIX}cut/live1/sources/0", b"sources-live")
-        p_own = writer.put_record(NAMESPACE, f"{PREFIX}cut/live1/owners/0", b"owners-live")
-        p_dir = writer.put_record(NAMESPACE, f"{PREFIX}cut/live1/directory/0", b"dir-live")
+        # Write ALL products-incidence/v1/* metadata search-free via put_derived_incidence (0 Tantivy leak).
+        assert put_derived_incidence(writer, NAMESPACE, [
+            (f"{PREFIX}registry/{reg_digest}", encode(registry), 0),
+            (PREFIX + "intent", encode({
+                "edition_ref": f"managed-ai-domain-products@{BASE_COMMIT}",
+                "intent": "products-assertion-main-qualifies-v1",
+                "scope": "products/main",
+            }), 0),
+            (PREFIX + "inventory", encode([a_occ]), 0),
+            (f"{PREFIX}cut/live1/sources/0", b"sources-live", 0),
+            (f"{PREFIX}cut/live1/owners/0", b"owners-live", 0),
+            (f"{PREFIX}cut/live1/directory/0", b"dir-live", 0),
+        ])
+        inv_entry = writer.get_record(NAMESPACE, PREFIX + "inventory")
+        p_src = writer.get_record(NAMESPACE, f"{PREFIX}cut/live1/sources/0")
+        p_own = writer.get_record(NAMESPACE, f"{PREFIX}cut/live1/owners/0")
+        p_dir = writer.get_record(NAMESPACE, f"{PREFIX}cut/live1/directory/0")
         wm = {
             "state": "READY",
             "mode": "DUAL",
@@ -532,10 +649,14 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
             "owner_map_root": {"count": 1, "digest": "2" * 64, "pages": [[p_own.key, p_own.version, sha256_bytes(p_own.value)]]},
             "directory_root": {"count": 1, "digest": "3" * 64, "pages": [[p_dir.key, p_dir.version, sha256_bytes(p_dir.value)]]},
         }
-        writer.put_record(NAMESPACE, f"{PREFIX}watermark/live-scope", encode(wm))
+        assert put_derived_incidence(writer, NAMESPACE, [(f"{PREFIX}watermark/live-scope", encode(wm), 0)])
+
+        # Zero Tantivy derived leak: products-incidence/v1/{intent,inventory,...} must NOT be indexed!
+        hits = writer.search("products-assertion-main-qualifies", namespace=NAMESPACE, limit=20)
+        assert all(not h.doc_id.startswith(PREFIX) for h in hits), [h.doc_id for h in hits]
+        assert writer.search("products-incidence", namespace=NAMESPACE, limit=20) == []
 
         sources = {(NAMESPACE, m_entry.key): (m_entry.version, m_entry.value)}
-        # 1. Authenticated SelectedWrites writer evaluates live prefix_page + guards cleanly.
         authed_rcv = AuthenticatedProductsB3Receiver(origin, writer, ROOT, now=NOW)
         assert authed_rcv.authenticated is True
         res = evaluate(
@@ -548,11 +669,11 @@ def test_disposable_membus_selected_writes_roundtrip(tmp_path):
         assert res["signals"]["b3-currency"]["status"] == "PASS"
         assert res["signals"]["b3-P4-T"]["status"] == "PASS"
         assert res["signals"]["b3-P4-V"]["status"] == "FAIL"
-        assert res["signals"]["b3-P3-V"]["status"] == "FAIL"
+        assert res["signals"]["b3-P1-B"]["status"] == "HOLD"
         assert res["signals"]["b3-P2-B"]["status"] == "HOLD"
+        assert res["signals"]["b3-P3-B"]["status"] == "HOLD"
         assert "live-scope" in res["indexes"]
 
-        # 2. Unauthenticated backend (missing token even with publication_namespaces) fails closed!
         unauthed_rcv = AuthenticatedProductsB3Receiver(origin, unauthed, ROOT, now=NOW)
         assert unauthed_rcv.authenticated is False
         held = evaluate(
@@ -578,4 +699,3 @@ def test_open_authenticated_writer_uses_two_arg_selected_writes(monkeypatch):
     monkeypatch.setitem(sys.modules, "selected_writes", SimpleNamespace(open_receiver=_open))
     assert open_authenticated_writer("http://127.0.0.1:18421") is fake_writer
     assert calls == [("products", "writer")]
-
