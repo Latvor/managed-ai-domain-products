@@ -446,8 +446,28 @@ def build_p_journey_documents() -> dict[str, dict[str, Any]]:
     return docs
 
 
-def build_trajectory_discovery_model() -> dict[str, Any]:
-    """Build the Wave-758A Trajectory Signal-Discovery Model Graph payload."""
+def _discoverability_anchors(
+    study_defects_by_ns: dict[str, dict[str, Any]],
+    ux_defect_summary: dict[str, Any],
+    latvor_defect_summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Return the measured Latvor, Products-UX, and study figures; a missing one is an error."""
+    return {
+        "latvor_open_rows": list(latvor_defect_summary["open_rows"]),
+        "ux_unsettled_forecasts": ux_defect_summary["unsettled_forecasts"],
+        "ux_unmet_conditions": ux_defect_summary["unmet_count"],
+        "studies_unmet_conditions": sum(len(row["unmet"]) for row in study_defects_by_ns.values()),
+        "studies_count": len(study_defects_by_ns),
+    }
+
+
+def build_trajectory_discovery_model(
+    *,
+    study_defects_by_ns: dict[str, dict[str, Any]],
+    ux_defect_summary: dict[str, Any],
+    latvor_defect_summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Build the Wave-758A Trajectory Signal-Discovery Model Graph payload from measured defects."""
     wave372a_unillustrated = {"route_a": 4, "route_b": 3}
     wave372a_illustrated = {f"route_{i}": 3 if i < 6 else 4 for i in range(9)}
     return {
@@ -498,13 +518,9 @@ def build_trajectory_discovery_model() -> dict[str, Any]:
                 "directed_recovery_both_rounds": "6/6",
                 "reading_complaints_shift": "4/8 -> 2/8",
             },
-            "latvor_and_ux_discoverability": {
-                "latvor_open_rows": ["J1", "J2", "J3", "J4", "J5", "J7"],
-                "ux_unsettled_forecasts": 40,
-                "ux_unmet_conditions": 9,
-                "studies_unmet_conditions": 203,
-                "studies_count": 17,
-            },
+            "latvor_and_ux_discoverability": _discoverability_anchors(
+                study_defects_by_ns, ux_defect_summary, latvor_defect_summary
+            ),
         },
     }
 
@@ -685,7 +701,11 @@ def build_standup_specs(
     """Build all real, non-stub Products & Products-UX hypergraph owner specs."""
     edition_ref = f"managed-ai-domain-products@{commit}"
     journeys = build_p_journey_documents()
-    trajectory_model = build_trajectory_discovery_model()
+    trajectory_model = build_trajectory_discovery_model(
+        study_defects_by_ns=study_defects_by_ns,
+        ux_defect_summary=ux_defect_summary,
+        latvor_defect_summary=latvor_defect_summary,
+    )
 
     def _owner(owner_id: str, recipes: list[dict[str, Any]], *, qualifiers: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -1082,7 +1102,10 @@ def build_standup_specs(
                 modality="observed",
                 support_class="ux-qualifies-non-stub",
                 guard="ux-home-only-non-stub",
-                purpose="Products-UX qualification of 9/25 unmet conditions and 40 unsettled forecasts",
+                purpose=(
+                    f"Products-UX qualification of {ux_defect_summary['unmet_count']}/{ux_defect_summary['conditions']} "
+                    f"unmet conditions and {ux_defect_summary['unsettled_forecasts']} unsettled forecasts"
+                ),
                 episode="ux-qualifies-2027",
                 scope="oulipoly-products-ux/qualifies",
                 inventory_name="oulipoly-products-ux",
@@ -1195,7 +1218,7 @@ def build_standup_specs(
         qualifiers={"target_namespace": "oulipoly-products", "replaces_stub_edition": True},
     )
 
-    # 9. All 17 oulipoly-study-* product owners (non-stub semantic fields + exact 203 unmet conditions)
+    # 9. All 17 oulipoly-study-* product owners (non-stub semantic fields + measured unmet conditions)
     for study_ns in sorted(study_records_by_ns):
         slug = study_ns.removeprefix("oulipoly-study-")
         owner_id = f"products-assertion-study-{slug}-v1"

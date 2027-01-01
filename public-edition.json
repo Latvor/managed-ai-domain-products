@@ -177,7 +177,7 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 968,
+    "declared_tests": 970,
     "declared_tests_without_siblings": 492,
     "production_modules": 77,
     "production_modules_without_siblings": 38,
@@ -406,7 +406,7 @@
       ]
     },
     "tests/test_products_hypergraph_standup.py": {
-      "declared_tests": 5,
+      "declared_tests": 7,
       "needs": [
         "managed_ai_domain_sdk",
         "managed_ai_information"

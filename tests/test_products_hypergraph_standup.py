@@ -33,6 +33,15 @@ from test_products_incidence import fixture, membus, receiver
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = "2027-01-01T21:00:00+00:00"
+DEFECTS = {
+    "study_defects_by_ns": {
+        "oulipoly-study-a": {"unmet": ["one", "two"]},
+        "oulipoly-study-b": {"unmet": ["three"]},
+        "oulipoly-study-c": {"unmet": []},
+    },
+    "ux_defect_summary": {"unmet_count": 4, "conditions": 25, "unsettled_forecasts": 11},
+    "latvor_defect_summary": {"open_rows": ["J2", "J7"]},
+}
 
 
 def test_anti_stub_locator_guard_blocks_metadata_pointers():
@@ -85,7 +94,7 @@ def test_p_journey_documents_and_wave758a_trajectory_model_validate():
         assert isinstance(profile, dict) and profile["journey_id"] == doc["journey_id"]
         assert set(doc["triad_contract"]["channels"]) == set(TRIAD_CHANNELS)
 
-    model = build_trajectory_discovery_model()
+    model = build_trajectory_discovery_model(**DEFECTS)
     assert model["format"] == "products-trajectory-signal-discovery/1"
     assert len(model["signal_pipeline"]) == 7
     assert set(model["outcome_families"].keys()) == {
@@ -98,6 +107,24 @@ def test_p_journey_documents_and_wave758a_trajectory_model_validate():
     assert model["empirical_anchors"]["wave372a_roads"]["illustrated_b_success"] > (
         model["empirical_anchors"]["wave372a_roads"]["unillustrated_b_success"]
     )
+
+
+def test_trajectory_model_reports_the_defects_it_was_given():
+    model = build_trajectory_discovery_model(**DEFECTS)
+    assert model["empirical_anchors"]["latvor_and_ux_discoverability"] == {
+        "latvor_open_rows": ["J2", "J7"],
+        "ux_unsettled_forecasts": 11,
+        "ux_unmet_conditions": 4,
+        "studies_unmet_conditions": 3,
+        "studies_count": 3,
+    }
+
+
+@pytest.mark.parametrize("missing", ["unmet_count", "unsettled_forecasts"])
+def test_trajectory_model_refuses_an_unmeasured_figure(missing):
+    summary = {key: value for key, value in DEFECTS["ux_defect_summary"].items() if key != missing}
+    with pytest.raises(KeyError, match=missing):
+        build_trajectory_discovery_model(**{**DEFECTS, "ux_defect_summary": summary})
 
 
 def test_receiver_rejects_stub_locator_in_assertion_recipe(tmp_path):
@@ -254,9 +281,12 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
             resolve_entry=writer.get_record,
             study_records_by_ns=study_recs,
             study_defects_by_ns=study_defects,
-            ux_defect_summary={"unmet_count": 9, "unsettled_forecasts": 40},
+            ux_defect_summary={"unmet_count": 4, "conditions": 25, "unsettled_forecasts": 11},
             latvor_defect_summary={"open_rows": ["J1", "J2", "J3", "J4", "J5", "J7"]},
         )
+
+        ux_recipe = json.dumps(specs["products-assertion-ux-qualifies-v1"], default=str)
+        assert "Products-UX qualification of 4/25 unmet conditions and 11 unsettled forecasts" in ux_recipe
 
         # Writer ONLY holds grants on NAMESPACE: any foreign write would fail with HTTP 401!
         result = materialize_products_hypergraph(

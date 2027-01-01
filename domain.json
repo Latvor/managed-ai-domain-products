@@ -225,13 +225,13 @@
           "products-assertion-ux-travels-v1",
           "products-assertion-ux-qualifies-v1"
         ],
-        "target_defects": "9/25 unmet signal conditions, 40 unsettled forecasts, 5 critical-blocked tasks, and 8 holderless duties"
+        "target_defects": "unmet signal conditions, unsettled forecasts, critical-blocked tasks, and holderless duties (measured live against graph-flow-signals and the health witness)"
       },
       "oulipoly-study-*": {
         "namespace_prefix": "oulipoly-study-",
         "study_count": 17,
         "owner_pattern": "products-assertion-study-<slug>-v1",
-        "target_defects": "203 unmet conditions across 17 product study namespaces (measured live against each study graph-flow-signals and health-witness)"
+        "target_defects": "unmet conditions across the product study namespaces (measured live against each study graph-flow-signals and health-witness)"
       }
     }
   },
