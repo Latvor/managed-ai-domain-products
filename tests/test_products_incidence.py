@@ -235,10 +235,18 @@ def test_native_cut_and_withdrawal(store):
         return dict(exclusive=True, intent_guard=guard, guards=[guard], payload=inc.digest(spec),
                     predecessor=0)
 
-    # The shared publisher reserves repository semantic ingress for Code.
+    # The shared publisher admits peer products-assertion/1 companions on repo-*
+    # while still reserving code-assertion/2 ingress for the guarded Code receiver.
     spec = product.companion("companion", store.get_record)
+    changes = pub.head_changes(store, "repo-test-products", [spec], updated_at=NOW)
+    assert len(changes) == 1 and changes[0].body["kind"] == "products-assertion"
+    code_only = {
+        **spec,
+        "kind": "code-assertion",
+        "content": {**spec["content"], "format": "code-assertion/2"},
+    }
     with pytest.raises(ValueError, match="guarded Code"):
-        pub.head_changes(store, "repo-test-products", [spec], updated_at=NOW)
+        pub.head_changes(store, "repo-test-products", [code_only], updated_at=NOW)
     assert store.get_record("repo-test-products", "records/companion") is None
     source = product.publish(store, "companion", store.get_record, intent=intent,
                              authorize=authorize, now=NOW)
