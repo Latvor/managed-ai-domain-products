@@ -23,6 +23,7 @@ from managed_ai_information.store.protocol.reverse_footprint import INDEX_EDITIO
 
 from bindings import evidence, intake, propose, publish
 from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
+from products_b3 import evaluate, pending
 from products_claim_gate import comprehension_report, valid_agency_remit
 from products_native_health import NativeReader, Reading, Rule, compare_answers
 from signals.handoff import (
@@ -118,10 +119,17 @@ def route_health(sender, receiver, purpose, wake):
         return invalid
     pub, proof = joint[0]["participants"]
     ports = sender["ports"]
+    if src == "products" and sender.get("edition") == "products-constituents-1":
+        # Peer emissions still bind the original wording route in this edition.
+        if (ports["publish"]["targets"] != [*publish.TARGETS.values(), "products-assertion"]
+                or ports["evidence"]["predicates"] != list(evidence.PREDICATES)):
+            return invalid
+        ports = dict(ports, publish=dict(ports["publish"], targets=list(publish.TARGETS.values())),
+                     evidence=dict(ports["evidence"], predicates=[evidence.PREDICATE]))
     publication = pub == dict(id=purpose, role="publish", value=digest(ports["publish"]))
-    evidence = proof == dict(id=members[1], role="evidence", value=digest(ports["evidence"]))
+    evidence_ok = proof == dict(id=members[1], role="evidence", value=digest(ports["evidence"]))
     offered = (
-        publication and evidence and purpose in ports["publish"]["targets"]
+        publication and evidence_ok and purpose in ports["publish"]["targets"]
         and emission["source"] == "prediction" and emission["outcome"] == "Clear"
         and emission["destination"] == "integration" and route["kind"] == "graph-to-graph"
         and route["ordinal"] == 0 and route["origin"] == src and route["wake"] == wake
@@ -136,7 +144,7 @@ def route_health(sender, receiver, purpose, wake):
     )
     matched = (len(receipts) == 1 and receipts[0]["port"] == route["to"]
                and receipts[0]["obligations"] == joint)
-    return dict(publication=publication, evidence=evidence, offered=offered,
+    return dict(publication=publication, evidence=evidence_ok, offered=offered,
                 receivers=len(receipts), reconciled=offered and matched)
 
 
@@ -390,7 +398,7 @@ def _routes(root, cut, editions, files, second, url):
     return routes, peers, live
 
 
-def publication_inputs(url, commit):
+def publication_inputs(url, commit, *, receiver=None):
     root = Path.cwd()
     require(_run("git", "rev-parse", "HEAD").decode().strip() == commit, "wrong Products commit")
     _run("git", "diff", "--quiet", "HEAD", "--")
@@ -445,6 +453,14 @@ def publication_inputs(url, commit):
                                   and content["qualified"]["claims"] == len(conservation["ids"]))
     declaration = json.loads(Path(__file__).with_name("graph-flow-signals.json").read_bytes())
     require(declaration["content"]["witness"] == "products-claim-health", "wrong witness owner")
+    if receiver is None:
+        content["b3"] = pending(dict(base=commit, epoch=cut["cut_epoch"]))
+    else:
+        inputs = receiver.inputs(content, sources, declaration)
+        require(inputs["cut"]["base"] == commit and inputs["cut"]["epoch"] == cut["cut_epoch"],
+                "different Products cut")
+        content["b3"] = evaluate(inputs, authenticate=receiver.authenticate,
+                                 certify=receiver.certify)
     _recheck(url, sources, names)
     require(_run("git", "rev-parse", "HEAD").decode().strip() == commit, "Products commit moved")
     witness = dict(id=declaration["content"]["witness"], kind="products-claim-health", content=content,

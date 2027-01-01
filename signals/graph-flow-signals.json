@@ -1,194 +1,1390 @@
 {
+  "active": true,
+  "content": {
+    "base": "/content/base",
+    "namespace": "/content/namespace",
+    "reference": "/content/reference",
+    "signals": [
+      {
+        "evaluator": {
+          "equals": "products-claim-health/1"
+        },
+        "id": "products-claim-cut",
+        "path": "/content/format"
+      },
+      {
+        "evaluator": {
+          "regex_bounded": "^[0-9a-f]{64}$"
+        },
+        "id": "claim-register-pin",
+        "path": "/content/qualified/register_sha256"
+      },
+      {
+        "evaluator": {
+          "uint_at_least": 1
+        },
+        "id": "registered-claims",
+        "path": "/content/qualified/claims"
+      },
+      {
+        "evaluator": {
+          "equals": "supports"
+        },
+        "id": "claim-wording",
+        "path": "/content/qualified/outcome"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "claim-evidence",
+        "path": "/content/qualified/evidence_pinned"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "contradicts"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/challenged/evidence_pinned"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/challenged/findings"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": "claim-wording-findings"
+                },
+                "path": "/content/challenged/target"
+              }
+            }
+          ]
+        },
+        "id": "contradicted-claim-isolation",
+        "path": "/content/challenged/outcome"
+      },
+      {
+        "evaluator": {
+          "equals": []
+        },
+        "id": "claim-comparison",
+        "path": "/content/trial_findings"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "held"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": "agreement"
+                },
+                "path": "/content/reconciliation/reason"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": false
+                },
+                "path": "/content/reconciliation/conflict"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_eq": 2
+                },
+                "path": "/content/reconciliation/pins"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/reconciliation/matches_register"
+              }
+            }
+          ]
+        },
+        "id": "register-reconciliation",
+        "path": "/content/reconciliation/verdict"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "commercial-profile",
+        "path": "/content/routes/business-to-products/publication"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "rendered-readback",
+        "path": "/content/routes/media-to-products/publication"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "qualified-claim-register"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "regex_bounded": "^[0-9a-f]{64}$"
+                },
+                "path": "/content/qualified/publication_sha256"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": 0
+                },
+                "path": "/content/qualified/findings"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/business-to-products/evidence"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/business-to-products/reconciled"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/media-to-products/evidence"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/media-to-products/reconciled"
+              }
+            }
+          ]
+        },
+        "id": "claim-evidence-fan-in",
+        "path": "/content/qualified/target"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-business/publication"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-business/evidence"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-writing/reconciled"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-writing/publication"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-writing/evidence"
+              }
+            }
+          ]
+        },
+        "id": "qualified-register-receivers",
+        "path": "/content/routes/products-to-business/reconciled"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "presentation-probe-finding",
+        "path": "/content/routes/presentation-to-products/reconciled"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "writing-composition-proof",
+        "path": "/content/routes/writing-to-products/reconciled"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "presentation-claim-register",
+        "path": "/content/routes/products-to-presentation/reconciled"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/research-to-products/publication"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/research-to-products/evidence"
+              }
+            }
+          ]
+        },
+        "id": "research-study-lineage",
+        "path": "/content/routes/research-to-products/reconciled"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-research/publication"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/routes/products-to-research/evidence"
+              }
+            },
+            {
+              "any": [
+                {
+                  "at": {
+                    "evaluator": {
+                      "equals": 0
+                    },
+                    "path": "/content/routes/products-to-research/receivers"
+                  }
+                },
+                {
+                  "at": {
+                    "evaluator": {
+                      "equals": true
+                    },
+                    "path": "/content/routes/products-to-research/reconciled"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "id": "products-research-return",
+        "path": "/content/routes/products-to-research/offered"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "uint_at_least": 1
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/studies/conditions"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": 0
+                },
+                "path": "/content/studies/unmeasured"
+              }
+            }
+          ]
+        },
+        "id": "study-witness-coverage",
+        "path": "/content/studies/covered"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "met"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/studies/red"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/studies/unknown"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": 0
+                },
+                "path": "/content/studies/unmet"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": 0
+                },
+                "path": "/content/studies/unmeasured"
+              }
+            }
+          ]
+        },
+        "id": "study-conditions-met",
+        "path": "/content/studies/verdict"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "met"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/operational/oulipoly-products-ux/conditions"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/operational/oulipoly-products-ux/unmet"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/operational/oulipoly-products-ux/unmeasured"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": false
+                },
+                "path": "/content/operational/oulipoly-products-ux/owner_adverse"
+              }
+            }
+          ]
+        },
+        "id": "products-ux-conditions-met",
+        "path": "/content/operational/oulipoly-products-ux/verdict"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/tertiary/Wave-392A/accepts_delegation"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/tertiary/Wave-392A/rejects_overreach"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/tertiary/Wave-392A/rejects_reversal"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_gte": 1
+                },
+                "path": "/content/research/Wave-392A/challenge"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_gte": 1
+                },
+                "path": "/content/research/Wave-392A/limits"
+              }
+            }
+          ]
+        },
+        "id": "wave-392a-agency-remit",
+        "path": "/content/tertiary/Wave-392A/accepts_advice"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/operational/oulipoly-products/linked"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_eq": 3
+                },
+                "path": "/content/operational/oulipoly-products/handoffs"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/operational/oulipoly-products/drift"
+              }
+            }
+          ]
+        },
+        "id": "products-standing-duties",
+        "path": "/content/operational/oulipoly-products/postings_match"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/operational/latvor-product/counts_match"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_gte": 1
+                },
+                "path": "/content/operational/latvor-product/carriers"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": []
+                },
+                "path": "/content/operational/latvor-product/unlinked"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": true
+                },
+                "path": "/content/operational/latvor-product/observation_linked"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/operational/latvor-product/steps/all"
+              }
+            }
+          ]
+        },
+        "id": "latvor-launch-order",
+        "path": "/content/operational/latvor-product/postings_match"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "claim-register-conservation",
+        "path": "/content/conservation/preserved"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": "index-latvor-launch-order"
+                },
+                "path": "/content/dev_handoff/index"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_eq": 2
+                },
+                "path": "/content/dev_handoff/owners"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": "code-graph-health-witness"
+                },
+                "path": "/content/dev_handoff/code/id"
+              }
+            }
+          ]
+        },
+        "id": "dev-handoff-lineage",
+        "path": "/content/dev_handoff/linked"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "products-to-code-workflows",
+        "path": "/content/routes/products-to-code-workflows/ready"
+      },
+      {
+        "evaluator": {
+          "equals": true
+        },
+        "id": "code-workflows-to-products",
+        "path": "/content/routes/code-workflows-to-products/ready"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": true
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "equals": "media-rendered-readback"
+                },
+                "path": "/content/rendered/source/id"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_eq": 2
+                },
+                "path": "/content/rendered/frames"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/rendered/emission/version"
+              }
+            }
+          ]
+        },
+        "id": "live-rendered-readback",
+        "path": "/content/rendered/verified"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": []
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_gte": 1
+                },
+                "path": "/content/research/Wave-297A/challenge"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "uint_at_least": 1
+                },
+                "path": "/content/tertiary/Wave-297A/covered"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "len_gte": 1
+                },
+                "path": "/content/tertiary/Wave-297A/claim_boundary"
+              }
+            }
+          ]
+        },
+        "id": "wave-297a-duty-composition",
+        "path": "/content/tertiary/Wave-297A/drift"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-B/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-B/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P1-B",
+        "path": "/content/b3/signals/b3-P1-B/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-C/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-C/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P1-C",
+        "path": "/content/b3/signals/b3-P1-C/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-J/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-J/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P1-J",
+        "path": "/content/b3/signals/b3-P1-J/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-V/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-V/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P1-V",
+        "path": "/content/b3/signals/b3-P1-V/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-T/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P1-T/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P1-T",
+        "path": "/content/b3/signals/b3-P1-T/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-B/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-B/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P2-B",
+        "path": "/content/b3/signals/b3-P2-B/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-C/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-C/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P2-C",
+        "path": "/content/b3/signals/b3-P2-C/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-J/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-J/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P2-J",
+        "path": "/content/b3/signals/b3-P2-J/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-V/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-V/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P2-V",
+        "path": "/content/b3/signals/b3-P2-V/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-T/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P2-T/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P2-T",
+        "path": "/content/b3/signals/b3-P2-T/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-B/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-B/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P3-B",
+        "path": "/content/b3/signals/b3-P3-B/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-C/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-C/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P3-C",
+        "path": "/content/b3/signals/b3-P3-C/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-J/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-J/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P3-J",
+        "path": "/content/b3/signals/b3-P3-J/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-V/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-V/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P3-V",
+        "path": "/content/b3/signals/b3-P3-V/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-T/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P3-T/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P3-T",
+        "path": "/content/b3/signals/b3-P3-T/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-B/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-B/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P4-B",
+        "path": "/content/b3/signals/b3-P4-B/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-C/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-C/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P4-C",
+        "path": "/content/b3/signals/b3-P4-C/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-J/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-J/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P4-J",
+        "path": "/content/b3/signals/b3-P4-J/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-V/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-V/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P4-V",
+        "path": "/content/b3/signals/b3-P4-V/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-T/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-P4-T/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-P4-T",
+        "path": "/content/b3/signals/b3-P4-T/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-portal-return/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-portal-return/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-portal-return",
+        "path": "/content/b3/signals/b3-portal-return/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-incidence-parity/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-incidence-parity/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-incidence-parity",
+        "path": "/content/b3/signals/b3-incidence-parity/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-currency/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3-currency/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3-currency",
+        "path": "/content/b3/signals/b3-currency/status"
+      },
+      {
+        "evaluator": {
+          "all": [
+            {
+              "equals": "PASS"
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3_structure/non_applicability_pin"
+              }
+            },
+            {
+              "at": {
+                "evaluator": {
+                  "exists": false
+                },
+                "path": "/content/b3/signals/b3_structure/non_applicability_pin_digest"
+              }
+            }
+          ]
+        },
+        "id": "b3_structure",
+        "path": "/content/b3/signals/b3_structure/status"
+      },
+      {
+        "evaluator": {
+          "equals": "PASS"
+        },
+        "id": "b3_use",
+        "path": "/content/b3/use_status"
+      }
+    ],
+    "target": "main",
+    "witness": "products-claim-health"
+  },
   "id": "graph-flow-signals",
   "kind": "graph-flow-signals",
-  "active": true,
   "relations": [
-    { "relation": "measures", "target": "products-claim-health" }
-  ],
-  "content": {
-    "witness": "products-claim-health",
-    "namespace": "/content/namespace",
-    "target": "main",
-    "reference": "/content/reference",
-    "base": "/content/base",
-    "signals": [
-      { "id": "products-claim-cut", "path": "/content/format", "evaluator": { "equals": "products-claim-health/1" } },
-      { "id": "claim-register-pin", "path": "/content/qualified/register_sha256", "evaluator": { "regex_bounded": "^[0-9a-f]{64}$" } },
-      { "id": "registered-claims", "path": "/content/qualified/claims", "evaluator": { "uint_at_least": 1 } },
-      { "id": "claim-wording", "path": "/content/qualified/outcome", "evaluator": { "equals": "supports" } },
-      { "id": "claim-evidence", "path": "/content/qualified/evidence_pinned", "evaluator": { "equals": true } },
-      {
-        "id": "contradicted-claim-isolation",
-        "path": "/content/challenged/outcome",
-        "evaluator": { "all": [
-          { "equals": "contradicts" },
-          { "at": { "path": "/content/challenged/evidence_pinned", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/challenged/findings", "evaluator": { "uint_at_least": 1 } } },
-          { "at": { "path": "/content/challenged/target", "evaluator": { "equals": "claim-wording-findings" } } }
-        ] }
-      },
-      { "id": "claim-comparison", "path": "/content/trial_findings", "evaluator": { "equals": [] } },
-      {
-        "id": "register-reconciliation",
-        "path": "/content/reconciliation/verdict",
-        "evaluator": { "all": [
-          { "equals": "held" },
-          { "at": { "path": "/content/reconciliation/reason", "evaluator": { "equals": "agreement" } } },
-          { "at": { "path": "/content/reconciliation/conflict", "evaluator": { "equals": false } } },
-          { "at": { "path": "/content/reconciliation/pins", "evaluator": { "len_eq": 2 } } },
-          { "at": { "path": "/content/reconciliation/matches_register", "evaluator": { "equals": true } } }
-        ] }
-      },
-      { "id": "commercial-profile", "path": "/content/routes/business-to-products/publication", "evaluator": { "equals": true } },
-      { "id": "rendered-readback", "path": "/content/routes/media-to-products/publication", "evaluator": { "equals": true } },
-      {
-        "id": "claim-evidence-fan-in",
-        "path": "/content/qualified/target",
-        "evaluator": { "all": [
-          { "equals": "qualified-claim-register" },
-          { "at": { "path": "/content/qualified/publication_sha256", "evaluator": { "regex_bounded": "^[0-9a-f]{64}$" } } },
-          { "at": { "path": "/content/qualified/findings", "evaluator": { "equals": 0 } } },
-          { "at": { "path": "/content/routes/business-to-products/evidence", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/business-to-products/reconciled", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/media-to-products/evidence", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/media-to-products/reconciled", "evaluator": { "equals": true } } }
-        ] }
-      },
-      {
-        "id": "qualified-register-receivers",
-        "path": "/content/routes/products-to-business/reconciled",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/routes/products-to-business/publication", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/products-to-business/evidence", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/products-to-writing/reconciled", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/products-to-writing/publication", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/products-to-writing/evidence", "evaluator": { "equals": true } } }
-        ] }
-      },
-      { "id": "presentation-probe-finding", "path": "/content/routes/presentation-to-products/reconciled", "evaluator": { "equals": true } },
-      { "id": "writing-composition-proof", "path": "/content/routes/writing-to-products/reconciled", "evaluator": { "equals": true } },
-      { "id": "presentation-claim-register", "path": "/content/routes/products-to-presentation/reconciled", "evaluator": { "equals": true } },
-      {
-        "id": "research-study-lineage",
-        "path": "/content/routes/research-to-products/reconciled",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/routes/research-to-products/publication", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/research-to-products/evidence", "evaluator": { "equals": true } } }
-        ] }
-      },
-      {
-        "id": "products-research-return",
-        "path": "/content/routes/products-to-research/offered",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/routes/products-to-research/publication", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/routes/products-to-research/evidence", "evaluator": { "equals": true } } },
-          { "any": [
-            { "at": { "path": "/content/routes/products-to-research/receivers", "evaluator": { "equals": 0 } } },
-            { "at": { "path": "/content/routes/products-to-research/reconciled", "evaluator": { "equals": true } } }
-          ] }
-        ] }
-      },
-      {
-        "id": "study-witness-coverage",
-        "path": "/content/studies/covered",
-        "evaluator": { "all": [
-          { "uint_at_least": 1 },
-          { "at": { "path": "/content/studies/conditions", "evaluator": { "uint_at_least": 1 } } },
-          { "at": { "path": "/content/studies/unmeasured", "evaluator": { "equals": 0 } } }
-        ] }
-      },
-      {
-        "id": "study-conditions-met",
-        "path": "/content/studies/verdict",
-        "evaluator": { "all": [
-          { "equals": "met" },
-          { "at": { "path": "/content/studies/red", "evaluator": { "equals": [] } } },
-          { "at": { "path": "/content/studies/unknown", "evaluator": { "equals": [] } } },
-          { "at": { "path": "/content/studies/unmet", "evaluator": { "equals": 0 } } },
-          { "at": { "path": "/content/studies/unmeasured", "evaluator": { "equals": 0 } } }
-        ] }
-      },
-      {
-        "id": "products-ux-conditions-met",
-        "path": "/content/operational/oulipoly-products-ux/verdict",
-        "evaluator": { "all": [
-          { "equals": "met" },
-          { "at": { "path": "/content/operational/oulipoly-products-ux/conditions", "evaluator": { "uint_at_least": 1 } } },
-          { "at": { "path": "/content/operational/oulipoly-products-ux/unmet", "evaluator": { "equals": [] } } },
-          { "at": { "path": "/content/operational/oulipoly-products-ux/unmeasured", "evaluator": { "equals": [] } } },
-          { "at": { "path": "/content/operational/oulipoly-products-ux/owner_adverse", "evaluator": { "equals": false } } }
-        ] }
-      },
-      {
-        "id": "wave-392a-agency-remit",
-        "path": "/content/tertiary/Wave-392A/accepts_advice",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/tertiary/Wave-392A/accepts_delegation", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/tertiary/Wave-392A/rejects_overreach", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/tertiary/Wave-392A/rejects_reversal", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/research/Wave-392A/challenge", "evaluator": { "len_gte": 1 } } },
-          { "at": { "path": "/content/research/Wave-392A/limits", "evaluator": { "len_gte": 1 } } }
-        ] }
-      },
-      {
-        "id": "products-standing-duties",
-        "path": "/content/operational/oulipoly-products/postings_match",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/operational/oulipoly-products/linked", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/operational/oulipoly-products/handoffs", "evaluator": { "len_eq": 3 } } },
-          { "at": { "path": "/content/operational/oulipoly-products/drift", "evaluator": { "equals": [] } } }
-        ] }
-      },
-      {
-        "id": "latvor-launch-order",
-        "path": "/content/operational/latvor-product/postings_match",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/operational/latvor-product/counts_match", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/operational/latvor-product/carriers", "evaluator": { "len_gte": 1 } } },
-          { "at": { "path": "/content/operational/latvor-product/unlinked", "evaluator": { "equals": [] } } },
-          { "at": { "path": "/content/operational/latvor-product/observation_linked", "evaluator": { "equals": true } } },
-          { "at": { "path": "/content/operational/latvor-product/steps/all", "evaluator": { "uint_at_least": 1 } } }
-        ] }
-      },
-      { "id": "claim-register-conservation", "path": "/content/conservation/preserved", "evaluator": { "equals": true } },
-      {
-        "id": "dev-handoff-lineage",
-        "path": "/content/dev_handoff/linked",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/dev_handoff/index", "evaluator": { "equals": "index-latvor-launch-order" } } },
-          { "at": { "path": "/content/dev_handoff/owners", "evaluator": { "len_eq": 2 } } },
-          { "at": { "path": "/content/dev_handoff/code/id", "evaluator": { "equals": "code-graph-health-witness" } } }
-        ] }
-      },
-      { "id": "products-to-code-workflows", "path": "/content/routes/products-to-code-workflows/ready", "evaluator": { "equals": true } },
-      { "id": "code-workflows-to-products", "path": "/content/routes/code-workflows-to-products/ready", "evaluator": { "equals": true } },
-      {
-        "id": "live-rendered-readback",
-        "path": "/content/rendered/verified",
-        "evaluator": { "all": [
-          { "equals": true },
-          { "at": { "path": "/content/rendered/source/id", "evaluator": { "equals": "media-rendered-readback" } } },
-          { "at": { "path": "/content/rendered/frames", "evaluator": { "len_eq": 2 } } },
-          { "at": { "path": "/content/rendered/emission/version", "evaluator": { "uint_at_least": 1 } } }
-        ] }
-      },
-      {
-        "id": "wave-297a-duty-composition",
-        "path": "/content/tertiary/Wave-297A/drift",
-        "evaluator": { "all": [
-          { "equals": [] },
-          { "at": { "path": "/content/research/Wave-297A/challenge", "evaluator": { "len_gte": 1 } } },
-          { "at": { "path": "/content/tertiary/Wave-297A/covered", "evaluator": { "uint_at_least": 1 } } },
-          { "at": { "path": "/content/tertiary/Wave-297A/claim_boundary", "evaluator": { "len_gte": 1 } } }
-        ] }
-      }
-    ]
-  }
+    {
+      "relation": "measures",
+      "target": "products-claim-health"
+    }
+  ]
 }

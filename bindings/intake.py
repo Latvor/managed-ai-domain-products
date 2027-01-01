@@ -24,6 +24,7 @@ from managed_ai_domain_sdk.types import (
 
 from products_claim_gate import REGISTER_FORMAT
 
+from . import constituents
 from ._common import (
     CUT_FORMAT,
     DOMAIN,
@@ -152,6 +153,12 @@ def _claim_rows(register: Mapping[str, Any]) -> list[dict[str, str]]:
 
 
 def observe(source_cut: Mapping[str, Any] | NativeCut, ports: Any) -> ObservationEnvelope:
+    if constituents.selected(ports):
+        return constituents.observe(source_cut, ports)
+    return _native_observe(source_cut, ports)
+
+
+def _native_observe(source_cut: Mapping[str, Any] | NativeCut, ports: Any) -> ObservationEnvelope:
     """Return an observation for the requested format, without a verdict."""
     if isinstance(source_cut, NativeCut):
         read = getattr(ports, "read_record", None)

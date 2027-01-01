@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-source-catalogue/1",
   "id": "products-catalogue",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
   "source_root": ".",
@@ -155,6 +155,16 @@
       "exposure": "available",
       "bytes": 15036,
       "sha256": "b7e1e15cbbf9a9e877a627037ec4f32fceea727b84d0373dfdd8770a3bdca267"
+    },
+    {
+      "id": "products/schemas/products-assertion.json",
+      "path": "schemas/products-assertion.json",
+      "title": "Products constituent assertions",
+      "kind": "schema",
+      "summary": "Scoped promise, journey, realization and qualification occurrences.",
+      "exposure": "available",
+      "bytes": 11640,
+      "sha256": "c92d7335a5d4eb543eb83262298e2cca80f2171f62c04758c5ec9bac24567252"
     }
   ]
 }

@@ -14,6 +14,7 @@ from typing import Any
 
 from managed_ai_domain_sdk.contracts import EvidenceVerdict, PublicationIntent
 
+from . import constituents
 from ._common import (
     DOMAIN,
     GATE_STEP,
@@ -66,6 +67,12 @@ def qualification_payload(verdict: Any) -> dict[str, Any]:
 
 
 def project(verdict: Any, ports: Any = None) -> PublicationIntent:
+    if constituents.selected(ports):
+        return constituents.project(verdict, ports)
+    return _native_project(verdict, ports)
+
+
+def _native_project(verdict: Any, ports: Any = None) -> PublicationIntent:
     """Return the PublicationIntent for one EvidenceVerdict. ``ports`` is unused."""
     del ports
     judged, target = _checked_verdict(verdict)

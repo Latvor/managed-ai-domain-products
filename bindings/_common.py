@@ -25,10 +25,10 @@ from managed_ai_domain_sdk.contracts import (
 from managed_ai_domain_sdk.types import DomainSdkError, canonical_json_bytes, sha256_bytes
 
 DOMAIN = "products"
-EDITION = "1"
+EDITION = "products-constituents-1"
 # The registered Profiling wrapper backend owns the `tool:` operation family.
 COMPILER = "profiling-wrapper/1@schema-8bc71d240a0aac2f"
-REGISTRATION_REF = f"domain-binding:{DOMAIN}@{EDITION}"
+REGISTRATION_REF = f"domain-binding:{DOMAIN}@1"
 SCOPE = "claim_wording"
 
 CUT_FORMAT = "products-claim-register-cut/1"

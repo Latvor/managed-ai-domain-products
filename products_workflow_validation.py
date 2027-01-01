@@ -13,6 +13,7 @@ from coord_ecosystem.workflow_install import (
 )
 
 WORKFLOW_SOURCE = "products/workflow_records.json"
+ASSERTION_SCHEMA = "schemas/products-assertion.json"
 COVERAGE_MEMBER = "capability-coverage.json"
 COVERAGE_SOURCE = f"products/{COVERAGE_MEMBER}"
 CRU_SCHEMA_MEMBERS = (
@@ -56,6 +57,7 @@ _CARDINALITY = MappingProxyType({
 
 def products_workflow_constraints(
     *,
+    assertion_member: bool = False,
     coverage_member: bool = False,
     cru_schema_members: bool = False,
     sensor_and_probing_members: bool = False,
@@ -64,6 +66,8 @@ def products_workflow_constraints(
     members = dict(_MEMBERS)
     families = {f"fam-{practice}" for practice in _PRACTICES}
     procedure_sources = {f"products/{path}" for path in _PROCEDURES}
+    if assertion_member:
+        members[ASSERTION_SCHEMA] = "schema"
     if coverage_member:
         members[COVERAGE_MEMBER] = "document"
     if cru_schema_members:
@@ -91,6 +95,7 @@ def products_workflow_constraints_for_entries(
     """Select the Products workflow inventory from the mounted catalogue entry IDs."""
     ids = frozenset(entry_ids)
     return products_workflow_constraints(
+        assertion_member=f"products/{ASSERTION_SCHEMA}" in ids,
         coverage_member=COVERAGE_SOURCE in ids,
         cru_schema_members=CRU_SCHEMA_SOURCES.issubset(ids),
         sensor_and_probing_members=SENSOR_AND_PROBING_SOURCES.issubset(ids),

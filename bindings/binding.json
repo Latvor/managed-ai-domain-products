@@ -1,7 +1,7 @@
 {
   "format": "domain-binding/1",
   "domain": "products",
-  "edition": "1",
+  "edition": "products-constituents-1",
   "sdk": "the domain SDK with domain-binding/1 contracts and envelopes",
   "ports": {
     "intake": {
@@ -554,6 +554,10 @@
               ]
             }
           ]
+        },
+        {
+          "op": "tool:products.assess",
+          "effect": "pure"
         }
       ],
       "effects": [
@@ -564,7 +568,11 @@
       "entry": "bindings/evidence.py:verify",
       "contract": "evidence-verdict/1",
       "predicates": [
-        "claim-wording"
+        "claim-wording",
+        "products.promises/1",
+        "products.travels/1",
+        "products.realizes/1",
+        "products.qualifies/1"
       ],
       "effects": [
         "pure"
@@ -575,7 +583,8 @@
       "contract": "publication-intent/1",
       "targets": [
         "qualified-claim-register",
-        "claim-wording-findings"
+        "claim-wording-findings",
+        "products-assertion"
       ],
       "effects": [
         "guarded-commit-by-receiver"

@@ -1,7 +1,7 @@
 {
   "format": "managed-ai-domain/1",
   "id": "products",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "engine_api": "managed-ai-runtime/1",
   "title": "Product Vision, Evidence, and Delivery",
   "summary": "Practices for product direction, delivery, source-bound progress, route-scoped landing journeys, portable product identity, a tenant context discovered from mounted domains, and tenant-agnostic buyer-smell, brand-mark, positioning, evidence-receipt, auth-honesty, workshop-scale and signed-out canvas qualification gates, and landing-competence validators for claim wording, first-result exercises and truthful goal affordances, and product-capture fidelity, guided-tour overlay and candidate-versus-promoted design-metric qualifiers.",
@@ -10,11 +10,11 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "aefd2bf23c6db023658b7ab3cc8042e17b0b080c046234883ca51223e4becfa8"
+    "sha256": "02ca56a16f5db1e297934f024b20f5ee24d8c60079a068cf39df067b099e0e82"
   },
   "binding": {
     "path": "bindings/binding.json",
-    "sha256": "ad1536721c63adb2bcb5bb451a820c1e30aa8a37c6c48a7670e14543d2b86818"
+    "sha256": "1e126da1e86c8ca3607e4031c2c68d95d9cc4b266c8bfaef2c7b85394b7aa12e"
   },
   "entry_sources": [
     "products/README.md",
@@ -4923,6 +4923,488 @@
           }
         }
       }
+    },
+    "products-assertion": {
+      "$defs": {
+        "assertion": {
+          "additionalProperties": false,
+          "properties": {
+            "actor": {
+              "type": "object"
+            },
+            "assertion_occurrence": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "effective_interval": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "until"
+              ],
+              "type": "object"
+            },
+            "extensions": {
+              "type": "object"
+            },
+            "issuer_and_permitted_use": {
+              "additionalProperties": false,
+              "properties": {
+                "issuer": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "use": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "issuer",
+                "use"
+              ],
+              "type": "object"
+            },
+            "modality": {
+              "enum": [
+                "required",
+                "permitted",
+                "prohibited",
+                "declared",
+                "possible",
+                "observed",
+                "refuted",
+                "unknown"
+              ]
+            },
+            "ordered_slots": {
+              "items": {
+                "$ref": "#/$defs/slot"
+              },
+              "minItems": 0,
+              "type": "array"
+            },
+            "predicate_edition": {
+              "enum": [
+                "products.promises/1",
+                "products.travels/1",
+                "products.realizes/1",
+                "products.qualifies/1"
+              ]
+            },
+            "provenance_occurrences": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "qualifiers": {
+              "type": "object"
+            },
+            "registration_and_causal_context": {
+              "additionalProperties": false,
+              "properties": {
+                "alternative": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "context": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "registration": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "registration",
+                "context",
+                "alternative"
+              ],
+              "type": "object"
+            },
+            "scope_and_coverage": {
+              "additionalProperties": false,
+              "properties": {
+                "boundary": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "inventory": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "scope": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope",
+                "inventory",
+                "boundary"
+              ],
+              "type": "object"
+            },
+            "successor": {
+              "type": "object"
+            },
+            "supersession_or_retraction": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "supersedes",
+                        "retracts"
+                      ]
+                    },
+                    "prior": {
+                      "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "prior"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "support_class": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "typed_parameters": {
+              "additionalProperties": false,
+              "properties": {
+                "atoms": {
+                  "items": {
+                    "$ref": "#/$defs/atom"
+                  },
+                  "type": "array"
+                },
+                "due_stage": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "episode": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "expected_bag_digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "loss_ref": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "origin": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "purpose": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "receiver": {
+                  "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                  "type": "string"
+                },
+                "unresolved": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "ordinal": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "owner": {
+                        "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                        "type": "string"
+                      },
+                      "role": {
+                        "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                        "type": "string"
+                      },
+                      "wake": {
+                        "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "ordinal",
+                      "reason",
+                      "owner",
+                      "wake"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "episode",
+                "receiver",
+                "purpose",
+                "due_stage",
+                "origin",
+                "loss_ref",
+                "expected_bag_digest",
+                "atoms",
+                "unresolved"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "assertion_occurrence",
+            "predicate_edition",
+            "modality",
+            "issuer_and_permitted_use",
+            "effective_interval",
+            "registration_and_causal_context",
+            "ordered_slots",
+            "typed_parameters",
+            "provenance_occurrences",
+            "support_class",
+            "scope_and_coverage",
+            "supersession_or_retraction"
+          ],
+          "type": "object"
+        },
+        "atom": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "ordinal": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "role": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "source_pair": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "value": {}
+          },
+          "required": [
+            "role",
+            "ordinal",
+            "kind",
+            "value",
+            "source_pair"
+          ],
+          "type": "object"
+        },
+        "group": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "pattern": "^/content/assertions/(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            "extensions": {
+              "type": "object"
+            },
+            "index_id": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "qualifiers": {
+              "type": "object"
+            },
+            "slots": {
+              "items": {
+                "$ref": "#/$defs/slot"
+              },
+              "minItems": 3,
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "promises",
+                "travels",
+                "realizes",
+                "qualifies"
+              ]
+            }
+          },
+          "required": [
+            "index_id",
+            "type",
+            "context",
+            "slots"
+          ],
+          "type": "object"
+        },
+        "selector": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "local": {
+                  "pattern": "^/content/assertions/(0|[1-9][0-9]*)/.+",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "local"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "cite": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "cite"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "slot": {
+          "additionalProperties": false,
+          "properties": {
+            "direction": {
+              "enum": [
+                "in",
+                "context",
+                "out"
+              ]
+            },
+            "extensions": {
+              "type": "object"
+            },
+            "guard": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "multiplicity_unit": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "ordinal": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "polarity": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "qualifiers": {
+              "type": "object"
+            },
+            "role": {
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+              "type": "string"
+            },
+            "selector": {
+              "$ref": "#/$defs/selector"
+            }
+          },
+          "required": [
+            "role",
+            "ordinal",
+            "polarity",
+            "selector",
+            "direction",
+            "guard",
+            "multiplicity_unit"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "assertions": {
+          "items": {
+            "$ref": "#/$defs/assertion"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "edition_ref": {
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "format": {
+          "const": "products-assertion/1"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/group"
+          },
+          "minItems": 0,
+          "type": "array"
+        },
+        "issuer": {
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+          "type": "string"
+        },
+        "qualifiers": {
+          "type": "object"
+        },
+        "use": {
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "edition_ref",
+        "issuer",
+        "use",
+        "assertions",
+        "groups"
+      ],
+      "type": "object"
     }
   }
 }

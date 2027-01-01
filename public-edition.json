@@ -9,6 +9,9 @@
     "bindings.accrual_ledger_bridge": [
       "managed_ai_domain_sdk"
     ],
+    "bindings.constituents": [
+      "managed_ai_domain_sdk"
+    ],
     "bindings.evidence": [
       "managed_ai_domain_sdk"
     ],
@@ -34,6 +37,10 @@
       "managed_ai_information"
     ],
     "products_auth_observation": [
+      "managed_ai_information"
+    ],
+    "products_b3": [
+      "managed_ai_domain_sdk",
       "managed_ai_information"
     ],
     "products_brand_gate": [
@@ -88,6 +95,10 @@
     "products_identity": [
       "managed_ai_information"
     ],
+    "products_incidence": [
+      "managed_ai_domain_sdk",
+      "managed_ai_information"
+    ],
     "products_journey_growth_bounds": [
       "managed_ai_domain_sdk"
     ],
@@ -107,6 +118,10 @@
     "products_observer": [
       "coord_ecosystem",
       "managed_ai_etl",
+      "managed_ai_information"
+    ],
+    "products_occurrences": [
+      "managed_ai_domain_sdk",
       "managed_ai_information"
     ],
     "products_page_reading": [],
@@ -162,16 +177,23 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 939,
+    "declared_tests": 949,
     "declared_tests_without_siblings": 492,
-    "production_modules": 73,
+    "production_modules": 77,
     "production_modules_without_siblings": 38,
-    "test_modules": 66,
+    "test_modules": 69,
     "test_modules_without_siblings": 33
   },
   "test_modules": {
     "bindings/conformance/test_products_binding_conformance.py": {
       "declared_tests": 15,
+      "needs": [
+        "managed_ai_domain_sdk"
+      ],
+      "skips_without": []
+    },
+    "bindings/conformance/test_products_constituents.py": {
+      "declared_tests": 1,
       "needs": [
         "managed_ai_domain_sdk"
       ],
@@ -241,6 +263,14 @@
     "tests/test_products_auth_gate.py": {
       "declared_tests": 25,
       "needs": [
+        "managed_ai_information"
+      ],
+      "skips_without": []
+    },
+    "tests/test_products_b3.py": {
+      "declared_tests": 3,
+      "needs": [
+        "managed_ai_domain_sdk",
         "managed_ai_information"
       ],
       "skips_without": []
@@ -372,6 +402,14 @@
       "needs": [
         "coord_ecosystem",
         "managed_ai_etl",
+        "managed_ai_information"
+      ],
+      "skips_without": []
+    },
+    "tests/test_products_incidence.py": {
+      "declared_tests": 6,
+      "needs": [
+        "managed_ai_domain_sdk",
         "managed_ai_information"
       ],
       "skips_without": []

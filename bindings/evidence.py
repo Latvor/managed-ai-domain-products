@@ -18,6 +18,7 @@ from managed_ai_domain_sdk.types import DomainSdkError, sha256_bytes, strict_jso
 
 from products_claim_gate import REGISTER_FORMAT, claim_wording_smells
 
+from . import constituents
 from ._common import (
     COMPILER,
     DOMAIN,
@@ -36,10 +37,16 @@ from ._common import (
 )
 
 CONTRACT = "evidence-verdict/1"
-PREDICATES = (PREDICATE,)
+PREDICATES = (PREDICATE, *constituents.PREDICATES)
 
 
 def verify(step_result: Mapping[str, Any], proposal: Any, ports: Any = None) -> EvidenceVerdict:
+    if constituents.selected(ports):
+        return constituents.verify(step_result, proposal, ports)
+    return _native_verify(step_result, proposal, ports)
+
+
+def _native_verify(step_result: Mapping[str, Any], proposal: Any, ports: Any = None) -> EvidenceVerdict:
     """Return the EvidenceVerdict for one wording-gate result. ``ports`` is unused."""
     del ports
     proposed = as_proposal(proposal)

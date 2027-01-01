@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "managed-ai-domain-products"
-version = "1.17.0"
+version = "1.18.0"
 description = "Practices and checks for product direction, delivery and landing journeys."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,6 +27,7 @@ py-modules = [
     "journey_resume_motif",
     "products_auth_gate",
     "products_auth_observation",
+    "products_b3",
     "products_brand_gate",
     "products_bundle_guide",
     "products_canvas_gate",
@@ -53,12 +54,14 @@ py-modules = [
     "products_goal_affordance",
     "products_guided_tour",
     "products_identity",
+    "products_incidence",
     "products_journey_growth_bounds",
     "products_journey_producer",
     "products_journey_profiler",
     "products_mounted_discovery",
     "products_native_health",
     "products_observer",
+    "products_occurrences",
     "products_page_reading",
     "products_policy_ux_copy",
     "products_policy_ux_fixtures",

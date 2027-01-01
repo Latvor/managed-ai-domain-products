@@ -15,6 +15,7 @@ from managed_ai_domain_sdk.contracts import PlanIR, PlanLimits, PlanProposal, Pl
 from products_claim_gate import REGISTER_FORMAT
 
 from .intake import NATIVE_CUT
+from . import constituents
 from ._common import (
     COMPILER,
     DOMAIN,
@@ -33,10 +34,17 @@ CONTRACT = "plan-proposal/1"
 CAPABILITIES = (
     MappingProxyType({"op": READ_OP, "effect": "read"}),
     MappingProxyType({"op": GATE_OP, "effect": "pure"}),
+    MappingProxyType({"op": constituents.OP, "effect": "pure"}),
 )
 
 
 def propose(observation: Any, ports: Any = None) -> PlanProposal:
+    if constituents.selected(ports):
+        return constituents.propose(observation, ports)
+    return _native_propose(observation, ports)
+
+
+def _native_propose(observation: Any, ports: Any = None) -> PlanProposal:
     """Return the PlanProposal for one ObservationEnvelope. ``ports`` is unused."""
     del ports
     observed = as_observation(observation)

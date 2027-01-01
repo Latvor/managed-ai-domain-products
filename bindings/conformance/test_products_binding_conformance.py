@@ -137,11 +137,14 @@ def test_manifest_agrees_with_the_port_modules():
         assert port["contract"] == sdk_contracts.PORT_CONTRACTS[name] == module.CONTRACT
     propose = MANIFEST["ports"]["propose"]
     assert propose["compiler"] == COMMON.COMPILER
-    *operations, flow = propose["capabilities"]
+    first, second, flow, assess = propose["capabilities"]
+    operations = [first, second, assess]
     assert operations == list(PORTS["propose"][0].CAPABILITIES)
     check_integration(flow, MANIFEST["ports"])
     assert MANIFEST["ports"]["evidence"]["predicates"] == list(PORTS["evidence"][0].PREDICATES)
-    assert MANIFEST["ports"]["publish"]["targets"] == list(PORTS["publish"][0].TARGETS.values())
+    assert MANIFEST["ports"]["publish"]["targets"] == [
+        *PORTS["publish"][0].TARGETS.values(), "products-assertion"
+    ]
 
 
 @pytest.mark.parametrize("name", OBSERVATIONS)
@@ -498,7 +501,7 @@ def test_bindings_reach_no_platform_internals_or_import_paths():
                 violations.append(f"{relative}:{node.lineno} imports {name}")
             elif top == "managed_ai_domain_sdk":
                 continue
-            elif top in stdlib or (in_conformance and top == "pytest"):
+            elif top in stdlib or (in_conformance and top in {"pytest", "bindings"}):
                 continue
             elif (module := _repo_module(top)) is not None:
                 repo_modules.add(top)
@@ -553,7 +556,15 @@ def check_integration(flow, ports):
         joint, = route["obligations"]
         assert [p["id"] for p in joint["participants"]] == route["projection"]
         for member, role in zip(joint["participants"], ("publish", "evidence"), strict=True):
-            raw = json.dumps(ports[role], sort_keys=True, separators=(",", ":")).encode()
+            # Existing graph routes bind only the original claim branch.
+            native = dict(ports[role])
+            if role == "publish":
+                assert native["targets"][-1:] == ["products-assertion"]
+                native["targets"] = native["targets"][:-1]
+            else:
+                assert native["predicates"][1:] == list(PORTS["evidence"][0].PREDICATES[1:])
+                native["predicates"] = native["predicates"][:1]
+            raw = json.dumps(native, sort_keys=True, separators=(",", ":")).encode()
             assert member["role"] == role and member["value"] == hashlib.sha256(raw).hexdigest()
     for receiver in flow["receivers"]:
         source = receiver["route"].removesuffix("-to-products")
