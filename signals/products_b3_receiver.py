@@ -20,7 +20,9 @@ from managed_ai_information.store import domain_api
 from managed_ai_information.store.domain_api import ReadVersion, native_record
 
 from products_b3 import DUTIES, STRUCTURE, WITNESS, declaration as check_declaration
-from products_incidence import DECODER, PREFIX, WIRE, is_forbidden_basis_target
+from products_incidence import (
+    DECODER, PREFIX, WIRE, is_forbidden_basis_target, is_forbidden_stub_locator,
+)
 
 NAMESPACE = "repo-managed-ai-domain-products"
 MANIFEST = "codegraph-main-manifest"
@@ -352,6 +354,12 @@ class AuthenticatedProductsB3Receiver:
             for pin in basis:
                 if not isinstance(pin, dict) or not all(k in pin for k in EDITION):
                     state["parity_adverse"].append(f"malformed basis pin in {ident}")
+                    continue
+                if is_forbidden_stub_locator(pin.get("locator")):
+                    owner_forbidden = True
+                    msg = f"forbidden metadata stub locator {pin.get('locator')!r} in {ident}"
+                    state["forbidden_basis"].append(msg)
+                    state["parity_adverse"].append(msg)
                     continue
                 b_coord = [pin[k] for k in EDITION]
                 b_key = (b_coord[0], b_coord[1], b_coord[2])

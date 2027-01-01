@@ -29,6 +29,26 @@ _FORBIDDEN_BASIS_EXACT = frozenset({
 _FORBIDDEN_BASIS_RE = re.compile(
     r"(?:^|-)(?:health-witness|claim-health|incidence-premise|incidence-operand)(?:$|-)"
 )
+FORBIDDEN_STUB_LOCATORS = frozenset({
+    "/content/by",
+    "/content/author",
+    "/content/as_of",
+    "/content/also_on_record",
+    "/content/assignee",
+    "/content/created_at",
+    "/content/updated_at",
+    "/content/date",
+})
+
+
+def is_forbidden_stub_locator(locator: str | None) -> bool:
+    """Reject single-pointer metadata stubs (/content/by, /content/author, etc.) in assertions."""
+    if not isinstance(locator, str) or not locator.strip():
+        return True
+    cleaned = locator.strip()
+    if cleaned in FORBIDDEN_STUB_LOCATORS:
+        return True
+    return False
 
 
 def is_forbidden_basis_target(target_id: str, target_kind: str | None = None) -> bool:
@@ -102,6 +122,8 @@ def _pair(pin, resolve, publication):
     coord = [pin[k] for k in inc.EDITION]
     require(not is_forbidden_basis_target(coord[1]),
             f"forbidden assertion basis target {coord[1]!r}")
+    require(not is_forbidden_stub_locator(pin.get("locator")),
+            f"forbidden metadata stub locator {pin.get('locator')!r}")
     target = resolve(coord[0], "records/" + coord[1])
     require(_equal(inc.occurrence(target, publication), coord), "retained edition mismatch")
     row = publication.native_record(target.value)
