@@ -177,11 +177,11 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 953,
+    "declared_tests": 958,
     "declared_tests_without_siblings": 492,
     "production_modules": 77,
     "production_modules_without_siblings": 38,
-    "test_modules": 69,
+    "test_modules": 70,
     "test_modules_without_siblings": 33
   },
   "test_modules": {
@@ -268,6 +268,14 @@
       "skips_without": []
     },
     "tests/test_products_b3.py": {
+      "declared_tests": 5,
+      "needs": [
+        "managed_ai_domain_sdk",
+        "managed_ai_information"
+      ],
+      "skips_without": []
+    },
+    "tests/test_products_b3_receiver.py": {
       "declared_tests": 5,
       "needs": [
         "managed_ai_domain_sdk",

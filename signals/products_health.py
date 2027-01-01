@@ -580,17 +580,41 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--membus-url", required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--authenticated-b3", action="store_true",
+                        help="evaluate Products B3 signals under authenticated SelectedWrites writer scope")
     parser.add_argument("--publish-witness", action="store_true")
     parser.add_argument("--revise", action="store_true", help="guard a revision of the successor witness")
     args = parser.parse_args()
     if args.revise and not args.publish_witness:
         parser.error("--revise requires --publish-witness")
-    heads = publication_inputs(args.membus_url, args.commit)
-    if args.publish_witness:
-        with MembusV2Backend(args.membus_url, token=os.environ.get("MEMBUS_TOKEN"),
-                             publication_namespaces=frozenset({NAMESPACE})) as writer:
-            entry = publish_witness(writer, heads[0], updated_at=datetime.now(timezone.utc).isoformat(),
-                                    revise=args.revise)
-        json.dump(dict(id=WITNESS, version=entry.version, sha256=sha256_bytes(entry.value)), sys.stdout)
+
+    def _open_writer():
+        token = os.environ.get("MEMBUS_TOKEN")
+        if token:
+            return MembusV2Backend(args.membus_url, token=token,
+                                   publication_namespaces=frozenset({NAMESPACE}))
+        from signals.products_b3_receiver import open_authenticated_writer
+
+        return open_authenticated_writer(args.membus_url)
+
+    if args.authenticated_b3:
+        from signals.products_b3_receiver import AuthenticatedProductsB3Receiver
+
+        with _open_writer() as writer:
+            receiver = AuthenticatedProductsB3Receiver(args.membus_url, writer, Path.cwd())
+            heads = publication_inputs(args.membus_url, args.commit, receiver=receiver)
+            if args.publish_witness:
+                entry = publish_witness(writer, heads[0], updated_at=datetime.now(timezone.utc).isoformat(),
+                                        revise=args.revise)
+                json.dump(dict(id=WITNESS, version=entry.version, sha256=sha256_bytes(entry.value)), sys.stdout)
+            else:
+                json.dump(heads, sys.stdout)
     else:
-        json.dump(heads, sys.stdout)
+        heads = publication_inputs(args.membus_url, args.commit)
+        if args.publish_witness:
+            with _open_writer() as writer:
+                entry = publish_witness(writer, heads[0], updated_at=datetime.now(timezone.utc).isoformat(),
+                                        revise=args.revise)
+            json.dump(dict(id=WITNESS, version=entry.version, sha256=sha256_bytes(entry.value)), sys.stdout)
+        else:
+            json.dump(heads, sys.stdout)

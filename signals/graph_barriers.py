@@ -82,7 +82,7 @@ def declaration(witness, pin, *, previous=None, relations=(), proposal=False):
                 relations=list(relations) if source in relations else [*relations, source])
 
 
-def current(origin, commit, *, proposal=False):
+def current(origin, commit, *, proposal=False, receiver=None):
     """Re-read the sealed witness, including its dependencies, before proposing a roster."""
     names = [WITNESS, MANIFEST, ROSTER]
     if proposal:
@@ -96,7 +96,7 @@ def current(origin, commit, *, proposal=False):
         previous = old["content"]
     version, raw = rows[keys[0]]
     witness = native_record(raw)
-    expected, _ = publication_inputs(origin, commit)
+    expected, _ = publication_inputs(origin, commit, receiver=receiver)
     require(all(witness[name] == expected[name] for name in ("content", "basis", "relations"))
             and _batch(origin, keys, optional=keys[2:]) == rows, "stale Products witness")
     relations = ()
@@ -114,6 +114,21 @@ if __name__ == "__main__":
     parser.add_argument("--membus-url", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--proposal", action="store_true")
+    parser.add_argument("--authenticated-b3", action="store_true")
     args = parser.parse_args()
-    json.dump(current(args.membus_url, args.commit, proposal=args.proposal), sys.stdout)
+    if args.authenticated_b3:
+        import os
+        from managed_ai_information.store.domain_api import MembusV2Backend
+        from signals.products_b3_receiver import AuthenticatedProductsB3Receiver, open_authenticated_writer
+
+        token = os.environ.get("MEMBUS_TOKEN")
+        writer_cm = (
+            MembusV2Backend(args.membus_url, token=token, publication_namespaces=frozenset({NAMESPACE}))
+            if token else open_authenticated_writer(args.membus_url)
+        )
+        with writer_cm as writer:
+            receiver = AuthenticatedProductsB3Receiver(args.membus_url, writer, Path.cwd())
+            json.dump(current(args.membus_url, args.commit, proposal=args.proposal, receiver=receiver), sys.stdout)
+    else:
+        json.dump(current(args.membus_url, args.commit, proposal=args.proposal), sys.stdout)
 
