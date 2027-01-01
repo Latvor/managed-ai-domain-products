@@ -699,3 +699,180 @@ def test_open_authenticated_writer_uses_two_arg_selected_writes(monkeypatch):
     monkeypatch.setitem(sys.modules, "selected_writes", SimpleNamespace(open_receiver=_open))
     assert open_authenticated_writer("http://127.0.0.1:18421") is fake_writer
     assert calls == [("products", "writer")]
+
+
+def test_cross_namespace_domain_entity_assertion_publishes_with_zero_foreign_writes(tmp_path):
+    """Option-B SelectedWrites: foreign oulipoly-products basis pins emit 0 foreign relations."""
+    from secrets import token_hex
+    from products_incidence import Receiver
+    from test_products_incidence import membus
+
+    foreign_ns = "test-oulipoly-products"
+    admin_token, writer_token = token_hex(32), token_hex(32)
+    auth = {
+        "mode": "SelectedWrites",
+        "protected_namespaces": [NAMESPACE, foreign_ns],
+        "tokens": [
+            {
+                "token": admin_token,
+                "principal": {
+                    "id": "fixture-admin",
+                    "grants": [
+                        {"namespace_pattern": ns, "key_prefix": [], "permissions": ["Write"]}
+                        for ns in (NAMESPACE, foreign_ns)
+                    ],
+                },
+            },
+            {
+                "token": writer_token,
+                "principal": {
+                    "id": "products-writer",
+                    "grants": [
+                        {"namespace_pattern": NAMESPACE, "key_prefix": [], "permissions": ["Write"]},
+                        {
+                            "namespace_pattern": NAMESPACE,
+                            "key_prefix": list(SEMANTIC_INDEX.encode("ascii")),
+                            "permissions": ["WriteGraphEdges"],
+                        },
+                    ],
+                },
+            },
+        ],
+    }
+
+    with (
+        membus(tmp_path, auth) as origin,
+        pub.MembusV2Backend(origin, token=admin_token) as admin,
+        pub.MembusV2Backend(origin, token=writer_token, publication_namespaces=frozenset({NAMESPACE})) as writer,
+    ):
+        # Publish genuine non-witness product portfolio & obligation records in foreign operational namespace.
+        src_heads = pub.publish_graph_heads(
+            admin, foreign_ns,
+            pub.head_changes(admin, foreign_ns, [
+                dict(id="product-portfolio-1", kind="product-portfolio",
+                     content={"summary": "Latvor flagship", "standing": "queued", "scope": "wave-1"}, relations=[]),
+                dict(id="copy-truth-rule-1", kind="signpost",
+                     content={"words": "no unsubstantiated claims", "owner": "Products"}, relations=[]),
+                dict(id="demand-intake-1", kind="obligation",
+                     content={"distinguishing_evidence": "separate demand from copy", "return_condition": "recorded"}, relations=[]),
+            ], updated_at=NOW.isoformat()),
+        )
+        p_occ, c_occ, d_occ = [occurrence(r, domain_api) for r in src_heads]
+        roles_list = [
+            ("display_claim", "in", c_occ, "/content/words"),
+            ("promise", "in", p_occ, "/content/summary"),
+            ("served_variant", "in", p_occ, "/content/scope"),
+            ("audience", "context", c_occ, "/content/owner"),
+            ("evidence_opportunity", "context", d_occ, "/content/distinguishing_evidence"),
+            ("criterion", "context", c_occ, "/content/words"),
+            ("comparator", "context", d_occ, "/content/return_condition"),
+            ("decision", "out", p_occ, "/content/standing"),
+        ]
+        slots_preview = [
+            {
+                "direction": direction,
+                "guard": "products-home-only-cut",
+                "multiplicity_unit": "occurrence",
+                "ordinal": 0,
+                "polarity": "required",
+                "qualifiers": {"source_namespace": foreign_ns},
+                "role": role,
+                "selector": {"cite": i},
+            }
+            for i, (role, direction, _occ, _loc) in enumerate(roles_list)
+        ]
+        roles_spec = {
+            role: [{
+                "pin": {**dict(zip(EDITION, occ)), "locator": loc},
+                "kind": "evidence",
+                "metadata": {
+                    "guard": "products-home-only-cut",
+                    "multiplicity_unit": "occurrence",
+                    "polarity": "required",
+                    "qualifiers": {"source_namespace": foreign_ns},
+                },
+            }]
+            for role, _dir, occ, loc in roles_list
+        }
+        registry = {
+            "edition": 1,
+            "provenance": "products-live-step3/1",
+            "entries": [{
+                "index_id": SEMANTIC_INDEX,
+                "edition": 1,
+                "owner_namespaces": [NAMESPACE],
+                "shards": [NAMESPACE],
+                "wire": WIRE,
+                "decoder": DECODER,
+                "semantics": "products-qualification",
+                "access_policy": "9" * 64,
+                "coverage": {"authority": NAMESPACE, "scope": "products/main"},
+                "required_uses": ["joint"],
+                "predecessor": None,
+                "retirement": None,
+            }],
+        }
+        reg_digest = digest(registry)
+        owner_spec = {
+            "id": "products-assertion-real-qualifies-1",
+            "header": {"edition_ref": f"managed-ai-domain-products@{BASE_COMMIT}", "issuer": "products", "use": "joint"},
+            "recipes": [{
+                "assertion": {
+                    "assertion_occurrence": "products-qualifies-real-slice/1",
+                    "predicate_edition": "products.qualifies/1",
+                    "modality": "declared",
+                    "effective_interval": {"from": "2027-01-01T00:00:00+00:00", "until": None},
+                    "support_class": "static",
+                    "issuer_and_permitted_use": {"issuer": "products", "use": "joint"},
+                    "registration_and_causal_context": {
+                        "registration": DECODER, "context": "real-domain-entities", "alternative": "hold",
+                    },
+                    "scope_and_coverage": {
+                        "scope": "products/main", "inventory": "real-entities", "boundary": "qualification",
+                    },
+                    "typed_parameters": {
+                        "due_stage": "integration", "episode": "slice-1", "loss_ref": "products-loss/1",
+                        "origin": "products", "purpose": "qualification", "receiver": "products",
+                        "expected_bag_digest": digest(slots_preview),
+                    },
+                    "supersession_or_retraction": None,
+                },
+                "roles": roles_spec,
+            }],
+        }
+        selection = {
+            "namespace": NAMESPACE,
+            "edition": 1,
+            "registry": reg_digest,
+            "policy": "9" * 64,
+            "coverage": {"authority": NAMESPACE, "scope": "products/main"},
+            "predecessor": None,
+            "use": "joint",
+            "required_indexes": [SEMANTIC_INDEX],
+            "owners": {"products-assertion-real-qualifies-1": owner_spec},
+        }
+        rcv = Receiver(pub, selection, registry, verify_selection=lambda s, r: True)
+        assert put_derived_incidence(writer, NAMESPACE, [
+            (f"{PREFIX}registry/{reg_digest}", encode(registry), 0),
+            (PREFIX + "intent", encode({"edition_ref": f"managed-ai-domain-products@{BASE_COMMIT}",
+                                        "intent": "products-assertion-real-qualifies-1", "scope": "products/main"}), 0),
+        ])
+        intent_rec = writer.get_record(NAMESPACE, PREFIX + "intent")
+        ig = pub.ReadVersion(NAMESPACE, intent_rec.key, intent_rec.version)
+        saved = rcv.publish(
+            writer, "products-assertion-real-qualifies-1", writer.get_record,
+            intent=intent_rec,
+            authorize=lambda ns, spec, it, sel: {
+                "exclusive": True, "intent_guard": ig, "guards": [ig],
+                "payload": digest(spec), "predecessor": 0,
+            },
+            now=NOW.isoformat(),
+        )
+        saved_doc = domain_api.native_record(saved.value)
+        # Zero foreign relations emitted; all 8 foreign domain entity pins live in basis!
+        assert saved_doc["relations"] == []
+        assert len(saved_doc["basis"]) == 8
+        assert all(p["namespace"] == foreign_ns for p in saved_doc["basis"])
+        # Zero Tantivy derived leak!
+        assert writer.search("products-incidence", namespace=NAMESPACE, limit=20) == []
+

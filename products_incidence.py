@@ -114,7 +114,7 @@ def _pair(pin, resolve, publication):
     return relation, value
 
 
-def _expand(spec, resolve, publication, home):
+def _expand(spec, resolve, publication, home, *, home_namespace=None):
     """Compile from an independently authenticated, ordered owner inventory.
 
     Each recipe binds an assertion header to registered roles and original
@@ -158,7 +158,8 @@ def _expand(spec, resolve, publication, home):
                 require(value is not None and text(item["kind"]), "untyped or null endpoint")
                 j = len(basis)
                 basis.append(pin)
-                relations.append(relation)
+                if home_namespace is None or coord[0] == home_namespace:
+                    relations.append(relation)
                 provenance.append(j)
                 vertices.add(inc.digest([coord, pin["locator"]]))
                 values[role, ordinal] = (pin, value)
@@ -176,7 +177,8 @@ def _expand(spec, resolve, publication, home):
                     "conflicting dependency")
             provenance.append(len(basis))
             basis.append(extra)
-            relations.append(relation)
+            if home_namespace is None or coord[0] == home_namespace:
+                relations.append(relation)
         require(inc.digest(slots) == params["expected_bag_digest"], "unexpected occurrence bag")
         params.update(atoms=atoms, unresolved=missing)
         a.update(ordered_slots=slots, provenance_occurrences=provenance)
@@ -258,7 +260,7 @@ class Receiver:
         spec = self.selection["owners"][name]
         require(spec["id"] == name and spec["header"]["use"] == self.selection["use"],
                 "owner outside selection")
-        return _expand(spec, resolve, self.publication, home)
+        return _expand(spec, resolve, self.publication, home, home_namespace=self.ns)
 
     def verify(self, row, resolve):
         expected = self.companion(row["id"], resolve)
