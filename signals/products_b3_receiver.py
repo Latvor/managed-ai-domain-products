@@ -398,17 +398,17 @@ class AuthenticatedProductsB3Receiver:
                 _item(src, "commit", 1, "+", "manifest", "structure", base),
                 _item(src, "pending", 2, "+", "manifest", "structure", []),
                 _item(src, "zero_invariants", 3, "+", "manifest", "structure", [0, 0, 0, 0, 0]),
-                _item(src, "hub_reach", 4, "+", "manifest", "structure", [1, 1]),
+                _item(src, "hub_reach", 4, "+", "manifest", "structure", True),
                 _item(src, "nonempty_files", 5, "+", "manifest", "structure", True),
             ]
             zero_inv = [inv.get(k) for k in ("dangling", "duplicate_pairs", "reverse_pairs", "lint", "sccs")]
-            hub = [inv.get("min_hub_reach"), inv.get("two_hop_reach")]
+            hub_ok = (inv.get("min_hub_reach") == 1 and inv.get("two_hop_reach") == 1)
             act = [
                 _item(src, "active", 0, "+", "manifest", "structure", bool(m_head.get("active"))),
                 _item(src, "commit", 1, "+", "manifest", "structure", cg.get("commit")),
                 _item(src, "pending", 2, "+", "manifest", "structure", cg.get("pending")),
                 _item(src, "zero_invariants", 3, "+", "manifest", "structure", zero_inv),
-                _item(src, "hub_reach", 4, "+", "manifest", "structure", hub),
+                _item(src, "hub_reach", 4, "+", "manifest", "structure", hub_ok),
                 _item(src, "nonempty_files", 5, "+", "manifest", "structure", (cg.get("file_count") or 0) > 0),
             ]
             adverse = []
