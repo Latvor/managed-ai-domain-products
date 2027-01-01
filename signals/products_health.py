@@ -126,13 +126,29 @@ def route_health(sender, receiver, purpose, wake):
         return invalid
     pub, proof = joint[0]["participants"]
     ports = sender["ports"]
-    if src == "products" and sender.get("edition") == "products-constituents-1":
-        # Peer emissions still bind the original wording route in this edition.
-        if (ports["publish"]["targets"] != [*publish.TARGETS.values(), "products-assertion"]
-                or ports["evidence"]["predicates"] != list(evidence.PREDICATES)):
-            return invalid
-        ports = dict(ports, publish=dict(ports["publish"], targets=list(publish.TARGETS.values())),
-                     evidence=dict(ports["evidence"], predicates=[evidence.PREDICATE]))
+    if sender.get("edition") == f"{src}-constituents-1":
+        # Existing peer routes still bind the pre-constituent sensor branches.
+        if src == "products":
+            if (ports["publish"]["targets"] != [*publish.TARGETS.values(), "products-assertion"]
+                    or ports["evidence"]["predicates"] != list(evidence.PREDICATES)):
+                return invalid
+            ports = dict(ports, publish=dict(ports["publish"], targets=list(publish.TARGETS.values())),
+                         evidence=dict(ports["evidence"], predicates=[evidence.PREDICATE]))
+        else:
+            ports = dict(
+                ports,
+                publish=dict(
+                    ports["publish"],
+                    targets=[t for t in ports["publish"]["targets"] if t != f"{src}-assertion"],
+                ),
+                evidence=dict(
+                    ports["evidence"],
+                    predicates=[
+                        p for p in ports["evidence"]["predicates"]
+                        if not (p.startswith(f"{src}.") and p.endswith("/1"))
+                    ],
+                ),
+            )
     publication = pub == dict(id=purpose, role="publish", value=digest(ports["publish"]))
     evidence_ok = proof == dict(id=members[1], role="evidence", value=digest(ports["evidence"]))
     offered = (
@@ -439,6 +455,54 @@ def _routes(root, cut, editions, files, second, url):
     return routes, peers, live
 
 
+def live_incidence_indexes(url):
+    """Read live home-scoped products-incidence/v1/ READY watermarks without faking B3."""
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        return {}
+    prefix = "products-incidence/v1/watermark/"
+    query = dict(prefix=dict(namespace=NAMESPACE, prefix_utf8=prefix, limit=64))
+    try:
+        raw = _run("membus-cli", "--origin", url, "get", "--decode-keys",
+                   data=json.dumps(query).encode())
+        reply = json.loads(raw)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return {}
+    if reply.get("ok") is not True:
+        return {}
+    records = reply.get("result", {}).get("records", [])
+    indexes = {}
+    for item in records:
+        key = item.get("key_utf8")
+        if not isinstance(key, str) or not key.startswith(prefix):
+            continue
+        version = item.get("meta", {}).get("version")
+        if type(version) is not int or version < 1:
+            continue
+        try:
+            body_bytes = base64.b64decode(item["value"], validate=True)
+            body = json.loads(body_bytes)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not isinstance(body, dict) or body.get("state") != "READY":
+            continue
+        scope_id = key.removeprefix(prefix)
+        indexes[scope_id] = {
+            "key": key,
+            "version": version,
+            "sha256": sha256_bytes(body_bytes),
+            "state": body["state"],
+            "mode": body.get("mode"),
+            "source_cut": body.get("source_cut"),
+            "registry_digest": body.get("registry_digest"),
+            "policy_digest": body.get("policy_digest"),
+            "parity_digest": body.get("parity_digest"),
+            "store_generation": body.get("store_generation"),
+            "index_cuts": body.get("index_cuts", {}),
+            "uncovered": body.get("uncovered", []),
+        }
+    return indexes
+
+
 def publication_inputs(url, commit, *, receiver=None):
     root = Path.cwd()
     require(_run("git", "rev-parse", "HEAD").decode().strip() == commit, "wrong Products commit")
@@ -497,7 +561,10 @@ def publication_inputs(url, commit, *, receiver=None):
     declaration = json.loads(raw_declaration)
     require(declaration["content"]["witness"] == WITNESS, "wrong witness owner")
     if receiver is None:
-        content["b3"] = pending(dict(base=commit, epoch=cut["cut_epoch"]))
+        content["b3"] = pending(
+            dict(base=commit, epoch=cut["cut_epoch"]),
+            indexes=live_incidence_indexes(url),
+        )
     else:
         inputs = receiver.inputs(content, sources, declaration)
         require(inputs["cut"]["base"] == commit and inputs["cut"]["epoch"] == cut["cut_epoch"],

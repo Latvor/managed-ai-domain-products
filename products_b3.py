@@ -139,8 +139,9 @@ def fold(q, signal, roster, facts, *, certify, aggregate=None):
     return row
 
 
-def pending(cut):
-    return dict(cut=cut, obligations={}, indexes={}, reviews=[], attempts=[], use_status="HOLD",
+def pending(cut, *, indexes=None):
+    return dict(cut=cut, obligations={}, indexes=dict(indexes) if indexes else {},
+                reviews=[], attempts=[], use_status="HOLD",
                 signals={k: dict(status="HOLD", reason="awaiting authenticated inventory",
                                  duties={}, required={}, verified={}, missing={}, extra={},
                                  conflicts=[], unresolved=["roster"], controls=[], observed_targets=[],

@@ -105,3 +105,129 @@ def test_exclusion_cannot_authorize_a_default_or_empty_use():
     assert evaluate(data, **checks)["use_status"] == "HOLD"
     data["actual"][STRUCTURE]["one"] = excluded
     assert evaluate(data, **checks)["signals"][STRUCTURE]["status"] == "HOLD"
+
+
+def test_live_incidence_indexes_surface_ready_watermarks_while_keeping_b3_hold(monkeypatch):
+    import base64
+    from products_b3 import pending
+    from signals import products_health as health
+
+    wm_body = json.dumps({
+        "state": "READY",
+        "mode": "DUAL",
+        "source_cut": 4847341,
+        "registry_digest": "a" * 64,
+        "policy_digest": "b" * 64,
+        "parity_digest": "c" * 64,
+        "store_generation": "8521516943802915983",
+        "index_cuts": {"managed-ai-footprint-v1-products-semantic": {"position": 4847341}},
+        "uncovered": [],
+    }).encode()
+    reply = {
+        "ok": True,
+        "result": {
+            "records": [
+                {
+                    "key_utf8": "products-incidence/v1/watermark/scope-alpha",
+                    "meta": {"version": 4847354},
+                    "value": base64.b64encode(wm_body).decode(),
+                },
+                {
+                    "key_utf8": "products-incidence/v1/watermark/scope-building",
+                    "meta": {"version": 4847355},
+                    "value": base64.b64encode(json.dumps({"state": "BUILDING"}).encode()).decode(),
+                },
+            ]
+        },
+    }
+    monkeypatch.setattr(health, "_run", lambda *a, **kw: json.dumps(reply).encode())
+    indexes = health.live_incidence_indexes("http://127.0.0.1:18421")
+    assert list(indexes) == ["scope-alpha"]
+    assert indexes["scope-alpha"]["mode"] == "DUAL"
+    assert indexes["scope-alpha"]["version"] == 4847354
+    assert indexes["scope-alpha"]["source_cut"] == 4847341
+    held_b3 = pending(dict(base="a" * 40, epoch=48), indexes=indexes)
+    assert held_b3["use_status"] == "HOLD"
+    assert held_b3["indexes"] == indexes
+    assert all(sig["status"] == "HOLD" for sig in held_b3["signals"].values())
+
+
+def test_route_health_normalizes_constituent_peer_editions():
+    from signals import products_health as health
+
+    products_binding = json.loads((ROOT / "bindings/binding.json").read_bytes())
+    flow = health._flow(products_binding)
+    by_route = {r["route"]: r for r in flow["receivers"]}
+
+    for src, target, native_predicates, constituent_predicates in (
+        (
+            "presentation",
+            "presentation-probe-finding",
+            ["enforces-invariant"],
+            ["presentation.binds/1", "presentation.makes_available/1",
+             "presentation.transitions/1", "presentation.conserves/1"],
+        ),
+        (
+            "writing",
+            "writing-composition-proof",
+            ["writing.composition-preview", "writing.prose-verified"],
+            ["writing.grounds/1", "writing.composes/1",
+             "writing.reads/1", "writing.revises/1"],
+        ),
+    ):
+        rcv = by_route[f"{src}-to-products"]
+        sender = {
+            "domain": src,
+            "edition": f"{src}-constituents-1",
+            "ports": {
+                "propose": {
+                    "capabilities": [{
+                        "contract": "graph-flow/v1",
+                        "boundary": "Integration",
+                        "emissions": [{
+                            "source": "prediction",
+                            "outcome": "Clear",
+                            "destination": "integration",
+                            "route": {
+                                "id": f"{src}-to-products",
+                                "ordinal": 0,
+                                "kind": "graph-to-graph",
+                                "from": {
+                                    "graph": src, "group": "publish", "role": "producer",
+                                    "purpose": target, "members": [target, f"{target}-evidence"],
+                                },
+                                "to": rcv["port"],
+                                "origin": src,
+                                "forecaster": f"{src}-forecaster",
+                                "reasoning": src,
+                                "wake": "verify-product-claims",
+                                "projection": [target, f"{target}-evidence"],
+                                "omissions": [],
+                                "obligations": rcv["obligations"],
+                                "sensors": ["publication-pin", "evidence-pin"],
+                                "due": 64,
+                                "cost": 1,
+                            },
+                        }],
+                        "receivers": [],
+                    }]
+                },
+                "publish": {
+                    "contract": "publication-intent/1",
+                    "effects": ["guarded-commit-by-receiver"],
+                    "entry": "bindings/publish.py:project",
+                    "targets": [target, f"{src}-assertion"],
+                },
+                "evidence": {
+                    "contract": "evidence-verdict/1",
+                    "effects": ["pure"],
+                    "entry": "bindings/evidence.py:verify",
+                    "predicates": [*native_predicates, *constituent_predicates],
+                },
+            },
+        }
+        report = health.route_health(sender, products_binding, target, "verify-product-claims")
+        assert report["publication"] is True, src
+        assert report["evidence"] is True, src
+        assert report["offered"] is True, src
+        assert report["reconciled"] is True, src
