@@ -1,29 +1,36 @@
 """Measure Products claim qualification, peer routes and live duty evidence.
 
 Run python -m signals.products_health --membus-url URL --commit SHA from a
-clean Products checkout. Pipe the resulting heads to the native graph publisher.
+clean Products checkout to preview the heads. Use --publish-witness for guarded
+publication of the witness. Publish the declaration under its owner's authority.
 Refresh on source, operational or peer changes. The register replay measures the gate.
 The route comparison measures contract compatibility, not delivery of a payload.
 """
 
 import argparse
 import base64
+from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from types import SimpleNamespace
 from urllib.request import urlopen
 
+from managed_ai_domain_sdk.incidence import occurrence
 from managed_ai_domain_sdk.pack import REGISTRY_NAMESPACE, verify_domain_pack
 from managed_ai_domain_sdk.pack_signals import validate_signals
 from managed_ai_domain_sdk.types import sha256_bytes, strict_json_loads
-from managed_ai_information.store.protocol.edition_pins import native_record
+from managed_ai_information.core.backend_types import BackendRecord
+from managed_ai_information.store import domain_api
+from managed_ai_information.store.domain_api import MembusV2Backend, ReadVersion, native_record
+from managed_ai_information.store.protocol.graph_targets import relation_target
 from managed_ai_information.store.protocol.reverse_footprint import INDEX_EDITION, owner_projection
 
 from bindings import evidence, intake, propose, publish
 from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
-from products_b3 import evaluate, pending
+from products_b3 import WITNESS, evaluate, pending
 from products_claim_gate import comprehension_report, valid_agency_remit
 from products_native_health import NativeReader, Reading, Rule, compare_answers
 from signals.handoff import (
@@ -184,12 +191,12 @@ def _run(*cmd, data=None):
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
 
 
-def _batch(url, keys, *, optional=None):
+def _batch(url, keys, *, optional=()):
     requests = [dict(point=dict(namespace=ns, key=key)) for ns, key in keys]
     raw = _run("membus-cli", "--origin", url, "get-batch", data=json.dumps(requests).encode())
     result = {}
     for i, (address, reply) in enumerate(zip(keys, json.loads(raw)["results"], strict=True)):
-        if (address == optional and reply.get("ok") is True and reply["position"] == i
+        if (address in optional and reply.get("ok") is True and reply["position"] == i
                 and reply.get("miss") is True and reply["status"] == 404):
             continue
         require(reply.get("ok") is True and not reply.get("miss") and reply["position"] == i,
@@ -377,6 +384,40 @@ def code_contract(bindings, routes):
     routes[back]["ready"] = inbound and (senders == 0 or routes[back]["reconciled"])
 
 
+def _witness_head(content, sources, file_id):
+    # Keep each previously linked foreign dependency as an exact Research occurrence.
+    observed = [occurrence(BackendRecord(ns, key, raw, version), domain_api)
+                for (ns, key), (version, raw) in sorted(sources.items())
+                if ns != NAMESPACE and key.startswith("records/")]
+    return dict(id=WITNESS, kind=WITNESS, content=dict(content, observed_targets=observed),
+                basis=[f"{ns}:{key}@{version}" for (ns, key), (version, _) in sources.items()],
+                retention=dict(policy="append-history"),
+                relations=[dict(relation="derived-from", target=name)
+                           for name in (MANIFEST, MODULE, file_id)])
+
+
+def publish_witness(backend, witness, *, updated_at, revise=False):
+    """Publish under the Products writer, with read guards on every foreign observation."""
+    from tools.graph_publication import head_changes, publish_graph_heads
+
+    require(backend.publication_namespaces == frozenset({NAMESPACE}), "expected Products writer scope")
+    require(witness["id"] == witness["kind"] == WITNESS and witness.get("active", True) is True
+            and witness["retention"] == {"policy": "append-history"}, "wrong Products witness")
+    for edge in witness["relations"]:
+        target = relation_target(NAMESPACE, edge["target"])
+        require(target is not None and target[0] == NAMESPACE, "foreign Products witness relation")
+    guards = []
+    for pin in witness["content"]["observed_targets"]:
+        ns, ident, version, *_ = pin
+        key = "records/" + ident
+        require(ns != NAMESPACE and occurrence(backend.get_record(ns, key), domain_api) == pin,
+                f"Products observation moved at {ns}:{key}")
+        guards.append(ReadVersion(ns, key, version))
+    changes = head_changes(backend, NAMESPACE, [witness], updated_at=updated_at, revise=revise)
+    entry, = publish_graph_heads(backend, NAMESPACE, changes, read_versions=guards)
+    return entry
+
+
 def _routes(root, cut, editions, files, second, url):
     """Resolve each verified pack's witness against the selected repository commit."""
     bindings = {"products": json.loads((root / "bindings/binding.json").read_bytes())}
@@ -451,8 +492,10 @@ def publication_inputs(url, commit, *, receiver=None):
     conservation.update(pins=report["pins"], register=content["qualified"]["register_sha256"])
     conservation["preserved"] &= (report["matches_register"] and report["reason"] == "agreement"
                                   and content["qualified"]["claims"] == len(conservation["ids"]))
-    declaration = json.loads(Path(__file__).with_name("graph-flow-signals.json").read_bytes())
-    require(declaration["content"]["witness"] == "products-claim-health", "wrong witness owner")
+    raw_declaration = Path(__file__).with_name("graph-flow-signals.json").read_bytes()
+    validate_signals(raw_declaration)
+    declaration = json.loads(raw_declaration)
+    require(declaration["content"]["witness"] == WITNESS, "wrong witness owner")
     if receiver is None:
         content["b3"] = pending(dict(base=commit, epoch=cut["cut_epoch"]))
     else:
@@ -463,20 +506,24 @@ def publication_inputs(url, commit, *, receiver=None):
                                  certify=receiver.certify)
     _recheck(url, sources, names)
     require(_run("git", "rev-parse", "HEAD").decode().strip() == commit, "Products commit moved")
-    witness = dict(id=declaration["content"]["witness"], kind="products-claim-health", content=content,
-                   basis=[f"{ns}:{key}@{version}" for (ns, key), (version, _) in sources.items()],
-                   relations=[dict(relation="derived-from", target=n) for n in (MANIFEST, MODULE, target)])
-    # The pinned sources already contain each carrier, peer and study record once.
-    witness["relations"].extend(
-        dict(relation="derived-from", target=f"{ns}:{key.removeprefix('records/')}")
-        for ns, key in sources if ns != NAMESPACE and key.startswith("records/")
-    )
-    return [witness, declaration]
+    return [_witness_head(content, sources, target), declaration]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--membus-url", required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--publish-witness", action="store_true")
+    parser.add_argument("--revise", action="store_true", help="guard a revision of the successor witness")
     args = parser.parse_args()
-    json.dump(publication_inputs(args.membus_url, args.commit), sys.stdout)
+    if args.revise and not args.publish_witness:
+        parser.error("--revise requires --publish-witness")
+    heads = publication_inputs(args.membus_url, args.commit)
+    if args.publish_witness:
+        with MembusV2Backend(args.membus_url, token=os.environ.get("MEMBUS_TOKEN"),
+                             publication_namespaces=frozenset({NAMESPACE})) as writer:
+            entry = publish_witness(writer, heads[0], updated_at=datetime.now(timezone.utc).isoformat(),
+                                    revise=args.revise)
+        json.dump(dict(id=WITNESS, version=entry.version, sha256=sha256_bytes(entry.value)), sys.stdout)
+    else:
+        json.dump(heads, sys.stdout)

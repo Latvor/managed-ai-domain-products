@@ -9,9 +9,10 @@ from managed_ai_domain_sdk.types import sha256_bytes
 from managed_ai_information.store.protocol.edition_pins import native_record
 
 from bindings._common import digest, require
+from products_b3 import WITNESS
 from signals.products_health import MANIFEST, NAMESPACE, _batch, publication_inputs
 
-WITNESS = "products-claim-health"
+LEGACY_WITNESS = "products-claim-health"
 ROSTER = "graph-flow-barriers"
 PROPOSAL = "graph-flow-barrier-proposal"
 SLOT = "graph-to-patch"
@@ -45,7 +46,7 @@ def observations(content):
     }
 
 
-def declaration(witness, pin, *, previous=None, proposal=False):
+def declaration(witness, pin, *, previous=None, relations=(), proposal=False):
     """Retain owner decisions and receiver returns across source refreshes."""
     content = witness["content"]
     require(witness["id"] == witness["kind"] == WITNESS and witness["active"] is True
@@ -55,7 +56,8 @@ def declaration(witness, pin, *, previous=None, proposal=False):
     previous = previous or {}
     if previous:
         require(previous["namespace"] == NAMESPACE and previous["reference"] == "main"
-                and previous["source"] == WITNESS and len(previous["uses"]) == len(OUTCOMES)
+                and previous["source"] in (LEGACY_WITNESS, WITNESS)
+                and len(previous["uses"]) == len(OUTCOMES)
                 and {u["id"] for u in previous["uses"]} == OUTCOMES.keys(),
                 "resolve the prior Products inventory before replacing it")
     uses, alternatives = [], []
@@ -74,14 +76,18 @@ def declaration(witness, pin, *, previous=None, proposal=False):
                 inventory="complete", source=WITNESS, pin=pin, packs=["products"],
                 uses=uses, alternatives=alternatives, decisions=previous.get("decisions", []),
                 returns=previous.get("returns", []))
+    source = dict(relation="derived-from", target=WITNESS)
     return dict(id=PROPOSAL if proposal else ROSTER, kind=ROSTER, content=body,
-                relations=[dict(relation="derived-from", target=WITNESS)])
+                relations=list(relations) if source in relations else [*relations, source])
 
 
 def current(origin, commit, *, proposal=False):
     """Re-read the sealed witness, including its dependencies, before proposing a roster."""
-    keys = [(NAMESPACE, "records/" + name) for name in (WITNESS, MANIFEST, ROSTER)]
-    rows = _batch(origin, keys, optional=keys[2])
+    names = [WITNESS, MANIFEST, ROSTER]
+    if proposal:
+        names.append(PROPOSAL)
+    keys = [(NAMESPACE, "records/" + name) for name in names]
+    rows = _batch(origin, keys, optional=keys[2:])
     previous = None
     if keys[2] in rows:
         old = native_record(rows[keys[2]][1])
@@ -90,10 +96,16 @@ def current(origin, commit, *, proposal=False):
     version, raw = rows[keys[0]]
     witness = native_record(raw)
     expected, _ = publication_inputs(origin, commit)
-    require(witness["content"] == expected["content"] and witness["basis"] == expected["basis"]
-            and _batch(origin, keys, optional=keys[2]) == rows, "stale Products witness")
+    require(all(witness[name] == expected[name] for name in ("content", "basis", "relations"))
+            and _batch(origin, keys, optional=keys[2:]) == rows, "stale Products witness")
+    relations = ()
+    if keys[-1] in rows:
+        incumbent = native_record(rows[keys[-1]][1])
+        require(incumbent["id"] == names[-1] and incumbent["kind"] == ROSTER
+                and incumbent["active"] is True, "wrong prior Products barrier")
+        relations = incumbent["relations"]
     return declaration(witness, dict(version=version, sha256=sha256_bytes(raw)),
-                       previous=previous, proposal=proposal)
+                       previous=previous, relations=relations, proposal=proposal)
 
 
 if __name__ == "__main__":

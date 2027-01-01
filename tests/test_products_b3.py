@@ -10,7 +10,7 @@ from managed_ai_domain_sdk.pack import build_domain_pack, verify_domain_pack
 from managed_ai_domain_sdk.pack_signals import validate_signals
 from managed_ai_domain_sdk.types import DomainSdkError
 
-from products_b3 import DUTIES, STRUCTURE, declaration, evaluate, readback
+from products_b3 import DUTIES, STRUCTURE, WITNESS, declaration, evaluate, readback
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = (ROOT / "signals/graph-flow-signals.json").read_bytes()
@@ -93,7 +93,7 @@ def test_exclusion_cannot_authorize_a_default_or_empty_use():
     data["obligations"][name].append("two")
     data["actual"][name]["two"] = excluded
     assert evaluate(data, **checks)["use_status"] == "HOLD"
-    checks["isolation"] = lambda _: True
+    checks["isolation"] = lambda witness: witness == WITNESS
     assert evaluate(data, **checks)["use_status"] == "PASS"
     data["actual"][name]["one"] = excluded
     assert evaluate(data, **checks)["use_status"] == "HOLD"

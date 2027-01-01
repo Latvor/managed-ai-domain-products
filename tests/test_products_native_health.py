@@ -29,7 +29,7 @@ RULE = Rule("How many?", "same generation", "generation/1", answer, resolution)
 class ProductBarriers(unittest.TestCase):
     def test_roster_preserves_prior_dispositions_and_detects_claim_loss(self):
         from pathlib import Path
-        from signals.graph_barriers import OUTCOMES, declaration, observations
+        from signals.graph_barriers import LEGACY_WITNESS, OUTCOMES, WITNESS, declaration, observations
         from signals.products_health import NAMESPACE, claim_replay
 
         c = claim_replay(Path(__file__).resolve().parents[1])
@@ -39,12 +39,18 @@ class ProductBarriers(unittest.TestCase):
                  dev_handoff=dict(linked=True, steps=dict(all=2), owners=[dict(linked=True)] * 2,
                                   code=dict(id="code-graph-health-witness")),
                  rendered=dict(source=dict(id="media-rendered-readback"), frames=frames, verified=True))
-        witness = dict(id="products-claim-health", kind="products-claim-health", active=True, content=c)
+        witness = dict(id=WITNESS, kind=WITNESS, active=True, content=c)
         old = declaration(witness, dict(version=1, sha256="a" * 64))["content"]
+        old["source"] = LEGACY_WITNESS
+        old_relations = [dict(relation="derived-from", target=LEGACY_WITNESS),
+                         dict(relation="supported-by", target="products-acceptance")]
         old["decisions"].append({"proposal": "prior"})
         old["returns"].append({"receipt": "prior"})
         pin = dict(version=2, sha256="b" * 64)
-        new = declaration(witness, pin, previous=old)["content"]
+        successor = declaration(witness, pin, previous=old, relations=old_relations)
+        new = successor["content"]
+        self.assertEqual(new["source"], WITNESS)
+        self.assertEqual(successor["relations"], old_relations + [dict(relation="derived-from", target=WITNESS)])
         self.assertEqual(new["decisions"], old["decisions"])
         self.assertEqual(new["returns"], old["returns"])
         self.assertEqual(new["base"], sha256(c["base"].encode()).hexdigest())
@@ -569,7 +575,7 @@ class NativeHealth(unittest.TestCase):
         raw = (root / "signals/graph-flow-signals.json").read_bytes()
         validate_signals(raw)
         binding = json.loads(raw)["content"]
-        self.assertEqual(binding["witness"], "products-claim-health")
+        self.assertEqual(binding["witness"], "products-claim-health-v2")
         report = claim_replay(root)
         self.assertEqual(report["trial_findings"], [])
         for label, version in (("qualified", "b"), ("challenged", "a")):

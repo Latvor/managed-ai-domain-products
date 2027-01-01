@@ -9,6 +9,7 @@ from managed_ai_domain_sdk.types import require, strict_json_loads
 
 from products_incidence import extent
 
+WITNESS = "products-claim-health-v2"
 DUTIES = tuple(f"b3-P{i}-{d}" for i in range(1, 5) for d in "BCJVT") + (
     "b3-portal-return", "b3-incidence-parity", "b3-currency",
 )
@@ -171,7 +172,7 @@ def evaluate(inputs, *, authenticate, certify, isolation=None):
         result["use_status"] = "FAIL"
     elif (complete and "HOLD" not in states and signals[STRUCTURE]["status"] == "PASS"
           and any(signals[k]["status"] == "PASS" and signals[k]["verified"] for k in DUTIES)
-          and (not excluded or (isolation and isolation("products-claim-health") is True))):
+          and (not excluded or (isolation and isolation(WITNESS) is True))):
         result["use_status"] = "PASS"
     return result
 

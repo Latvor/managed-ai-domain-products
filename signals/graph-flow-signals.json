@@ -1377,7 +1377,7 @@
       }
     ],
     "target": "main",
-    "witness": "products-claim-health"
+    "witness": "products-claim-health-v2"
   },
   "id": "graph-flow-signals",
   "kind": "graph-flow-signals",
@@ -1385,6 +1385,10 @@
     {
       "relation": "measures",
       "target": "products-claim-health"
+    },
+    {
+      "relation": "measures",
+      "target": "products-claim-health-v2"
     }
   ]
 }

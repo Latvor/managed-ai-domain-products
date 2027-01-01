@@ -1,17 +1,22 @@
 """Full native publication and retained, local Products adjacency on disposable Membus."""
 
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace
 import json
 import os
+from pathlib import Path
+from secrets import token_hex
 import socket
 import subprocess
 from time import monotonic, sleep
 
 import pytest
 from managed_ai_domain_sdk import incidence as inc
+from managed_ai_domain_sdk.pack_signals import validate_signals
 from managed_ai_domain_sdk.types import DomainSdkError, sha256_bytes
-from managed_ai_information.core.backend_types import BackendConflictError
+from managed_ai_information.core.backend_types import BackendConflictError, StorageBackendError
+from managed_ai_information.core.membus_backend import inbound_owner, route_key
 from managed_ai_information.store.protocol.edition_pins import native_record
 from tools import graph_publication as pub
 
@@ -20,6 +25,7 @@ from products_incidence import (
     DECODER, FAMILIES, PREFIX, WIRE, Receiver, consume, dependencies, query,
 )
 from products_occurrences import TRANSFERS, expand_journey, judgment, transfer
+from signals.products_health import MANIFEST, MODULE, NAMESPACE, WITNESS, _witness_head, publish_witness
 from test_products_journey_profiler import _clean_multi_surface_journey
 
 NS = "test-products"
@@ -27,15 +33,19 @@ INDEX = "an-independent-local-home"
 NOW = "2026-12-31T00:00:00Z"
 
 
-@pytest.fixture
-def store(tmp_path):
+@contextmanager
+def membus(tmp_path, auth=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         addr = sock.getsockname()
     endpoint = f"{addr[0]}:{addr[1]}"
-    proc = subprocess.Popen([os.environ["MEMBUS_BIN"], "serve", "--data-dir", str(tmp_path / "data"),
-                             "--http-listen", endpoint],
-                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    command = [os.environ["MEMBUS_BIN"], "serve", "--data-dir", str(tmp_path / "data"),
+               "--http-listen", endpoint]
+    if auth is not None:
+        config = tmp_path / "disposable-auth.json"
+        config.write_text(json.dumps(auth), encoding="utf-8")
+        command.extend(["--auth-config", str(config)])
+    proc = subprocess.Popen(command, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         deadline = monotonic()+20
         while True:
@@ -45,11 +55,107 @@ def store(tmp_path):
                     break
             except OSError:
                 sleep(0.05)
-        with pub.MembusV2Backend("http://"+endpoint) as backend:
-            yield backend
+        yield "http://" + endpoint
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+        if auth is not None:
+            config.unlink()
+
+
+@pytest.fixture
+def store(tmp_path):
+    with membus(tmp_path) as origin, pub.MembusV2Backend(origin) as backend:
+        yield backend
+
+
+def test_successor_witness_transaction_is_home_only(tmp_path, monkeypatch):
+    foreign = ("test-products-peer-a", "test-products-peer-b")
+    scopes = frozenset({NAMESPACE})
+    admin_token, writer_token = token_hex(32), token_hex(32)
+
+    def principal(ident, token, namespaces):
+        grants = [dict(namespace_pattern=ns, key_prefix=[], permissions=["Write"]) for ns in namespaces]
+        return dict(token=token, principal=dict(id=ident, grants=grants))
+
+    auth = dict(mode="SelectedWrites", protected_namespaces=[NAMESPACE, *foreign],
+                tokens=[principal("fixture-owner", admin_token, [NAMESPACE, *foreign]),
+                        principal("products-writer", writer_token, scopes)])
+    with (membus(tmp_path, auth) as origin,
+          pub.MembusV2Backend(origin, token=admin_token) as admin,
+          pub.MembusV2Backend(origin, token=writer_token) as writer_acl,
+          pub.MembusV2Backend(origin, token=writer_token, publication_namespaces=scopes) as writer):
+        def put(ns, heads, *, revise=False):
+            changes = pub.head_changes(admin, ns, heads, updated_at=NOW, revise=revise)
+            return pub.publish_graph_heads(admin, ns, changes)
+
+        def head(ident):
+            return dict(id=ident, kind="fixture", content={}, relations=[])
+
+        with pytest.raises(StorageBackendError) as denied:
+            writer_acl.put_record(foreign[0], "unrelated", b"denied")
+        assert denied.value.status == 401
+
+        source_rows = [put(ns, [head("evidence")])[0] for ns in foreign]
+        local = put(NAMESPACE, [head(key) for key in (MANIFEST, MODULE, "qualified-file")])
+        legacy_id = "products-claim-health"
+        witness_key = "records/" + WITNESS
+        legacy_key = "records/" + legacy_id
+        declaration = json.loads((Path(__file__).resolve().parents[1] /
+                                  "signals/graph-flow-signals.json").read_bytes())
+        old_declaration = dict(declaration, content=dict(declaration["content"], witness=legacy_id),
+                               relations=[dict(relation="measures", target=legacy_id)])
+        old_witness = dict(head(legacy_id), kind=legacy_id, relations=[
+            dict(relation="derived-from", target=f"{ns}:evidence") for ns in foreign])
+        legacy, _ = put(NAMESPACE, [old_witness, old_declaration])
+        legacy_owner, _ = inbound_owner(NAMESPACE, legacy_key)
+        legacy_routes = admin.get_record(NAMESPACE, route_key(legacy_key))
+        legacy_inbound = [admin.get_record(ns, legacy_owner) for ns in foreign]
+        assert legacy_routes is not None and all(legacy_inbound)
+
+        def measured():
+            sources = {(row.namespace, row.key): (row.version, row.value) for row in [*source_rows, *local]}
+            return _witness_head(dict(base="a" * 40), sources, "qualified-file")
+
+        native_put = writer.put_records_atomically
+        effects = []
+
+        def checked_put(rows, *, read_versions):
+            effects.append(writer.publication_effects(rows))
+            assert {guard for guard in read_versions if guard.namespace != NAMESPACE} == {
+                pub.ReadVersion(row.namespace, row.key, row.version) for row in source_rows}
+            return native_put(rows, read_versions=read_versions)
+
+        monkeypatch.setattr(writer, "put_records_atomically", checked_put)
+        first = publish_witness(writer, measured(), updated_at=NOW)
+        declaration_row, = put(NAMESPACE, [declaration], revise=True)
+        assert validate_signals(declaration_row.value) is False
+        assert native_record(declaration_row.value)["content"]["witness"] == WITNESS
+
+        def concurrent_put(rows, *, read_versions):
+            source_rows[0], = put(foreign[0], [dict(head("evidence"), content={"changed": True})], revise=True)
+            return native_put(rows, read_versions=read_versions)
+
+        with monkeypatch.context() as race:
+            race.setattr(writer, "put_records_atomically", concurrent_put)
+            with pytest.raises((BackendConflictError, StorageBackendError)):
+                publish_witness(writer, measured(), updated_at=NOW, revise=True)
+        assert admin.get_record(NAMESPACE, witness_key) == first
+
+        second = publish_witness(writer, measured(), updated_at=NOW, revise=True)
+        sealed = native_record(second.value)
+        assert sealed["content"]["observed_targets"] == [
+            [row.namespace, "evidence", row.version, native_record(row.value)["revision"],
+             native_record(row.value)["sha256"], sha256_bytes(row.value)] for row in source_rows]
+        assert sealed["previous_object"] == sha256_bytes(first.value)
+        assert admin.get_blob(NAMESPACE, sealed["previous_object"]) == first.value
+        assert effects == [dict(write_namespaces=[NAMESPACE], inbound_puts={}, inbound_removals={})] * 2
+        assert writer.get_record(NAMESPACE, route_key(witness_key)) is None
+        new_owner, _ = inbound_owner(NAMESPACE, witness_key)
+        assert all(writer.get_record(ns, new_owner) is None for ns in foreign)
+        assert admin.get_record(NAMESPACE, legacy_key) == legacy
+        assert admin.get_record(NAMESPACE, route_key(legacy_key)) == legacy_routes
+        assert [admin.get_record(ns, legacy_owner) for ns in foreign] == legacy_inbound
 
 
 def publish(store, name, kind, content, revise=False):
