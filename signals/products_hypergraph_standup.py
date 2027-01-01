@@ -62,6 +62,8 @@ SEMANTIC_INDEX = "managed-ai-footprint-v1-products-semantic"
 COVERAGE_SCOPE = "products/main"
 ACCESS_POLICY = "94d168003ac79444066de97de447af2742a07cdc05f9ff247797a1437f8da8fa"
 STANDUP_FORMAT = "products-hypergraph-standup/1"
+STANDUP_CATALOGUE_ID = "products/products-graph-standup.json"
+STANDUP_REL_PATH = "products-graph-standup.json"
 PROVENANCE = "products-live-step3/1"
 
 # Non-semantic administrative metadata keys skipped when selecting semantic extents.
@@ -1653,12 +1655,36 @@ def _verify_clean_owner(row: dict[str, Any], resolve) -> bool:
     return True
 
 
-def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
-    """Verify domain.json graph_standup declarations against live Membus state."""
+def load_standup_declaration(domain_path: Path) -> dict[str, Any]:
+    """Load and pin-verify the Products graph standup declaration via domain.json + catalogue.json."""
+    root = domain_path.resolve().parent
     domain = strict_json_loads(domain_path.read_bytes(), label="domain.json")
-    standup = domain.get("graph_standup")
+    require("graph_standup" not in domain, "domain.json must not carry top-level graph_standup")
+    entry_sources = domain.get("entry_sources") or ()
+    require(STANDUP_CATALOGUE_ID in entry_sources,
+            f"domain.json entry_sources missing {STANDUP_CATALOGUE_ID}")
+    cat_ref = domain.get("catalogue") or {}
+    cat_path = root / cat_ref["path"]
+    cat_bytes = cat_path.read_bytes()
+    require(sha256_bytes(cat_bytes) == cat_ref["sha256"], "catalogue.json sha256 mismatch")
+    catalogue = strict_json_loads(cat_bytes, label="catalogue.json")
+    matches = [src for src in catalogue.get("sources") or () if src.get("id") == STANDUP_CATALOGUE_ID]
+    require(len(matches) == 1, f"catalogue.json missing {STANDUP_CATALOGUE_ID}")
+    source = matches[0]
+    require(source.get("path") == STANDUP_REL_PATH, f"unexpected standup path {source.get('path')!r}")
+    standup_path = root / source["path"]
+    standup_bytes = standup_path.read_bytes()
+    require(len(standup_bytes) == source["bytes"] and sha256_bytes(standup_bytes) == source["sha256"],
+            "products-graph-standup.json digest/size mismatch")
+    standup = strict_json_loads(standup_bytes, label=STANDUP_REL_PATH)
     require(isinstance(standup, dict) and standup.get("format") == STANDUP_FORMAT,
-            "domain.json missing products-hypergraph-standup/1 declaration")
+            "products-graph-standup.json missing products-hypergraph-standup/1 declaration")
+    return standup
+
+
+def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
+    """Verify pinned products-graph-standup.json declarations against live Membus state."""
+    standup = load_standup_declaration(domain_path)
     require(standup.get("home_namespace") == NAMESPACE, "wrong home_namespace")
     require(standup.get("semantic_index_id") == SEMANTIC_INDEX, "wrong semantic_index_id")
     require(set(standup.get("triad_channels") or ()) == set(TRIAD_CHANNELS), "missing triad channels")

@@ -16,6 +16,8 @@ WORKFLOW_SOURCE = "products/workflow_records.json"
 ASSERTION_SCHEMA = "schemas/products-assertion.json"
 COVERAGE_MEMBER = "capability-coverage.json"
 COVERAGE_SOURCE = f"products/{COVERAGE_MEMBER}"
+GRAPH_STANDUP_MEMBER = "products-graph-standup.json"
+GRAPH_STANDUP_SOURCE = f"products/{GRAPH_STANDUP_MEMBER}"
 CRU_SCHEMA_MEMBERS = (
     "schemas/capability-release-unit.json",
     "schemas/capability-release-input.json",
@@ -61,6 +63,7 @@ def products_workflow_constraints(
     coverage_member: bool = False,
     cru_schema_members: bool = False,
     sensor_and_probing_members: bool = False,
+    graph_standup_member: bool = False,
 ) -> WorkflowConstraints:
     """Select the Products inventory for the mounted catalogue generation."""
     members = dict(_MEMBERS)
@@ -80,6 +83,8 @@ def products_workflow_constraints(
         for path in SENSOR_AND_PROBING_SCHEMAS:
             members[path] = "schema"
         families.add(CONTINUOUS_PROBING_FAMILY)
+    if graph_standup_member:
+        members[GRAPH_STANDUP_MEMBER] = "document"
     return WorkflowConstraints(
         "products",
         members=MappingProxyType(members),
@@ -99,6 +104,7 @@ def products_workflow_constraints_for_entries(
         coverage_member=COVERAGE_SOURCE in ids,
         cru_schema_members=CRU_SCHEMA_SOURCES.issubset(ids),
         sensor_and_probing_members=SENSOR_AND_PROBING_SOURCES.issubset(ids),
+        graph_standup_member=GRAPH_STANDUP_SOURCE in ids,
     )
 
 

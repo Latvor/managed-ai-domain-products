@@ -165,6 +165,16 @@
       "exposure": "available",
       "bytes": 11640,
       "sha256": "c92d7335a5d4eb543eb83262298e2cca80f2171f62c04758c5ec9bac24567252"
+    },
+    {
+      "id": "products/products-graph-standup.json",
+      "path": "products-graph-standup.json",
+      "title": "Products Hypergraph Standup Declaration",
+      "kind": "document",
+      "summary": "Discoverable k-ary Products and Products-UX hypergraph standup contract declaring P_Journey, P_Surface, P_Release, P_Trajectory_Discovery, Option-B cross-domain links, anti-stub locator guards, and live defect targets.",
+      "exposure": "available",
+      "bytes": 7312,
+      "sha256": "8a7ebabf42f130a4c0979c96f5030feed6bf2e6fa29cf825aede1f9ac6580b61"
     }
   ]
 }

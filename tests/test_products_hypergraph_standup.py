@@ -22,11 +22,13 @@ from products_journey_profiler import TRIAD_CHANNELS, profile_journey_graph
 from products_occurrences import validate_products_payload
 from signals.products_b3_receiver import AuthenticatedProductsB3Receiver, NAMESPACE, SEMANTIC_INDEX
 from signals.products_hypergraph_standup import (
+    STANDUP_CATALOGUE_ID,
     STANDUP_FORMAT,
     build_p_journey_documents,
     build_standup_specs,
     build_trajectory_discovery_model,
     effective_route_breadth,
+    load_standup_declaration,
     materialize_products_hypergraph,
 )
 from test_products_incidence import fixture, membus, receiver
@@ -55,8 +57,16 @@ def test_anti_stub_locator_guard_blocks_metadata_pointers():
 
 
 def test_domain_json_declares_discoverable_products_hypergraphs():
-    domain = json.loads((ROOT / "domain.json").read_text(encoding="utf-8"))
-    standup = domain.get("graph_standup")
+    from managed_ai_information.core.wire_values import sha
+    from managed_ai_information.store.selection.domain_selection import DomainSelection
+
+    domain_bytes = (ROOT / "domain.json").read_bytes()
+    domain = json.loads(domain_bytes.decode("utf-8"))
+    assert "graph_standup" not in domain
+    assert STANDUP_CATALOGUE_ID in domain["entry_sources"]
+    # Manifest loader must accept domain.json cleanly without unknown top-level keys.
+    DomainSelection(ROOT, {"domains": [{"path": "domain.json", "sha256": sha(domain_bytes)}]})
+    standup = load_standup_declaration(ROOT / "domain.json")
     assert isinstance(standup, dict)
     assert standup["format"] == STANDUP_FORMAT
     assert standup["home_namespace"] == NAMESPACE

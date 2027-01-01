@@ -76,6 +76,7 @@ class ProductsObserverTests(unittest.TestCase):
             "capability-coverage.json",
             "catalogue.json",
             "domain.json",
+            "products-graph-standup.json",
             "workflow_records.json",
         ):
             shutil.copyfile(ROOT / name, self.package / name)
