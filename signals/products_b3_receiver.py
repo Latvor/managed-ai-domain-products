@@ -1025,7 +1025,7 @@ class AuthenticatedProductsB3Receiver:
         rend_bound = (
             rend.get("verified") is True
             and _is_sha40(rend.get("commit"))
-            and (rend.get("source") or {}).get("id") == "media-rendered-readback"
+            and (rend.get("source") or {}).get("id") in ("media-rendered-readback", "media-rendered-readback-v2")
             and (rend.get("manifest") or {}).get("id") == MANIFEST
             and ((rend.get("emission") or {}).get("version") or 0) > 0
         )

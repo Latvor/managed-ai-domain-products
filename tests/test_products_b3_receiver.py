@@ -876,3 +876,28 @@ def test_cross_namespace_domain_entity_assertion_publishes_with_zero_foreign_wri
         # Zero Tantivy derived leak!
         assert writer.search("products-incidence", namespace=NAMESPACE, limit=20) == []
 
+
+def test_p3_b_accepts_media_v2_witness_and_rejects_unknown_source():
+    """b3-P3-B and live-rendered-readback accept Option-A media-rendered-readback-v2 and reject unknown IDs."""
+    from signals.graph_barriers import observations as barrier_observations
+
+    store = _MemoryStore()
+    content, _sources, _decl = _make_fixture(store, predicates=("products.realizes/1",))
+    content["dev_handoff"]["steps"] = {"all": 1}
+    content["dev_handoff"]["code"] = {"id": "code-graph-health-witness-v2"}
+    content["rendered"]["source"] = {"id": "media-rendered-readback-v2"}
+    assert barrier_observations(content)["live-rendered-readback"] is True
+
+    rcv = AuthenticatedProductsB3Receiver("http://127.0.0.1:18421", store, authenticated=True, now=NOW)
+    p3 = rcv._eval_p3(content, rcv._inspect_incidence(BASE_COMMIT))
+    assert p3["b3-P3-B"]["rendered-delivery-binding"]["adverse"] == []
+
+    bad = json.loads(json.dumps(content))
+    bad["rendered"]["source"] = {"id": "media-fake-witness"}
+    assert barrier_observations(bad)["live-rendered-readback"] is False
+    p3_bad = rcv._eval_p3(bad, rcv._inspect_incidence(BASE_COMMIT))
+    assert p3_bad["b3-P3-B"]["rendered-delivery-binding"]["adverse"] == [
+        "Media rendered delivery binding failed"
+    ]
+
+

@@ -659,7 +659,7 @@
             {
               "at": {
                 "evaluator": {
-                  "equals": "media-rendered-readback"
+                  "equals": "media-rendered-readback-v2"
                 },
                 "path": "/content/rendered/source/id"
               }

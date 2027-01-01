@@ -42,7 +42,8 @@ def observations(content):
             and dev["code"]["id"] == CODE_WITNESS
             and len(dev["owners"]) == 2 and all(row["linked"] is True for row in dev["owners"]),
         "live-rendered-readback": media["verified"] is True
-            and media["source"]["id"] == "media-rendered-readback" and len(media["frames"]) == 2
+            and media["source"]["id"] in ("media-rendered-readback", "media-rendered-readback-v2")
+            and len(media["frames"]) == 2
             and all(f["matched"] is True and f["native"] == f["retained"] for f in media["frames"]),
     }
 
