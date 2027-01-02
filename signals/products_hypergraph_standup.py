@@ -139,9 +139,9 @@ _SEMANTIC_FIELD_PRIORITY: tuple[str, ...] = (
 )
 
 EXISTING_CLEAN_OWNERS: tuple[str, ...] = (
-    "products-assertion-landing-promises-v1",
-    "products-assertion-landing-realizes-v1",
-    "products-assertion-register-qualifies-v1",
+    "products-assertion-landing-promises-v2",
+    "products-assertion-landing-realizes-v2",
+    "products-assertion-register-qualifies-v2",
     "products-assertion-flagship-travels-v1",
 )
 
@@ -159,20 +159,20 @@ GRAPH_STANDUP_OWNERS: dict[str, tuple[str, ...]] = {
         "products-assertion-p-promise-obligation-v1",
         "products-assertion-oulipoly-products-promises-v1",
         "products-assertion-ux-promises-v1",
-        "products-assertion-landing-promises-v1",
+        "products-assertion-landing-promises-v2",
     ),
     "P_Surface": (
         "products-assertion-p-surface-contextual-fibers-v1",
         "products-assertion-ux-promises-v1",
         "products-assertion-ux-qualifies-v1",
         "products-assertion-oulipoly-products-promises-v1",
-        "products-assertion-landing-promises-v1",
-        "products-assertion-register-qualifies-v1",
+        "products-assertion-landing-promises-v2",
+        "products-assertion-register-qualifies-v2",
     ),
     "P_Release": (
-        "products-assertion-p-release-latvor-capability-units-v1",
+        "products-assertion-p-release-latvor-capability-units-v2",
         "products-assertion-latvor-operational-realizes-v1",
-        "products-assertion-landing-realizes-v1",
+        "products-assertion-landing-realizes-v2",
     ),
     "P_Trajectory_Discovery": (
         "products-assertion-p-trajectory-signal-discovery-v1",
@@ -183,7 +183,7 @@ GRAPH_STANDUP_OWNERS: dict[str, tuple[str, ...]] = {
         "products-assertion-ux-qualifies-v1",
     ),
     "OptionB_CrossDomain": (
-        "products-assertion-cross-domain-option-b-v1",
+        "products-assertion-cross-domain-option-b-v2",
     ),
 }
 
@@ -1363,11 +1363,11 @@ def build_standup_specs(
     )
 
     # 4. P_Release: Capability Release Units, Sealed Reading & Candidate vs Served Separation
-    specs["products-assertion-p-release-latvor-capability-units-v1"] = _owner(
-        "products-assertion-p-release-latvor-capability-units-v1",
+    specs["products-assertion-p-release-latvor-capability-units-v2"] = _owner(
+        "products-assertion-p-release-latvor-capability-units-v2",
         [
             _make_recipe(
-                owner_id="products-assertion-p-release-latvor-capability-units-v1",
+                owner_id="products-assertion-p-release-latvor-capability-units-v2",
                 ordinal_idx=1,
                 predicate="products.realizes/1",
                 modality="observed",
@@ -1501,11 +1501,11 @@ def build_standup_specs(
     )
 
     # 6. Option-B Cross-Domain Links: H_Code, Presentation, Communication, Business (zero foreign writes)
-    specs["products-assertion-cross-domain-option-b-v1"] = _owner(
-        "products-assertion-cross-domain-option-b-v1",
+    specs["products-assertion-cross-domain-option-b-v2"] = _owner(
+        "products-assertion-cross-domain-option-b-v2",
         [
             _make_recipe(
-                owner_id="products-assertion-cross-domain-option-b-v1",
+                owner_id="products-assertion-cross-domain-option-b-v2",
                 ordinal_idx=1,
                 predicate="products.qualifies/1",
                 modality="declared",

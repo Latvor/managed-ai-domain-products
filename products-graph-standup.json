@@ -82,7 +82,7 @@
         "products-assertion-p-promise-obligation-v1",
         "products-assertion-oulipoly-products-promises-v1",
         "products-assertion-ux-promises-v1",
-        "products-assertion-landing-promises-v1"
+        "products-assertion-landing-promises-v2"
       ],
       "purpose": "Product promises, capability scopes, agency remit boundaries (Wave-392A), availability/disclosure obligations (Wave-339A), and Business G_Domain policy joins."
     },
@@ -104,8 +104,8 @@
         "products-assertion-ux-promises-v1",
         "products-assertion-ux-qualifies-v1",
         "products-assertion-oulipoly-products-promises-v1",
-        "products-assertion-landing-promises-v1",
-        "products-assertion-register-qualifies-v1"
+        "products-assertion-landing-promises-v2",
+        "products-assertion-register-qualifies-v2"
       ],
       "purpose": "Tier-1 contextual fibers preserving independent Products behavior verdicts and Communication encounter verdicts (Wave-767A), Things Shown attribution (Wave-316A), situated judgment relations (Wave-434A), and deterministic scoped sheaf elimination checks (Wave-804A/811A)."
     },
@@ -128,9 +128,9 @@
         "C_fidelity"
       ],
       "owners": [
-        "products-assertion-p-release-latvor-capability-units-v1",
+        "products-assertion-p-release-latvor-capability-units-v2",
         "products-assertion-latvor-operational-realizes-v1",
-        "products-assertion-landing-realizes-v1"
+        "products-assertion-landing-realizes-v2"
       ],
       "purpose": "Capability release units and sealed-reading bindings separating candidate, promoted, and served variants."
     },
@@ -334,7 +334,7 @@
   "cross_domain_links": {
     "H_Code": {
       "mode": "option-b-home-only",
-      "owner": "products-assertion-cross-domain-option-b-v1",
+      "owner": "products-assertion-cross-domain-option-b-v2",
       "namespaces": [
         "repo-code-review-workflows",
         "repo-managed-ai-domain-products"
@@ -342,14 +342,14 @@
     },
     "Presentation": {
       "mode": "option-b-home-only",
-      "owner": "products-assertion-cross-domain-option-b-v1",
+      "owner": "products-assertion-cross-domain-option-b-v2",
       "namespaces": [
         "repo-managed-ai-domain-presentation"
       ]
     },
     "Communication": {
       "mode": "option-b-home-only",
-      "owner": "products-assertion-cross-domain-option-b-v1",
+      "owner": "products-assertion-cross-domain-option-b-v2",
       "namespaces": [
         "latvor-communication",
         "oulipoly-communication"
@@ -357,7 +357,7 @@
     },
     "Business": {
       "mode": "option-b-home-only",
-      "owner": "products-assertion-cross-domain-option-b-v1",
+      "owner": "products-assertion-cross-domain-option-b-v2",
       "namespaces": [
         "repo-managed-ai-domain-business",
         "latvor-business-operations"
@@ -379,7 +379,7 @@
         "products-assertion-p-journey-latvor-coming-back-v1",
         "products-assertion-p-journey-latvor-something-owed-v1",
         "products-assertion-p-promise-obligation-v1",
-        "products-assertion-p-release-latvor-capability-units-v1",
+        "products-assertion-p-release-latvor-capability-units-v2",
         "products-assertion-latvor-operational-realizes-v1"
       ],
       "target_defects": "open owner-return rows and launch-order remaining steps (measured live against obligation-latvor-limit-stop-and-way-back-owner-return-20261225 and index-latvor-launch-order)"

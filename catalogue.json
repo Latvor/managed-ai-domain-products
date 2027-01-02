@@ -174,7 +174,7 @@
       "summary": "Discoverable k-ary Products and Products-UX hypergraph standup contract declaring P_Journey, P_Promise_Obligation, P_Surface, P_Release, P_Trajectory_Discovery, and P_UX_Ergonomics with Draft 2020-12 schemas, Membus catalog indexes, wired live products-journey-graph/1 records, governed semantic ingestion targets, Option-B cross-domain links, anti-stub guards, and live defect targets.",
       "exposure": "available",
       "bytes": 16261,
-      "sha256": "03eee6bebe557429a871ba4ff9916d2590d1f78bc93ede43cb26958bb59745f2"
+      "sha256": "dd61c982b48ec2218ec40ff3655cd6404ca6db6fb61a2661235d26ebf330651b"
     },
     {
       "id": "products/schemas/products-surface-fiber-graph.json",
