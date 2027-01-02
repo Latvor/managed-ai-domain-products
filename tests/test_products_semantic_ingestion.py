@@ -286,6 +286,7 @@ def test_p1_p2_b3_evaluators_fail_closed_on_planted_adverse_faults():
 
     rcv = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW_DT)
     out = evaluate(rcv.inputs(content, sources, declaration), authenticate=rcv.authenticate, certify=rcv.certify)
+    assert out["signals"]["b3-P1-B"]["status"] == "FAIL"
     assert out["signals"]["b3-P1-J"]["status"] == "FAIL"
     assert out["signals"]["b3-P1-V"]["status"] == "FAIL"
 

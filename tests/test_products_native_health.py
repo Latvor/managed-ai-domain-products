@@ -405,6 +405,7 @@ class UXHealth(unittest.TestCase):
     def test_agency_requires_the_exact_challenged_study_and_keeps_limits(self):
         from signals.operational import AGENCY_CHALLENGE as review, AGENCY_STUDY as study, agency_basis
         from signals.products_health import agency_replay
+        from signals.products_hypergraph_standup import build_promise_obligation_graph
 
         source = dict(wave="Wave-392A", disposition="provisional",
                       receiving_use={"Remaining uncertainty": "No human readings"})
@@ -416,7 +417,42 @@ class UXHealth(unittest.TestCase):
         basis = agency_basis(heads, versions)
         self.assertEqual(basis["challenge_verdict"], "open")
         self.assertEqual(basis["limits"], ["No human readings"])
-        self.assertEqual(agency_replay()["reader_comprehension"], "unmeasured")
+        unmeasured = agency_replay()
+        self.assertEqual(unmeasured["status"], "unmeasured")
+        self.assertFalse(unmeasured["all_valid"])
+        self.assertEqual(unmeasured["promises_checked"], 0)
+        self.assertEqual(unmeasured["reader_comprehension"], "unmeasured")
+        self.assertNotIn("advice", unmeasured)
+        self.assertNotIn("delegated", unmeasured)
+
+        # Real P_Promise_Obligation record passes when valid and fails on agency_remit violation.
+        po = build_promise_obligation_graph("managed-ai-domain-products@" + "a" * 40, {"open_rows": []})
+        valid_head = {
+            "id": "products-assertion-p-promise-obligation-v1",
+            "kind": "products-assertion",
+            "active": True,
+            "content": {"assertions": [{"predicate_edition": "products.promises/1",
+                                        "extensions": {"promise_obligation_graph": po}}]},
+        }
+        good = agency_replay(assertions=[("products-assertion-p-promise-obligation-v1", 10, valid_head)])
+        self.assertEqual(good["status"], "measured")
+        self.assertTrue(good["all_valid"])
+        self.assertEqual(good["violations"], [])
+
+        bad_po = json.loads(json.dumps(po))
+        bad_po["promises"][0]["agency_remit"] = {"user_choice": "none", "ai_remit": "act", "outcome_authority": "user"}
+        bad_head = {
+            "id": "products-assertion-bad-promises-v1",
+            "kind": "products-assertion",
+            "active": True,
+            "content": {"assertions": [{"predicate_edition": "products.promises/1",
+                                        "extensions": {"promise_obligation_graph": bad_po}}]},
+        }
+        bad = agency_replay(assertions=[("products-assertion-bad-promises-v1", 11, bad_head)])
+        self.assertEqual(bad["status"], "measured")
+        self.assertFalse(bad["all_valid"])
+        self.assertEqual(len(bad["violations"]), 1)
+
         with self.assertRaises(BindingRefusal):
             agency_basis(heads, {study: 4, review: 3})
         heads[review]["relations"].clear()

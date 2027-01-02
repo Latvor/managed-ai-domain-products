@@ -33,6 +33,7 @@ from bindings._common import GATE_STEP, STEP_RESULT_FORMAT, digest, require
 from products_b3 import WITNESS, evaluate, pending
 from products_claim_gate import comprehension_report, valid_agency_remit
 from products_native_health import NativeReader, Reading, Rule, compare_answers
+from products_occurrences import validate_products_payload
 from signals.handoff import (
     CODE, CUT, HANDOFF, REQUEST, address, bind_sources, development_sources, peer_source, read_source,
 )
@@ -325,16 +326,112 @@ def _recheck(url, sources, names):
     require(_study_namespaces(url) == names, "study inventory moved during measurement")
 
 
-def agency_replay():
-    """Exercise decision boundaries with constructed cases, independently of reader outcomes."""
-    advice = dict(user_choice="reserved", ai_remit="recommend", outcome_authority="user")
-    delegated = dict(user_choice="none", ai_remit="act", outcome_authority="ai")
-    return dict(advice=advice, delegated=delegated,
-                accepts_advice=valid_agency_remit(advice),
-                accepts_delegation=valid_agency_remit(delegated),
-                rejects_overreach=not valid_agency_remit(dict(delegated, ai_remit="recommend")),
-                rejects_reversal=not valid_agency_remit(dict(delegated, user_choice="reserved")),
-                reader_comprehension="unmeasured")
+def _live_promise_assertions(url):
+    """Read active products-assertion-* records carrying P_Promise_Obligation graphs."""
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        return []
+    prefix = "records/products-assertion-"
+    query = dict(namespace=NAMESPACE, prefix_utf8=prefix, limit=128, max_bytes=4194304, pin=True)
+    rows = []
+    while True:
+        try:
+            raw = _run("membus-cli", "--origin", url, "get", "--decode-keys",
+                       data=json.dumps(dict(prefix=query)).encode())
+            reply = json.loads(raw)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return []
+        if reply.get("ok") is not True:
+            return []
+        page = reply.get("result", {})
+        for item in page.get("records", []):
+            key = item.get("key_utf8")
+            version = item.get("meta", {}).get("version")
+            if not isinstance(key, str) or not key.startswith(prefix) or type(version) is not int or version < 1:
+                continue
+            try:
+                head = native_record(base64.b64decode(item["value"], validate=True))
+            except Exception:
+                continue
+            if head.get("active") is not True or head.get("kind") != "products-assertion":
+                continue
+            rows.append((head["id"], version, head))
+        if not page.get("truncated"):
+            break
+        cursor = page.get("next_cursor")
+        if not cursor or cursor == query.get("after_key_b64"):
+            break
+        query.update(after_key_b64=cursor, snapshot_seq=page["snapshot_seq"],
+                     snapshot_pin=page["snapshot_pin"])
+    return rows
+
+
+def agency_replay(url=None, *, assertions=None):
+    """Audit Wave-392A agency-remit conservation on real P_Promise_Obligation records.
+
+    Never synthesizes passing cases in memory; returns unmeasured when no real
+    P_Promise_Obligation records are available.
+    """
+    records = list(assertions) if assertions is not None else _live_promise_assertions(url)
+    evaluated_records = []
+    graphs_checked = 0
+    promises_checked = 0
+    valid_promises = 0
+    violations = []
+    for ident, version, head in records:
+        ref = f"{NAMESPACE}:records/{ident}@{version}"
+        for assertion in (head.get("content") or {}).get("assertions") or ():
+            if not isinstance(assertion, dict) or assertion.get("predicate_edition") != "products.promises/1":
+                continue
+            po_graph = (assertion.get("extensions") or {}).get("promise_obligation_graph")
+            if po_graph is None:
+                continue
+            graphs_checked += 1
+            if ref not in evaluated_records:
+                evaluated_records.append(ref)
+            try:
+                validate_products_payload("products-promise-obligation-graph", po_graph)
+            except Exception as exc:
+                violations.append(dict(record=ref, promise_id=None, reason=f"schema_invalid: {exc}"))
+                continue
+            promises = po_graph.get("promises") or ()
+            obligations = po_graph.get("surface_obligations") or ()
+            promise_ids = {p.get("promise_id") for p in promises if isinstance(p, dict)}
+            bound_ids = {o.get("promise_id") for o in obligations if isinstance(o, dict)}
+            for obl in obligations:
+                pid = obl.get("promise_id")
+                if pid not in promise_ids:
+                    violations.append(dict(
+                        record=ref, promise_id=pid,
+                        reason=f"dangling_surface_obligation:{obl.get('obligation_id')}",
+                    ))
+            for item in promises:
+                promises_checked += 1
+                pid = item.get("promise_id")
+                remit = item.get("agency_remit")
+                remit_ok = valid_agency_remit(remit)
+                bound_ok = pid in bound_ids
+                if remit_ok and bound_ok:
+                    valid_promises += 1
+                else:
+                    reasons = []
+                    if not remit_ok:
+                        reasons.append("invalid_agency_remit")
+                    if not bound_ok:
+                        reasons.append("missing_surface_obligation_binding")
+                    violations.append(dict(
+                        record=ref, promise_id=pid, agency_remit=remit,
+                        reason=";".join(reasons),
+                    ))
+    return dict(
+        status="measured" if graphs_checked > 0 else "unmeasured",
+        evaluated_records=evaluated_records,
+        graphs_checked=graphs_checked,
+        promises_checked=promises_checked,
+        valid_promises=valid_promises,
+        violations=violations,
+        all_valid=graphs_checked > 0 and promises_checked > 0 and not violations,
+        reader_comprehension="unmeasured",
+    )
 
 
 def live_health(url, inputs, order, carriers):
@@ -362,7 +459,7 @@ def live_health(url, inputs, order, carriers):
     research = research_basis(heads[RESEARCH], versions[RESEARCH])
     research["Wave-392A"] = agency_basis(heads[RESEARCH], versions[RESEARCH])
     tertiary = tertiary_signals(heads[LATVOR][DUTY], heads[LATVOR][OBSERVATION])
-    tertiary["Wave-392A"] = agency_replay()
+    tertiary["Wave-392A"] = agency_replay(url)
     return dict(operational=graphs, research=research, tertiary=tertiary)
 
 

@@ -498,11 +498,16 @@ def test_planted_adverse_faults_fail_closed():
     assert out["signals"][STRUCTURE]["status"] == "FAIL"
     assert out["signals"]["b3-P4-B"]["status"] == "FAIL"
 
-    # 2. Broken Wave-392A overreach rejection when P1 assertion is ingested -> b3-P1-B FAIL
+    # 2. P1 assertion without real P_Promise_Obligation holds (never false green on toy dicts);
+    #    real P_Promise_Obligation with agency_remit violation or unpinned Wave-392A challenge FAILS!
     store = _MemoryStore()
     content, sources, declaration = _make_fixture(store, predicates=("products.promises/1",))
-    content["tertiary"]["Wave-392A"]["rejects_overreach"] = False
     receiver = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
+    out_unmeasured = evaluate(receiver.inputs(content, sources, declaration),
+                              authenticate=receiver.authenticate, certify=receiver.certify)
+    assert out_unmeasured["signals"]["b3-P1-B"]["status"] == "HOLD"
+
+    content["research"]["Wave-392A"]["challenge"] = ""
     out = evaluate(receiver.inputs(content, sources, declaration),
                    authenticate=receiver.authenticate, certify=receiver.certify)
     assert out["signals"]["b3-P1-B"]["status"] == "FAIL"
@@ -899,5 +904,76 @@ def test_p3_b_accepts_media_v2_witness_and_rejects_unknown_source():
     assert p3_bad["b3-P3-B"]["rendered-delivery-binding"]["adverse"] == [
         "Media rendered delivery binding failed"
     ]
+
+
+def test_p1_b_evaluates_real_p_promise_obligation_and_pins_are_real_membus_keys():
+    """b3-P1-B evaluates real P_Promise_Obligation 12-ary conservation & agency_remit; no fake cut@ pins."""
+    from signals.products_hypergraph_standup import build_promise_obligation_graph
+
+    store = _MemoryStore(scoped=True, token="secret")
+    content, sources, declaration = _make_fixture(store, predicates=("products.promises/1",))
+    # Populate real platform-domains cut and declaration records in store/sources.
+    cut_rec = store.put(
+        "platform-domains", "domain-packs/_cut/active",
+        encode({"format": "domain-pack-cut/1", "cut_epoch": 54, "packs": {}}), 5163061,
+    )
+    decl_rec = store.put(NAMESPACE, "records/graph-flow-signals", encode(declaration), 4643197)
+    sources[("platform-domains", "domain-packs/_cut/active")] = (cut_rec.version, cut_rec.value)
+    sources[(NAMESPACE, "records/graph-flow-signals")] = (decl_rec.version, decl_rec.value)
+    content["reconciliation"]["pins"] = [
+        {"namespace": NAMESPACE, "id": "mod-register", "kv_version": 5147260},
+        {"namespace": NAMESPACE, "id": "file-register", "kv_version": 5147261},
+    ]
+
+    # Attach a real valid P_Promise_Obligation graph with all 10 required products.promises/1 roles.
+    ent = store.get_record(NAMESPACE, "records/products-assertion-main-qualifies-v1")
+    doc = domain_api.native_record(ent.value)
+    po = build_promise_obligation_graph(f"managed-ai-domain-products@{BASE_COMMIT}", {"open_rows": []})
+    req_roles = sorted(AuthenticatedProductsB3Receiver._required_roles("products.promises/1"))
+    doc["content"]["assertions"][0]["ordered_slots"] = [
+        {"role": role, "ordinal": 0, "direction": "in", "selector": {"cite": 0}} for role in req_roles
+    ]
+    doc["content"]["assertions"][0]["extensions"] = {"promise_obligation_graph": po}
+    updated = _seal(doc["id"], doc["kind"], doc["content"], basis=doc["basis"], relations=doc["relations"], version=ent.version)
+    store.records[(NAMESPACE, ent.key)] = updated
+    store.put(NAMESPACE, PREFIX + "inventory", encode([occurrence(updated, domain_api)]), 111)
+
+    rcv = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store, ROOT, now=NOW)
+    out = evaluate(rcv.inputs(content, sources, declaration), authenticate=rcv.authenticate, certify=rcv.certify)
+    assert out["signals"]["b3-P1-B"]["status"] == "PASS"
+
+    # Verify b3-currency, b3-incidence-parity, and b3_structure never emit fake cut@ or reconciliation@ keys!
+    for sig_id in ("b3-currency", "b3-incidence-parity", STRUCTURE):
+        for duty in out["signals"][sig_id]["duties"].values():
+            for item in duty["evidence"]["expected"]:
+                pin = item[0]
+                assert ":cut@" not in pin, f"non-existent cut@ pin emitted in {sig_id}: {pin}"
+                assert ":reconciliation@" not in pin, f"non-existent reconciliation@ pin emitted in {sig_id}: {pin}"
+    cur_pins = [
+        item[0]
+        for duty in out["signals"]["b3-currency"]["duties"].values()
+        for item in duty["evidence"]["expected"]
+    ]
+    assert "platform-domains:domain-packs/_cut/active@5163061" in cur_pins
+    assert f"{NAMESPACE}:{PREFIX}intent@106" in cur_pins
+    par_pins = [
+        item[0]
+        for duty in out["signals"]["b3-incidence-parity"]["duties"].values()
+        for item in duty["evidence"]["expected"]
+    ]
+    assert f"{NAMESPACE}:{PREFIX}inventory@111" in par_pins
+
+    # Now plant a real agency_remit violation (user_choice="none", outcome_authority="user") -> b3-P1-B FAILS!
+    bad_po = json.loads(json.dumps(po))
+    bad_po["promises"][0]["agency_remit"] = {"user_choice": "none", "ai_remit": "act", "outcome_authority": "user"}
+    doc["content"]["assertions"][0]["extensions"] = {"promise_obligation_graph": bad_po}
+    bad_updated = _seal(doc["id"], doc["kind"], doc["content"], basis=doc["basis"], relations=doc["relations"], version=ent.version)
+    store.records[(NAMESPACE, ent.key)] = bad_updated
+    store.put(NAMESPACE, PREFIX + "inventory", encode([occurrence(bad_updated, domain_api)]), 111)
+
+    bad_out = evaluate(rcv.inputs(content, sources, declaration), authenticate=rcv.authenticate, certify=rcv.certify)
+    assert bad_out["signals"]["b3-P1-B"]["status"] == "FAIL"
+    assert any("agency_remit violated" in c for c in bad_out["signals"]["b3-P1-B"]["conflicts"])
+
 
 

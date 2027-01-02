@@ -165,7 +165,9 @@ class AuthenticatedProductsB3Receiver:
             "indexes": {},
             "watermarks": [],
             "intent": None,
+            "intent_version": None,
             "inventory": [],
+            "inventory_version": None,
             "owners": {},
             "assertions_by_predicate": {},
             "forbidden_basis": [],
@@ -281,6 +283,7 @@ class AuthenticatedProductsB3Receiver:
             state["parity_gaps"].append("missing products-incidence/v1/intent")
             state["currency_gaps"].append("missing products-incidence/v1/intent")
         else:
+            state["intent_version"] = intent_entry.version
             try:
                 intent = strict_json_loads(intent_entry.value, label="intent")
                 state["intent"] = intent
@@ -300,6 +303,7 @@ class AuthenticatedProductsB3Receiver:
             state["parity_adverse"].append("missing products-incidence/v1/inventory")
             state["currency_gaps"].append("missing products-incidence/v1/inventory")
             return state
+        state["inventory_version"] = inv_entry.version
 
         try:
             inventory = strict_json_loads(inv_entry.value, label="inventory", require_object=False)
@@ -433,16 +437,18 @@ class AuthenticatedProductsB3Receiver:
         duties: dict[str, dict] = {}
         # 1. Source graph invariants from codegraph-main-manifest.
         manifest_row = sources.get((NAMESPACE, "records/" + MANIFEST))
+        manifest_ver = manifest_row[0] if manifest_row is not None else None
         if manifest_row is None:
             duties["source-graph-invariants"] = _hold_duty(
-                MANIFEST, "manifest", "structure", "codegraph-main-manifest absent from sources"
+                f"{NAMESPACE}:records/{MANIFEST}", "manifest", "structure",
+                "codegraph-main-manifest absent from sources",
             )
         else:
             m_ver, m_raw = manifest_row
             m_head = native_record(m_raw)
             cg = m_head["content"]
             inv = cg.get("invariants") or {}
-            src = f"{NAMESPACE}:{MANIFEST}@{m_ver}"
+            src = f"{NAMESPACE}:records/{MANIFEST}@{m_ver}"
             exp = [
                 _item(src, "active", 0, "+", "manifest", "structure", True),
                 _item(src, "commit", 1, "+", "manifest", "structure", base),
@@ -466,9 +472,16 @@ class AuthenticatedProductsB3Receiver:
                 adverse.append("codegraph-main-manifest invariants failed")
             duties["source-graph-invariants"] = _duty(exp, act, adverse=adverse)
 
-        # 2. Register reconciliation integrity.
+        # 2. Register reconciliation integrity (pinned to real reconciled record/manifest occurrence).
         rec = content.get("reconciliation") or {}
-        src_r = f"{NAMESPACE}:reconciliation@{base[:12]}"
+        rec_pins = rec.get("pins") or []
+        p0 = rec_pins[0] if rec_pins and isinstance(rec_pins[0], dict) else {}
+        if p0.get("namespace") and p0.get("id") and type(p0.get("kv_version")) is int:
+            src_r = f"{p0['namespace']}:records/{p0['id']}@{p0['kv_version']}"
+        elif manifest_ver is not None:
+            src_r = f"{NAMESPACE}:records/{MANIFEST}@{manifest_ver}"
+        else:
+            src_r = f"{NAMESPACE}:records/{MANIFEST}"
         exp_r = [
             _item(src_r, "verdict", 0, "+", "reconcile", "structure", "held"),
             _item(src_r, "reason", 1, "+", "reconcile", "structure", "agreement"),
@@ -481,7 +494,7 @@ class AuthenticatedProductsB3Receiver:
             _item(src_r, "reason", 1, "+", "reconcile", "structure", rec.get("reason")),
             _item(src_r, "conflict", 2, "+", "reconcile", "structure", rec.get("conflict")),
             _item(src_r, "matches_register", 3, "+", "reconcile", "structure", rec.get("matches_register")),
-            _item(src_r, "pin_count", 4, "+", "reconcile", "structure", len(rec.get("pins") or [])),
+            _item(src_r, "pin_count", 4, "+", "reconcile", "structure", len(rec_pins)),
         ]
         adv_r = ["register reconciliation conflict or mismatch"] if exp_r != act_r else []
         duties["register-reconciliation"] = _duty(exp_r, act_r, adverse=adv_r)
@@ -494,7 +507,14 @@ class AuthenticatedProductsB3Receiver:
             decl_ok = declaration.get("content", {}).get("witness") == WITNESS
         except (DomainSdkError, KeyError, TypeError, ValueError) as exc:
             decl_err = str(exc)
-        src_d = f"{NAMESPACE}:graph-flow-signals"
+        decl_row = sources.get((NAMESPACE, "records/graph-flow-signals"))
+        decl_entry = None if decl_row is not None else self._get(NAMESPACE, "records/graph-flow-signals")
+        decl_ver = decl_row[0] if decl_row is not None else (decl_entry.version if decl_entry is not None else None)
+        src_d = (
+            f"{NAMESPACE}:records/graph-flow-signals@{decl_ver}"
+            if decl_ver is not None
+            else f"{NAMESPACE}:records/graph-flow-signals"
+        )
         exp_d = [_item(src_d, "declaration", 0, "+", "signals", "structure", True)]
         act_d = [_item(src_d, "declaration", 0, "+", "signals", "structure", decl_ok)]
         duties["signal-declaration"] = _duty(
@@ -507,8 +527,13 @@ class AuthenticatedProductsB3Receiver:
         for idx, ns_key in enumerate(("oulipoly-products", "latvor-product")):
             row = op.get(ns_key) or {}
             ok = bool(row.get("postings_match") is True and (row.get("postings") or 0) > 0)
-            exp_p.append(_item(ns_key, "postings_match", idx, "+", "footprint", "structure", True))
-            act_p.append(_item(ns_key, "postings_match", idx, "+", "footprint", "structure", ok))
+            ns_pins = sorted(
+                (key, ver) for (ns, key), (ver, _) in sources.items()
+                if ns == ns_key and key.startswith("records/")
+            )
+            op_src = f"{ns_key}:{ns_pins[0][0]}@{ns_pins[0][1]}" if ns_pins else ns_key
+            exp_p.append(_item(op_src, "postings_match", idx, "+", "footprint", "structure", True))
+            act_p.append(_item(op_src, "postings_match", idx, "+", "footprint", "structure", ok))
             if not ok:
                 adv_p.append(f"operational postings mismatch on {ns_key}")
         duties["operational-graph-postings"] = _duty(exp_p, act_p, adverse=adv_p)
@@ -553,15 +578,17 @@ class AuthenticatedProductsB3Receiver:
             act.append(_item(f"{src}watermark/{scope_id}@{entry.version}", "watermark", idx, "+", "dual", "incidence",
                              [body.get("state"), body.get("mode"), body.get("source_cut"),
                               body.get("registry_digest"), list(body.get("uncovered") or [])]))
-        exp_inv = [_item(f"{src}inventory", "owner_count", 0, "+", "dual", "incidence", len(inv))]
-        act_inv = [_item(f"{src}inventory", "owner_count", 0, "+", "dual", "incidence", len(inc_state["owners"]))]
+        inv_ver = inc_state.get("inventory_version")
+        inv_src = f"{src}inventory@{inv_ver}" if type(inv_ver) is int else f"{src}inventory"
+        exp_inv = [_item(inv_src, "owner_count", 0, "+", "dual", "incidence", len(inv))]
+        act_inv = [_item(inv_src, "owner_count", 0, "+", "dual", "incidence", len(inc_state["owners"]))]
         if len(inc_state["owners"]) != len(inv) and not inc_state["currency_gaps"]:
             adverse.append("inventory owner resolution mismatch")
         if len(inc_state["owners"]) != len(inv) and inc_state["currency_gaps"]:
             return {
                 "incidence-mount-parity": _duty(exp, act),
                 "incidence-inventory-resolution": _hold_duty(
-                    f"{src}inventory", "owner_count", "incidence",
+                    inv_src, "owner_count", "incidence",
                     "; ".join(inc_state["currency_gaps"]),
                 ),
             }
@@ -570,10 +597,29 @@ class AuthenticatedProductsB3Receiver:
             "incidence-inventory-resolution": _duty(exp_inv, act_inv, adverse=adverse),
         }
 
-    def _eval_currency(self, content: dict, inc_state: dict, base: str, cut_epoch: int) -> dict[str, dict]:
-        # 1. Cut & peer edition currency.
+    def _eval_currency(
+        self, content: dict, sources: dict, inc_state: dict, base: str, cut_epoch: int
+    ) -> dict[str, dict]:
+        # 1. Cut & peer edition currency pinned to real platform-domains:domain-packs/_cut/active.
         peers = content.get("peer_editions") or {}
-        src_c = f"{NAMESPACE}:cut@{cut_epoch}"
+        cut_key = ("platform-domains", "domain-packs/_cut/active")
+        cut_row = sources.get(cut_key)
+        cut_entry = None if cut_row is not None else self._get(*cut_key)
+        cut_ver = cut_row[0] if cut_row is not None else (cut_entry.version if cut_entry is not None else None)
+        cut_raw = cut_row[1] if cut_row is not None else (cut_entry.value if cut_entry is not None else None)
+        src_c = (
+            f"platform-domains:domain-packs/_cut/active@{cut_ver}"
+            if type(cut_ver) is int
+            else "platform-domains:domain-packs/_cut/active"
+        )
+        cut_epoch_ok = type(cut_epoch) is int and cut_epoch > 0
+        if cut_raw is not None:
+            try:
+                cut_doc = strict_json_loads(cut_raw, label="domain-pack-cut")
+                if cut_doc.get("cut_epoch") != cut_epoch:
+                    cut_epoch_ok = False
+            except (DomainSdkError, ValueError, TypeError):
+                cut_epoch_ok = False
         exp_c = [
             _item(src_c, "base", 0, "+", "cut", "currency", True),
             _item(src_c, "cut_epoch", 1, "+", "cut", "currency", True),
@@ -582,13 +628,18 @@ class AuthenticatedProductsB3Receiver:
         valid_peers = sum(1 for v in peers.values() if _is_sha64(v))
         act_c = [
             _item(src_c, "base", 0, "+", "cut", "currency", _is_sha40(base)),
-            _item(src_c, "cut_epoch", 1, "+", "cut", "currency", type(cut_epoch) is int and cut_epoch > 0),
+            _item(src_c, "cut_epoch", 1, "+", "cut", "currency", cut_epoch_ok),
             _item(src_c, "peer_pins", 2, "+", "cut", "currency", valid_peers),
         ]
         adv_c = ["cut or peer edition pins invalid"] if exp_c != act_c else []
 
         # 2. Incidence edition & basis pin currency (stale assertions HOLD per b3.operands.currency).
-        src_i = f"{NAMESPACE}:{PREFIX}intent"
+        intent_ver = inc_state.get("intent_version")
+        src_i = (
+            f"{NAMESPACE}:{PREFIX}intent@{intent_ver}"
+            if type(intent_ver) is int
+            else f"{NAMESPACE}:{PREFIX}intent"
+        )
         cur_gaps = list(inc_state["currency_gaps"])
         cur_adv = list(inc_state["currency_adverse"])
         if cur_adv:
@@ -987,30 +1038,87 @@ class AuthenticatedProductsB3Receiver:
             return gated
         w392 = (content.get("tertiary") or {}).get("Wave-392A") or {}
         r392 = (content.get("research") or {}).get("Wave-392A") or {}
-        src_b = "products.promises/1:Wave-392A"
-        exp_b = [
-            _item(src_b, "accepts_advice", 0, "+", "remit", "P1-B", True),
-            _item(src_b, "accepts_delegation", 1, "+", "remit", "P1-B", True),
-            _item(src_b, "rejects_overreach", 2, "-", "adverse-control", "P1-B", True),
-            _item(src_b, "rejects_reversal", 3, "-", "adverse-control", "P1-B", True),
-            _item(src_b, "challenge_pinned", 4, "+", "basis", "P1-B", True),
-        ]
-        pinned = bool(r392.get("study") and r392.get("challenge") and r392.get("limits"))
-        act_b = [
-            _item(src_b, "accepts_advice", 0, "+", "remit", "P1-B", w392.get("accepts_advice") is True),
-            _item(src_b, "accepts_delegation", 1, "+", "remit", "P1-B", w392.get("accepts_delegation") is True),
-            _item(src_b, "rejects_overreach", 2, "-", "adverse-control", "P1-B", w392.get("rejects_overreach") is True),
-            _item(src_b, "rejects_reversal", 3, "-", "adverse-control", "P1-B", w392.get("rejects_reversal") is True),
-            _item(src_b, "challenge_pinned", 4, "+", "basis", "P1-B", pinned),
-        ]
-        p1_b = {
-            "wave-392a-remit-authority": _duty(
-                exp_b, act_b, adverse=["Wave-392A agency remit boundary violated"] if exp_b != act_b else []
-            )
-        }
-
         p1_assertions = inc_state["assertions_by_predicate"].get("products.promises/1", [])
         req_roles = self._required_roles("products.promises/1")
+
+        # b3-P1-B: Real 12-ary P_Promise_Obligation & Wave-392A agency-remit conservation
+        # evaluated strictly against live products.promises/1 assertion records (never synthetic dicts).
+        pinned = bool(r392.get("study") and r392.get("challenge") and r392.get("limits"))
+        exp_b, act_b, adv_b = [], [], []
+        basis_src = str(r392.get("challenge") or r392.get("study") or "products.promises/1:Wave-392A")
+        exp_b.append(_item(basis_src, "challenge_pinned", 0, "+", "basis", "P1-B", True))
+        act_b.append(_item(basis_src, "challenge_pinned", 0, "+", "basis", "P1-B", pinned))
+        if not pinned:
+            adv_b.append("Wave-392A research study/challenge/limits basis unpinned")
+
+        po_graphs_checked = 0
+        promises_checked = 0
+        for row in p1_assertions:
+            a = row["assertion"]
+            po_graph = (a.get("extensions") or {}).get("promise_obligation_graph")
+            if po_graph is None:
+                continue
+            po_graphs_checked += 1
+            a_src = f"{NAMESPACE}:records/{row['owner_id']}@{row['owner_version']}"
+            bound_roles = {s.get("role") for s in (a.get("ordered_slots") or ()) if isinstance(s, dict)}
+            missing_roles = sorted(req_roles - bound_roles)
+            unresolved = (a.get("typed_parameters") or {}).get("unresolved") or []
+            roles_ok = not missing_roles and not unresolved
+            if missing_roles:
+                adv_b.append(f"P_Promise_Obligation 12-ary role gap in {row['owner_id']}: {', '.join(missing_roles)}")
+            if unresolved:
+                adv_b.append(f"P_Promise_Obligation unresolved roles in {row['owner_id']}: {len(unresolved)}")
+
+            schema_ok = True
+            try:
+                validate_products_payload("products-promise-obligation-graph", po_graph)
+            except Exception as exc:
+                schema_ok = False
+                adv_b.append(f"invalid P_Promise_Obligation schema in {row['owner_id']}: {exc}")
+
+            exp_b.append(_item(a_src, "p_promise_obligation_12ary", po_graphs_checked, "+", "conservation", "P1-B", [True, True]))
+            act_b.append(_item(a_src, "p_promise_obligation_12ary", po_graphs_checked, "+", "conservation", "P1-B", [roles_ok, schema_ok]))
+            if not schema_ok:
+                continue
+
+            promises = po_graph.get("promises") or ()
+            obligations = po_graph.get("surface_obligations") or ()
+            promise_ids = {p.get("promise_id") for p in promises if isinstance(p, dict)}
+            bound_ids = {o.get("promise_id") for o in obligations if isinstance(o, dict)}
+            for obl in obligations:
+                pid = obl.get("promise_id")
+                if pid not in promise_ids:
+                    adv_b.append(
+                        f"dangling surface_obligation {obl.get('obligation_id')} -> {pid!r} in {row['owner_id']}"
+                    )
+            for item in promises:
+                promises_checked += 1
+                pid = str(item.get("promise_id") or f"promise-{promises_checked}")
+                remit = item.get("agency_remit") or {}
+                remit_ok = valid_agency_remit(remit)
+                bound_ok = pid in bound_ids
+                if not remit_ok:
+                    adv_b.append(
+                        f"Wave-392A agency_remit violated in {row['owner_id']}:{pid} ({remit})"
+                    )
+                if not bound_ok:
+                    adv_b.append(
+                        f"P_Promise_Obligation promise unbound in surface_obligations: {row['owner_id']}:{pid}"
+                    )
+                exp_b.append(_item(a_src, f"agency_remit:{pid}", promises_checked, "+", "remit", "P1-B", [True, True]))
+                act_b.append(_item(a_src, f"agency_remit:{pid}", promises_checked, "+", "remit", "P1-B", [remit_ok, bound_ok]))
+
+        if adv_b:
+            p1_b = {"p-promise-obligation-agency-remit": _duty(exp_b, act_b, adverse=adv_b)}
+        elif po_graphs_checked == 0 or promises_checked == 0:
+            p1_b = {
+                "p-promise-obligation-agency-remit": _hold_duty(
+                    "products.promises/1", "agency_remit", "P1-B",
+                    "no real P_Promise_Obligation records bound in products.promises/1 assertions (unmeasured)",
+                )
+            }
+        else:
+            p1_b = {"p-promise-obligation-agency-remit": _duty(exp_b, act_b)}
 
         # b3-P1-C: Promise role & standing handoff coverage over live products.promises/1 assertions.
         exp_c, act_c, adv_c = [], [], []
@@ -1429,7 +1537,7 @@ class AuthenticatedProductsB3Receiver:
         actual: dict[str, dict[str, dict]] = {}
         actual[STRUCTURE] = self._eval_structure(content, sources, declaration, base)
         actual["b3-incidence-parity"] = self._eval_incidence_parity(inc_state)
-        actual["b3-currency"] = self._eval_currency(content, inc_state, base, cut_epoch)
+        actual["b3-currency"] = self._eval_currency(content, sources, inc_state, base, cut_epoch)
         actual["b3-portal-return"] = self._eval_portal_return(content)
         actual.update(self._eval_p1(content, inc_state, now))
         actual.update(self._eval_p2(content, inc_state, now))
