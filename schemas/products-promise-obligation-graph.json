@@ -35,16 +35,16 @@
           "type": "string",
           "enum": [
             "reserved",
-            "none",
-            "shared"
+            "none"
           ]
         },
         "ai_remit": {
           "type": "string",
           "enum": [
+            "none",
+            "diagnose",
             "recommend",
-            "act",
-            "draft"
+            "act"
           ]
         },
         "outcome_authority": {
@@ -52,7 +52,8 @@
           "enum": [
             "user",
             "ai",
-            "joint"
+            "reviewer",
+            "team"
           ]
         }
       }

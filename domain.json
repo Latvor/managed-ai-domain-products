@@ -10,7 +10,7 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "35c4ae9306e46d6802cc2aa93b2f9db33f0abc3171dbe1cfd604daa928f9c6ed"
+    "sha256": "ece6dfd5052584e301612f8e520bf0cbbda989f281f2bc9305af86c9542f94cc"
   },
   "binding": {
     "path": "bindings/binding.json",
@@ -5677,16 +5677,16 @@
               "type": "string",
               "enum": [
                 "reserved",
-                "none",
-                "shared"
+                "none"
               ]
             },
             "ai_remit": {
               "type": "string",
               "enum": [
+                "none",
+                "diagnose",
                 "recommend",
-                "act",
-                "draft"
+                "act"
               ]
             },
             "outcome_authority": {
@@ -5694,7 +5694,8 @@
               "enum": [
                 "user",
                 "ai",
-                "joint"
+                "reviewer",
+                "team"
               ]
             }
           }

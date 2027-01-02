@@ -48,6 +48,7 @@ from products_incidence import (
     is_forbidden_stub_locator,
     put_derived_incidence,
 )
+from products_claim_gate import valid_agency_remit
 from products_journey_profiler import profile_journey_graph
 from products_occurrences import validate_products_payload
 from signals.products_hypergraph_standup import (
@@ -386,6 +387,28 @@ def validate_artifact_payload(
         validate_products_payload(entry["schema_name"], payload)
         if entry["schema_name"] == "products-journey-graph":
             profile_journey_graph(payload)
+        elif entry["schema_name"] == "products-promise-obligation-graph":
+            promises = payload.get("promises") or ()
+            obligations = payload.get("surface_obligations") or ()
+            promise_ids = {p.get("promise_id") for p in promises if isinstance(p, dict)}
+            bound_ids = {o.get("promise_id") for o in obligations if isinstance(o, dict)}
+            for obl in obligations:
+                pid = obl.get("promise_id")
+                require(
+                    pid in promise_ids,
+                    f"dangling surface_obligation {obl.get('obligation_id')!r} -> unknown promise_id {pid!r}",
+                )
+            for item in promises:
+                pid = item.get("promise_id")
+                remit = item.get("agency_remit") or {}
+                require(
+                    valid_agency_remit(remit),
+                    f"Wave-392A agency_remit violated for promise {pid!r}: {remit}",
+                )
+                require(
+                    pid in bound_ids,
+                    f"promise {pid!r} is unbound in surface_obligations",
+                )
 
         # Verify every semantic role locator resolves to a non-null, non-stub extent.
         envelope = {"content": payload}

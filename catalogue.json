@@ -193,8 +193,8 @@
       "kind": "schema",
       "summary": "Closed Draft 2020-12 wire schema for products-promise-obligation-graph/1 (P_Promise_Obligation product promises, capability scopes, Wave-392A agency remit, Wave-339A availability/disclosure obligations, and cross-domain joins).",
       "exposure": "available",
-      "bytes": 5889,
-      "sha256": "a204da8ae7066e93fdeb6569d0ab89058e86f40b8f1e3065d0063c3478ea55a0"
+      "bytes": 5913,
+      "sha256": "17c2e02b4283cd6b9999ac282ef66ee91f66a88f5fd81336463d1d44e72951c5"
     },
     {
       "id": "products/schemas/products-trajectory-signal-discovery.json",

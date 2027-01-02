@@ -177,11 +177,11 @@
     "managed_ai_node"
   ],
   "summary": {
-    "declared_tests": 974,
+    "declared_tests": 978,
     "declared_tests_without_siblings": 492,
     "production_modules": 77,
     "production_modules_without_siblings": 38,
-    "test_modules": 72,
+    "test_modules": 73,
     "test_modules_without_siblings": 33
   },
   "test_modules": {
@@ -276,7 +276,7 @@
       "skips_without": []
     },
     "tests/test_products_b3_receiver.py": {
-      "declared_tests": 10,
+      "declared_tests": 11,
       "needs": [
         "managed_ai_domain_sdk",
         "managed_ai_information"
@@ -444,6 +444,14 @@
       ],
       "skips_without": []
     },
+    "tests/test_products_motion_hooks.py": {
+      "declared_tests": 2,
+      "needs": [
+        "coord_ecosystem",
+        "managed_ai_domain_sdk"
+      ],
+      "skips_without": []
+    },
     "tests/test_products_mounted_discovery.py": {
       "declared_tests": 8,
       "needs": [
@@ -526,7 +534,7 @@
       "skips_without": []
     },
     "tests/test_products_semantic_ingestion.py": {
-      "declared_tests": 4,
+      "declared_tests": 5,
       "needs": [
         "managed_ai_domain_sdk",
         "managed_ai_information"

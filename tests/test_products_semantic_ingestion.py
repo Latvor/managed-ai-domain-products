@@ -307,3 +307,45 @@ def test_p1_p2_b3_evaluators_fail_closed_on_planted_adverse_faults():
     rcv2 = AuthenticatedProductsB3Receiver("http://127.0.0.1:1", store2, ROOT, now=NOW_DT)
     out2 = evaluate(rcv2.inputs(content2, sources2, decl2), authenticate=rcv2.authenticate, certify=rcv2.certify)
     assert out2["signals"]["b3-P2-T"]["status"] == "FAIL"
+
+
+def test_validate_promise_obligation_enforces_wave392a_agency_remit_and_bindings():
+    edition_ref = "managed-ai-domain-products@" + ("a" * 40)
+    base_po = build_promise_obligation_graph(edition_ref, {"open_rows": []})
+
+    # Valid Wave-392A non-user accountable team remit (no AI remit, no remaining user choice) is accepted.
+    team_po = json.loads(json.dumps(base_po))
+    team_po["promises"][0]["agency_remit"] = {
+        "user_choice": "none",
+        "ai_remit": "none",
+        "outcome_authority": "team",
+    }
+    assert validate_artifact_payload(team_po, slug="team-remit-ok")["valid"] is True
+
+    # Legacy drifted values (shared/draft/joint) and cross-field Wave-392A violations are rejected at ingestion.
+    bad_remits = [
+        {"user_choice": "shared", "ai_remit": "recommend", "outcome_authority": "joint"},
+        {"user_choice": "reserved", "ai_remit": "draft", "outcome_authority": "user"},
+        {"user_choice": "none", "ai_remit": "act", "outcome_authority": "user"},
+        {"user_choice": "none", "ai_remit": "recommend", "outcome_authority": "ai"},
+    ]
+    for bad in bad_remits:
+        mut = json.loads(json.dumps(base_po))
+        mut["promises"][0]["agency_remit"] = bad
+        with pytest.raises((DomainSdkError, ValueError)):
+            validate_artifact_payload(mut, slug="bad-remit")
+
+    # Dangling surface_obligation promise_id is rejected at ingestion.
+    dangling = json.loads(json.dumps(base_po))
+    dangling["surface_obligations"][0]["promise_id"] = "nonexistent-promise-id"
+    with pytest.raises(DomainSdkError, match="dangling surface_obligation"):
+        validate_artifact_payload(dangling, slug="dangling-obl")
+
+    # Unbound promise_id is rejected at ingestion.
+    unbound = json.loads(json.dumps(base_po))
+    unbound["surface_obligations"] = [
+        o for o in unbound["surface_obligations"]
+        if o["promise_id"] != unbound["promises"][0]["promise_id"]
+    ]
+    with pytest.raises(DomainSdkError, match="unbound in surface_obligations"):
+        validate_artifact_payload(unbound, slug="unbound-promise")
