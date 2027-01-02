@@ -18,13 +18,18 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import atexit
 from datetime import datetime, timezone
+import hashlib
+import importlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
+import time
 from typing import Any
 
 from managed_ai_domain_sdk import incidence as inc
@@ -60,6 +65,128 @@ from signals.products_hypergraph_standup import (
 TOPOLOGY_PREFIX = "products-topology-"
 ASSERTION_PREFIX = "products-assertion-"
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_MOTION_LOCK = threading.RLock()
+_MOTION_EMITTER: Any = None
+_MOTION_MODULE: Any = False
+
+
+def _load_effort_motion_module() -> Any:
+    """Lazily import coord_ecosystem.effort_motion without creating a hard dependency."""
+    global _MOTION_MODULE
+    with _MOTION_LOCK:
+        if _MOTION_MODULE is not False:
+            return _MOTION_MODULE
+        try:
+            _MOTION_MODULE = importlib.import_module("coord_ecosystem.effort_motion")
+            return _MOTION_MODULE
+        except Exception:
+            candidate = _REPO_ROOT.parent.parent / "managed-ai-coordination" / "trunk" / "packages" / "ecosystem-runtime" / "src"
+            if candidate.is_dir():
+                cand_str = str(candidate)
+                if cand_str not in sys.path:
+                    sys.path.insert(0, cand_str)
+                try:
+                    _MOTION_MODULE = importlib.import_module("coord_ecosystem.effort_motion")
+                    return _MOTION_MODULE
+                except Exception:
+                    pass
+            _MOTION_MODULE = None
+            return None
+
+
+def get_products_motion_emitter() -> Any:
+    """Return process-wide non-blocking EffortMotionEmitter (None if coord_ecosystem absent)."""
+    global _MOTION_EMITTER
+    with _MOTION_LOCK:
+        if _MOTION_EMITTER is not None:
+            return _MOTION_EMITTER
+        mod = _load_effort_motion_module()
+        if mod is None:
+            return None
+        try:
+            emitter = mod.EffortMotionEmitter.from_env(producer="products-ingestion")
+            atexit.register(emitter.close)
+            _MOTION_EMITTER = emitter
+        except Exception:
+            _MOTION_EMITTER = None
+        return _MOTION_EMITTER
+
+
+def reset_products_motion_emitter() -> None:
+    """Flush, close, and reset the cached Products motion emitter (for tests)."""
+    global _MOTION_EMITTER
+    with _MOTION_LOCK:
+        if _MOTION_EMITTER is not None:
+            try:
+                _MOTION_EMITTER.close()
+            except Exception:
+                pass
+            _MOTION_EMITTER = None
+
+
+def _classify_products_reason(exc: BaseException, default: str) -> str:
+    msg = str(exc).lower()
+    if "stub locator" in msg:
+        return "forbidden_stub_locator"
+    if "forbidden" in msg and ("basis" in msg or "topology" in msg or "assertion" in msg):
+        return "forbidden_basis_target"
+    if "foreign relation" in msg or "home-scoped" in msg:
+        return "option_b_foreign_write"
+    if "unsupported semantic artifact format" in msg:
+        return "unsupported_schema_format"
+    if "invalid ingestion slug" in msg:
+        return "invalid_slug"
+    if "schema" in msg or "validation" in msg or "required" in msg:
+        return "schema_validation_failed"
+    return default
+
+
+def _emit_products_hop(
+    emitter: Any,
+    *,
+    verb: str,
+    effort_id: str,
+    domain_id: str,
+    trace_id: str | None,
+    phase: str,
+    stage: str,
+    barrier_id: str | None = None,
+    reason_code: str | None = None,
+    rq1_residual_before: int | None = None,
+    rq1_residual_after: int | None = None,
+    wall_ns: int | None = None,
+    state_payload: Any = None,
+    outcome_status: str | None = None,
+) -> None:
+    active_emitter = emitter if emitter is not None else get_products_motion_emitter()
+    if active_emitter is None:
+        return
+    try:
+        payload_obj = state_payload if state_payload is not None else {"phase": phase, "barrier": barrier_id}
+        mod = _load_effort_motion_module()
+        digest = (
+            mod.canonical_state_digest(payload_obj)
+            if mod is not None
+            else hashlib.sha256(json.dumps(payload_obj, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+        )
+        active_emitter.record(
+            effort_id=effort_id,
+            event_verb=verb,
+            state_digest=digest,
+            domain_id=domain_id,
+            trace_id=trace_id,
+            phase=phase,
+            stage=stage,
+            barrier_id=barrier_id,
+            reason_code=reason_code,
+            rq1_residual_before=rq1_residual_before,
+            rq1_residual_after=rq1_residual_after,
+            step_wall_ns=wall_ns,
+            closure_verdict=outcome_status,
+        )
+    except Exception:
+        pass
 
 # Format -> (schema_name, hypergraph_id, predicate_edition, extension_key, semantic_role_locators)
 SCHEMA_REGISTRY: dict[str, dict[str, Any]] = {
@@ -229,46 +356,103 @@ def validate_artifact_payload(
     slug: str | None = None,
     schema_override: str | None = None,
     extra_basis: list[dict[str, Any]] | None = None,
+    motion_emitter: Any = None,
+    effort_id: str | None = None,
+    trace_id: str | None = None,
+    namespace: str = NAMESPACE,
 ) -> dict[str, Any]:
     """Validate an external semantic artifact against its Draft 2020-12 schema & anti-stub guards."""
-    fmt, entry = resolve_schema_entry(payload, schema_override=schema_override)
-    validate_products_payload(entry["schema_name"], payload)
-    if entry["schema_name"] == "products-journey-graph":
-        profile_journey_graph(payload)
-
-    # Verify every semantic role locator resolves to a non-null, non-stub extent.
-    envelope = {"content": payload}
-    for role, locator in entry["role_locators"].items():
-        require(not is_forbidden_stub_locator(locator), f"forbidden stub locator {locator!r} for role {role}")
-        val = extent(envelope, locator)
-        require(val is not None, f"role {role} resolved to null at {locator}")
-
-    # Validate optional cross-namespace basis pins strictly under Option-B + anti-stub + anti-circularity.
-    validated_basis: list[dict[str, str]] = []
-    for item in extra_basis or ():
-        require(isinstance(item, dict), "basis pin must be an object")
-        ns = item.get("namespace")
-        rec_id = item.get("id")
-        locator = item.get("locator")
-        require(isinstance(ns, str) and bool(ns.strip()), "basis pin missing namespace")
-        require(isinstance(rec_id, str) and bool(rec_id.strip()), "basis pin missing id")
-        require(not is_forbidden_basis_target(rec_id), f"forbidden basis target {ns}:{rec_id}")
-        require(not is_forbidden_stub_locator(locator), f"forbidden stub locator {locator!r}")
-        validated_basis.append({"namespace": ns.strip(), "id": rec_id.strip(), "locator": locator.strip()})
-
-    derived_slug = slug or str(
-        payload.get("journey_id")
-        or payload.get("graph_id")
-        or payload.get("cru_id")
-        or payload.get("product")
-        or entry["schema_name"]
+    raw_label = slug or (
+        str(payload.get("journey_id") or payload.get("graph_id") or payload.get("cru_id") or payload.get("format") or "artifact")
+        if isinstance(payload, dict)
+        else "artifact"
     )
-    clean_slug = sanitize_slug(derived_slug)
-    topology_id = f"{TOPOLOGY_PREFIX}{clean_slug}"
-    assertion_id = f"{ASSERTION_PREFIX}{clean_slug}-v1"
-    require(topology_id.startswith(TOPOLOGY_PREFIX), "topology record must use products-topology-* prefix")
-    require(assertion_id.startswith(ASSERTION_PREFIX), "assertion record must use products-assertion-* prefix")
+    eff_id = effort_id or f"products-validate:{raw_label}"
+    t0 = time.perf_counter_ns()
+    _emit_products_hop(
+        motion_emitter,
+        verb="hit_barrier",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=trace_id,
+        phase="validate_artifact_payload",
+        stage="validate",
+        barrier_id="schema_and_anti_stub",
+        rq1_residual_before=1,
+        state_payload={"slug": raw_label, "schema_override": schema_override},
+    )
+    try:
+        fmt, entry = resolve_schema_entry(payload, schema_override=schema_override)
+        validate_products_payload(entry["schema_name"], payload)
+        if entry["schema_name"] == "products-journey-graph":
+            profile_journey_graph(payload)
 
+        # Verify every semantic role locator resolves to a non-null, non-stub extent.
+        envelope = {"content": payload}
+        for role, locator in entry["role_locators"].items():
+            require(not is_forbidden_stub_locator(locator), f"forbidden stub locator {locator!r} for role {role}")
+            val = extent(envelope, locator)
+            require(val is not None, f"role {role} resolved to null at {locator}")
+
+        # Validate optional cross-namespace basis pins strictly under Option-B + anti-stub + anti-circularity.
+        validated_basis: list[dict[str, str]] = []
+        for item in extra_basis or ():
+            require(isinstance(item, dict), "basis pin must be an object")
+            ns = item.get("namespace")
+            rec_id = item.get("id")
+            locator = item.get("locator")
+            require(isinstance(ns, str) and bool(ns.strip()), "basis pin missing namespace")
+            require(isinstance(rec_id, str) and bool(rec_id.strip()), "basis pin missing id")
+            require(not is_forbidden_basis_target(rec_id), f"forbidden basis target {ns}:{rec_id}")
+            require(not is_forbidden_stub_locator(locator), f"forbidden stub locator {locator!r}")
+            validated_basis.append({"namespace": ns.strip(), "id": rec_id.strip(), "locator": locator.strip()})
+
+        derived_slug = slug or str(
+            payload.get("journey_id")
+            or payload.get("graph_id")
+            or payload.get("cru_id")
+            or payload.get("product")
+            or entry["schema_name"]
+        )
+        clean_slug = sanitize_slug(derived_slug)
+        topology_id = f"{TOPOLOGY_PREFIX}{clean_slug}"
+        assertion_id = f"{ASSERTION_PREFIX}{clean_slug}-v1"
+        require(topology_id.startswith(TOPOLOGY_PREFIX), "topology record must use products-topology-* prefix")
+        require(assertion_id.startswith(ASSERTION_PREFIX), "assertion record must use products-assertion-* prefix")
+    except Exception as exc:
+        _emit_products_hop(
+            motion_emitter,
+            verb="barrier_reject",
+            effort_id=eff_id,
+            domain_id=namespace,
+            trace_id=trace_id,
+            phase="validate_artifact_payload",
+            stage="validate",
+            barrier_id="schema_and_anti_stub",
+            reason_code=_classify_products_reason(exc, "schema_validation_failed"),
+            rq1_residual_before=1,
+            rq1_residual_after=1,
+            wall_ns=time.perf_counter_ns() - t0,
+            state_payload={"slug": raw_label, "error": type(exc).__name__},
+            outcome_status="rejected",
+        )
+        raise
+
+    _emit_products_hop(
+        motion_emitter,
+        verb="barrier_pass",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=trace_id,
+        phase="validate_artifact_payload",
+        stage="validate",
+        barrier_id="schema_and_anti_stub",
+        rq1_residual_before=1,
+        rq1_residual_after=0,
+        wall_ns=time.perf_counter_ns() - t0,
+        state_payload={"slug": clean_slug, "format": fmt, "hypergraph": entry["hypergraph"]},
+        outcome_status="passed",
+    )
     return {
         "valid": True,
         "format": fmt,
@@ -388,20 +572,91 @@ def ingest_semantic_artifact(
     extra_basis: list[dict[str, Any]] | None = None,
     now_iso: str | None = None,
     namespace: str = NAMESPACE,
+    motion_emitter: Any = None,
+    effort_id: str | None = None,
+    trace_id: str | None = None,
 ) -> dict[str, Any]:
     """Publish one validated semantic artifact + assertion and incrementally rebuild READY/DUAL incidence."""
     from tools import graph_publication as pub
 
-    require(
-        getattr(store, "publication_namespaces", None) == frozenset({namespace}),
-        f"store must be strictly home-scoped to {namespace!r}",
+    eff_label = slug or source_label
+    eff_id = effort_id or f"products-ingest:{eff_label}"
+    tr_id = trace_id or hashlib.sha256(f"{eff_id}:{time.time_ns()}".encode("utf-8")).hexdigest()[:32]
+    remaining = 4
+    run_t0 = time.perf_counter_ns()
+    _emit_products_hop(
+        motion_emitter,
+        verb="enter_node",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="ingest_semantic_artifact",
+        stage="ingestion",
+        rq1_residual_before=remaining,
+        state_payload={"source_label": source_label, "slug": slug, "schema_override": schema_override},
     )
+
+    t0 = time.perf_counter_ns()
+    _emit_products_hop(
+        motion_emitter,
+        verb="hit_barrier",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="verify_home_scope",
+        stage="option_b_barrier",
+        barrier_id="option_b_home_scope",
+        rq1_residual_before=remaining,
+    )
+    try:
+        require(
+            getattr(store, "publication_namespaces", None) == frozenset({namespace}),
+            f"store must be strictly home-scoped to {namespace!r}",
+        )
+    except Exception as exc:
+        _emit_products_hop(
+            motion_emitter,
+            verb="barrier_reject",
+            effort_id=eff_id,
+            domain_id=namespace,
+            trace_id=tr_id,
+            phase="verify_home_scope",
+            stage="option_b_barrier",
+            barrier_id="option_b_home_scope",
+            reason_code=_classify_products_reason(exc, "option_b_foreign_write"),
+            rq1_residual_before=remaining,
+            rq1_residual_after=remaining,
+            wall_ns=time.perf_counter_ns() - t0,
+            outcome_status="rejected",
+        )
+        raise
+    remaining -= 1
+    _emit_products_hop(
+        motion_emitter,
+        verb="barrier_pass",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="verify_home_scope",
+        stage="option_b_barrier",
+        barrier_id="option_b_home_scope",
+        rq1_residual_before=remaining + 1,
+        rq1_residual_after=remaining,
+        wall_ns=time.perf_counter_ns() - t0,
+        outcome_status="passed",
+    )
+
     validation = validate_artifact_payload(
         payload,
         slug=slug,
         schema_override=schema_override,
         extra_basis=extra_basis,
+        motion_emitter=motion_emitter,
+        effort_id=eff_id,
+        trace_id=tr_id,
+        namespace=namespace,
     )
+    remaining -= 1
     now = now_iso or datetime.now(timezone.utc).isoformat()
     registry, reg_digest = _ensure_registry(store, namespace)
     if hasattr(inc, "ensure_catalog_indexes"):
@@ -456,160 +711,266 @@ def ingest_semantic_artifact(
                 existing_owners[oid] = ent
 
     # 3. Compile & publish the new/revised products-assertion-* owner via Receiver.publish.
-    normalized_extra = [
-        {"namespace": str(b["namespace"]).strip(), "id": str(b["id"]).strip(), "locator": str(b["locator"]).strip()}
-        for b in (extra_basis or ())
-    ]
-    owner_spec = _compile_ingestion_assertion(
-        commit=commit,
-        now_iso=now,
-        validation=validation,
-        payload=payload,
-        source_label=source_label,
-        resolve_entry=resolve,
-        extra_basis=normalized_extra,
+    t_assert = time.perf_counter_ns()
+    _emit_products_hop(
+        motion_emitter,
+        verb="hit_barrier",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="publish_assertion",
+        stage="pack_verify_barrier",
+        barrier_id="assertion_pack_and_option_b_verify",
+        rq1_residual_before=remaining,
     )
-    specs = {owner_id: owner_spec}
-    selection = {
-        "namespace": namespace,
-        "registry": reg_digest,
-        "required_indexes": [SEMANTIC_INDEX],
-        "use": "joint",
-        "policy": ACCESS_POLICY,
-        "edition": 1,
-        "coverage": {"authority": namespace, "scope": COVERAGE_SCOPE},
-        "predecessor": None,
-        "owners": specs,
-    }
-    pin_digest = inc.digest([selection, registry])
-    receiver = Receiver(pub, selection, registry, lambda s, r: inc.digest([s, r]) == pin_digest)
-
-    all_owner_ids = sorted(set(existing_owners.keys()) | {owner_id})
-    intent_key = PREFIX + "intent"
-    intent_body = {
-        "edition_ref": f"managed-ai-domain-products@{commit}",
-        "intents": all_owner_ids,
-        "scope": COVERAGE_SCOPE,
-    }
-    prior_intent = store.get_record(namespace, intent_key)
-    put_derived_incidence(
-        store,
-        namespace,
-        [(intent_key, inc.encode(intent_body), prior_intent.version if prior_intent else 0)],
-    )
-    intent_entry = store.get_record(namespace, intent_key)
-    intent_guard = pub.ReadVersion(namespace, intent_key, intent_entry.version)
-
-    prior_owner = store.get_record(namespace, "records/" + owner_id)
-    prev_ver = prior_owner.version if prior_owner is not None else 0
-
-    def _authorize(ns, compiled_spec, token, sel):
-        require(ns == namespace and token == intent_entry and sel == selection, "bad grant")
-        return {
-            "exclusive": True,
-            "intent_guard": intent_guard,
-            "guards": [intent_guard],
-            "payload": inc.digest(compiled_spec),
-            "predecessor": prev_ver,
+    try:
+        normalized_extra = [
+            {"namespace": str(b["namespace"]).strip(), "id": str(b["id"]).strip(), "locator": str(b["locator"]).strip()}
+            for b in (extra_basis or ())
+        ]
+        owner_spec = _compile_ingestion_assertion(
+            commit=commit,
+            now_iso=now,
+            validation=validation,
+            payload=payload,
+            source_label=source_label,
+            resolve_entry=resolve,
+            extra_basis=normalized_extra,
+        )
+        specs = {owner_id: owner_spec}
+        selection = {
+            "namespace": namespace,
+            "registry": reg_digest,
+            "required_indexes": [SEMANTIC_INDEX],
+            "use": "joint",
+            "policy": ACCESS_POLICY,
+            "edition": 1,
+            "coverage": {"authority": namespace, "scope": COVERAGE_SCOPE},
+            "predecessor": None,
+            "owners": specs,
         }
+        pin_digest = inc.digest([selection, registry])
+        receiver = Receiver(pub, selection, registry, lambda s, r: inc.digest([s, r]) == pin_digest)
 
-    saved_owner = receiver.publish(
-        store,
-        owner_id,
-        resolve,
-        intent=intent_entry,
-        authorize=_authorize,
-        now=now,
+        all_owner_ids = sorted(set(existing_owners.keys()) | {owner_id})
+        intent_key = PREFIX + "intent"
+        intent_body = {
+            "edition_ref": f"managed-ai-domain-products@{commit}",
+            "intents": all_owner_ids,
+            "scope": COVERAGE_SCOPE,
+        }
+        prior_intent = store.get_record(namespace, intent_key)
+        put_derived_incidence(
+            store,
+            namespace,
+            [(intent_key, inc.encode(intent_body), prior_intent.version if prior_intent else 0)],
+        )
+        intent_entry = store.get_record(namespace, intent_key)
+        intent_guard = pub.ReadVersion(namespace, intent_key, intent_entry.version)
+
+        prior_owner = store.get_record(namespace, "records/" + owner_id)
+        prev_ver = prior_owner.version if prior_owner is not None else 0
+
+        def _authorize(ns, compiled_spec, token, sel):
+            require(ns == namespace and token == intent_entry and sel == selection, "bad grant")
+            return {
+                "exclusive": True,
+                "intent_guard": intent_guard,
+                "guards": [intent_guard],
+                "payload": inc.digest(compiled_spec),
+                "predecessor": prev_ver,
+            }
+
+        saved_owner = receiver.publish(
+            store,
+            owner_id,
+            resolve,
+            intent=intent_entry,
+            authorize=_authorize,
+            now=now,
+        )
+        existing_owners[owner_id] = saved_owner
+        cache[(namespace, saved_owner.key)] = saved_owner
+
+        # Verify Option-B home-only and zero stub locators on the published assertion.
+        owner_doc = native_record(saved_owner.value)
+        for pin in owner_doc["basis"]:
+            require(not is_forbidden_stub_locator(pin.get("locator")), "stub locator leaked")
+            require(not is_forbidden_basis_target(pin.get("id", "")), "forbidden basis target leaked")
+        for rel in owner_doc["relations"]:
+            require(
+                ":" not in rel["target"] or rel["target"].startswith(namespace + ":"),
+                f"foreign relation leaked: {rel['target']}",
+            )
+    except Exception as exc:
+        _emit_products_hop(
+            motion_emitter,
+            verb="barrier_reject",
+            effort_id=eff_id,
+            domain_id=namespace,
+            trace_id=tr_id,
+            phase="publish_assertion",
+            stage="pack_verify_barrier",
+            barrier_id="assertion_pack_and_option_b_verify",
+            reason_code=_classify_products_reason(exc, "assertion_pack_verify_failed"),
+            rq1_residual_before=remaining,
+            rq1_residual_after=remaining,
+            wall_ns=time.perf_counter_ns() - t_assert,
+            outcome_status="rejected",
+        )
+        raise
+    remaining -= 1
+    _emit_products_hop(
+        motion_emitter,
+        verb="barrier_pass",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="publish_assertion",
+        stage="pack_verify_barrier",
+        barrier_id="assertion_pack_and_option_b_verify",
+        rq1_residual_before=remaining + 1,
+        rq1_residual_after=remaining,
+        wall_ns=time.perf_counter_ns() - t_assert,
+        state_payload={"assertion_owner_id": owner_id, "assertion_version": saved_owner.version},
+        outcome_status="passed",
     )
-    existing_owners[owner_id] = saved_owner
-    cache[(namespace, saved_owner.key)] = saved_owner
 
     # 4. Incrementally update products-incidence/v1/inventory & rebuild READY/DUAL watermark.
-    inventory_occ = [inc.occurrence(existing_owners[oid], pub) for oid in all_owner_ids]
-    inv_key = PREFIX + "inventory"
-    prior_inv_fresh = store.get_record(namespace, inv_key)
-    put_derived_incidence(
-        store,
-        namespace,
-        [(inv_key, inc.encode(inventory_occ), prior_inv_fresh.version if prior_inv_fresh else 0)],
+    t_idx = time.perf_counter_ns()
+    _emit_products_hop(
+        motion_emitter,
+        verb="hit_barrier",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="reindex_incidence",
+        stage="incidence_barrier",
+        barrier_id="incidence_reindex",
+        rq1_residual_before=remaining,
     )
-    inv_entry = store.get_record(namespace, inv_key)
+    try:
+        inventory_occ = [inc.occurrence(existing_owners[oid], pub) for oid in all_owner_ids]
+        inv_key = PREFIX + "inventory"
+        prior_inv_fresh = store.get_record(namespace, inv_key)
+        put_derived_incidence(
+            store,
+            namespace,
+            [(inv_key, inc.encode(inventory_occ), prior_inv_fresh.version if prior_inv_fresh else 0)],
+        )
+        inv_entry = store.get_record(namespace, inv_key)
 
-    pack = inc.Pack(
-        PREFIX,
-        WIRE,
-        DECODER,
-        lambda row: row["content"]["groups"],
-        lambda row, res: (
-            receiver.verify(row, res) if row["id"] == owner_id else _verify_clean_owner(row, res)
-        ),
-        frozenset({SEMANTIC_INDEX}),
-    )
-    probe = store.retained_graph_postings(
-        namespace, SEMANTIC_INDEX, b"probe", direction="In", limit=1, max_bytes=65536
-    )
-    generation = str(probe["storage_epoch"])
-    inv_guard = pub.ReadVersion(namespace, inv_key, inv_entry.version)
-    mount = inc.Mount(
-        namespace,
-        COVERAGE_SCOPE,
-        reg_digest,
-        ACCESS_POLICY,
-        generation,
-        inv_entry.version,
-        tuple(inventory_occ),
-        (inv_guard,),
-    )
-
-    def _check_cut(m):
-        live = store.get_record(namespace, inv_key)
-        return live is not None and live.version == inv_entry.version and live.value == inc.encode(m.inventory)
-
-    def _parity(m, expected):
-        cut = {
-            "generation": generation,
-            "complete_through": inv_entry.version,
-            "position": inv_entry.version,
-        }
-        return {
-            "source_cut": inv_entry.version,
-            "generation": generation,
-            "mode": m.mode,
-            "complete": True,
-            "legacy_equal": True,
-            "answers_equal": True,
-            "denials_equal": True,
-            "index_cuts": {SEMANTIC_INDEX: cut},
-            "legacy_cut": cut,
-            "stream": inc.digest([[k, sha256_bytes(e.metadata)] for k, e in expected]),
-        }
-
-    projection = inc.Projection(
-        store,
-        mount,
-        _check_cut,
-        _parity,
-        publication=pub,
-        pack=pack,
-        retained_basis=lambda _occ: resolve,
-    )
-    wm_key = projection.watermark
-    prior_wm = store.get_record(namespace, wm_key)
-    fence = projection.fence(expected=prior_wm.version if prior_wm else None)
-    projection.build(fence)
-    watermark_entry, edges = projection.read()
-
-    # Verify Option-B home-only and zero stub locators on the published assertion.
-    owner_doc = native_record(saved_owner.value)
-    for pin in owner_doc["basis"]:
-        require(not is_forbidden_stub_locator(pin.get("locator")), "stub locator leaked")
-        require(not is_forbidden_basis_target(pin.get("id", "")), "forbidden basis target leaked")
-    for rel in owner_doc["relations"]:
-        require(
-            ":" not in rel["target"] or rel["target"].startswith(namespace + ":"),
-            f"foreign relation leaked: {rel['target']}",
+        pack = inc.Pack(
+            PREFIX,
+            WIRE,
+            DECODER,
+            lambda row: row["content"]["groups"],
+            lambda row, res: (
+                receiver.verify(row, res) if row["id"] == owner_id else _verify_clean_owner(row, res)
+            ),
+            frozenset({SEMANTIC_INDEX}),
+        )
+        probe = store.retained_graph_postings(
+            namespace, SEMANTIC_INDEX, b"probe", direction="In", limit=1, max_bytes=65536
+        )
+        generation = str(probe["storage_epoch"])
+        inv_guard = pub.ReadVersion(namespace, inv_key, inv_entry.version)
+        mount = inc.Mount(
+            namespace,
+            COVERAGE_SCOPE,
+            reg_digest,
+            ACCESS_POLICY,
+            generation,
+            inv_entry.version,
+            tuple(inventory_occ),
+            (inv_guard,),
         )
 
+        def _check_cut(m):
+            live = store.get_record(namespace, inv_key)
+            return live is not None and live.version == inv_entry.version and live.value == inc.encode(m.inventory)
+
+        def _parity(m, expected):
+            cut = {
+                "generation": generation,
+                "complete_through": inv_entry.version,
+                "position": inv_entry.version,
+            }
+            return {
+                "source_cut": inv_entry.version,
+                "generation": generation,
+                "mode": m.mode,
+                "complete": True,
+                "legacy_equal": True,
+                "answers_equal": True,
+                "denials_equal": True,
+                "index_cuts": {SEMANTIC_INDEX: cut},
+                "legacy_cut": cut,
+                "stream": inc.digest([[k, sha256_bytes(e.metadata)] for k, e in expected]),
+            }
+
+        projection = inc.Projection(
+            store,
+            mount,
+            _check_cut,
+            _parity,
+            publication=pub,
+            pack=pack,
+            retained_basis=lambda _occ: resolve,
+        )
+        wm_key = projection.watermark
+        prior_wm = store.get_record(namespace, wm_key)
+        fence = projection.fence(expected=prior_wm.version if prior_wm else None)
+        projection.build(fence)
+        watermark_entry, edges = projection.read()
+    except Exception as exc:
+        _emit_products_hop(
+            motion_emitter,
+            verb="barrier_reject",
+            effort_id=eff_id,
+            domain_id=namespace,
+            trace_id=tr_id,
+            phase="reindex_incidence",
+            stage="incidence_barrier",
+            barrier_id="incidence_reindex",
+            reason_code=_classify_products_reason(exc, "incidence_reindex_failed"),
+            rq1_residual_before=remaining,
+            rq1_residual_after=remaining,
+            wall_ns=time.perf_counter_ns() - t_idx,
+            outcome_status="rejected",
+        )
+        raise
+    remaining -= 1
+    _emit_products_hop(
+        motion_emitter,
+        verb="barrier_pass",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="reindex_incidence",
+        stage="incidence_barrier",
+        barrier_id="incidence_reindex",
+        rq1_residual_before=remaining + 1,
+        rq1_residual_after=remaining,
+        wall_ns=time.perf_counter_ns() - t_idx,
+        state_payload={"projected_edges": len(edges), "watermark_version": watermark_entry.version},
+        outcome_status="passed",
+    )
+
+    _emit_products_hop(
+        motion_emitter,
+        verb="settle",
+        effort_id=eff_id,
+        domain_id=namespace,
+        trace_id=tr_id,
+        phase="ingest_semantic_artifact",
+        stage="settled",
+        rq1_residual_before=remaining,
+        rq1_residual_after=0,
+        wall_ns=time.perf_counter_ns() - run_t0,
+        state_payload={"topology_record_id": topology_id, "assertion_owner_id": owner_id, "projected_edges": len(edges)},
+        outcome_status="settled",
+    )
     return {
         "ingested": True,
         "namespace": namespace,
