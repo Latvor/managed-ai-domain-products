@@ -13,6 +13,7 @@
   ],
   "witness_record": "records/products-claim-health-v2",
   "materializer_module": "signals.products_hypergraph_standup",
+  "ingestion_cli": "signals.products_semantic_ingestion",
   "health_module": "signals.products_health",
   "selected_writes_boundary": "home-only Option-B: all cross-namespace basis pins stay in repo-managed-ai-domain-products with zero foreign writes",
   "triad_channels": [
@@ -28,7 +29,10 @@
     "/content/assignee",
     "/content/created_at",
     "/content/updated_at",
-    "/content/date"
+    "/content/date",
+    "/content/path",
+    "/content/artifact_id",
+    "/content/title"
   ],
   "graphs": {
     "P_Journey": {

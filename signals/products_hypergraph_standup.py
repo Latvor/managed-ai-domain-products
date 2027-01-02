@@ -76,6 +76,9 @@ _METADATA_ONLY_FIELDS: frozenset[str] = frozenset({
     "created_at",
     "updated_at",
     "date",
+    "path",
+    "artifact_id",
+    "title",
     "schema",
     "recorded_utc",
     "recorded_at",
@@ -133,7 +136,6 @@ _SEMANTIC_FIELD_PRIORITY: tuple[str, ...] = (
     "limits",
     "description",
     "summary",
-    "title",
 )
 
 EXISTING_CLEAN_OWNERS: tuple[str, ...] = (
@@ -1059,7 +1061,7 @@ def build_standup_specs(
                 boundary="home-only Option-B; zero writes to latvor-product",
                 role_bindings={
                     "prior_state": [("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "/content/as_it_stands", "obligation")],
-                    "intended_job": [("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "/content/title", "obligation")],
+                    "intended_job": [("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "/content/in_short", "obligation")],
                     "actor": [("latvor-product", "contract-latvor-model-access-20261225", "/content/by_audience", "design-contract")],
                     "authorization": [("latvor-product", "contract-latvor-model-access-20261225", "/content/rules", "design-contract")],
                     "route": [("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "/content/order", "obligation")],
@@ -1285,7 +1287,7 @@ def build_standup_specs(
                 inventory_name="latvor-and-products-promises",
                 boundary="home-only Option-B; zero writes to operational namespaces",
                 role_bindings={
-                    "product_identity": [("latvor-product", "surface-shared-workspace-canvas", "/content/title", "product-design-surface")],
+                    "product_identity": [("latvor-product", "surface-shared-workspace-canvas", "/content/route", "product-design-surface")],
                     "capability": [("latvor-product", "contract-latvor-model-access-20261225", "/content/promise", "design-contract")],
                     "beneficiary": [("latvor-product", "contract-latvor-model-access-20261225", "/content/by_audience", "design-contract")],
                     "need": [("oulipoly-research-studies", "study-wave392a-unfamiliar-reader-clarity-agency-benefit-20261224", "/content/question", "study")],
@@ -1377,7 +1379,7 @@ def build_standup_specs(
                 inventory_name="latvor-launch-and-release-queue",
                 boundary="home-only Option-B; separates candidate, promoted, and served variants",
                 role_bindings={
-                    "capability_release": [("repo-managed-ai-domain-products", "mod-products_capability_release-py", "/content/path", "code-module")],
+                    "capability_release": [("repo-managed-ai-domain-products", "mod-products_capability_release-py", "/content/enrichment", "code-module")],
                     "build": [("latvor-product", "index-latvor-release-points-and-dev-patch-queue-20261225", "/content/counts", "operational-readiness-index")],
                     "evidence": [
                         ("latvor-product", "observation-latvor-ing-2501-rows-behind-the-two-lists-on-todays-mains-20261227", "/content/in_short", "observation"),
@@ -1516,15 +1518,15 @@ def build_standup_specs(
                 boundary="home-only Option-B: cross-namespace basis pins emit zero foreign relations/writes",
                 role_bindings={
                     "display_claim": [("latvor-communication", "decision-p2767-communication-and-products-share-the-meaning-and-keep-their-own-verdicts-20261231", "/content/answer", "decision")],
-                    "promise": [("oulipoly-products", "obligation-business-demand-intake-20261225", "/content/title", "obligation")],
-                    "served_variant": [("repo-code-review-workflows", "mod-architecture_health-catalogue-json", "/content/path", "code-module")],
+                    "promise": [("oulipoly-products", "obligation-business-demand-intake-20261225", "/content/trigger_and_action", "obligation")],
+                    "served_variant": [("repo-code-review-workflows", "mod-architecture_health-catalogue-json", "/content/enrichment", "code-module")],
                     "audience": [("oulipoly-communication", "00-start-here", "/content/in_short", "front-page")],
-                    "evidence_opportunity": [("repo-managed-ai-domain-presentation", "mod-presentation_surface_profiler-py", "/content/path", "code-module")],
-                    "criterion": [("repo-managed-ai-domain-business", "mod-bindings-binding-json", "/content/path", "code-module")],
+                    "evidence_opportunity": [("repo-managed-ai-domain-presentation", "mod-presentation_surface_profiler-py", "/content/enrichment", "code-module")],
+                    "criterion": [("repo-managed-ai-domain-business", "mod-bindings-binding-json", "/content/enrichment", "code-module")],
                     "comparator": [("latvor-business-operations", "business-commercial-probing-graph-latvor", "/content/owner", "business-commercial-probing-graph")],
                     "decision": [("latvor-product", "decision-latvor-products-and-communication-share-the-meaning-and-keep-their-own-verdicts-20261231", "/content/answer", "decision")],
                     "discrepancy": [("latvor-communication", "obligation-latvor-journey-handoff-to-products-20261225", "/content/in_short", "obligation")],
-                    "return_due": [("repo-managed-ai-domain-products", "mod-products_incidence-py", "/content/path", "code-module")],
+                    "return_due": [("repo-managed-ai-domain-products", "mod-products_incidence-py", "/content/enrichment", "code-module")],
                 },
                 resolve_entry=resolve_entry,
                 now_iso=now_iso,

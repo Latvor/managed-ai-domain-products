@@ -25,9 +25,11 @@ _FORBIDDEN_BASIS_EXACT = frozenset({
     "mv-main-manifest",
     "health-witness",
     "graph-health-witness",
+    "products-hypergraph-standup",
+    "products-graph-standup",
 })
 _FORBIDDEN_BASIS_RE = re.compile(
-    r"(?:^|-)(?:health-witness|claim-health|incidence-premise|incidence-operand)(?:$|-)"
+    r"(?:^|-)(?:health-witness|claim-health|incidence-premise|incidence-operand|standup)(?:$|-)"
 )
 FORBIDDEN_STUB_LOCATORS = frozenset({
     "/content/by",
@@ -38,6 +40,9 @@ FORBIDDEN_STUB_LOCATORS = frozenset({
     "/content/created_at",
     "/content/updated_at",
     "/content/date",
+    "/content/path",
+    "/content/artifact_id",
+    "/content/title",
 })
 
 

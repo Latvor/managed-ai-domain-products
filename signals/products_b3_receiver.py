@@ -20,9 +20,12 @@ from managed_ai_information.store import domain_api
 from managed_ai_information.store.domain_api import ReadVersion, native_record
 
 from products_b3 import DUTIES, STRUCTURE, WITNESS, declaration as check_declaration
+from products_claim_gate import valid_agency_remit
 from products_incidence import (
-    DECODER, PREFIX, WIRE, is_forbidden_basis_target, is_forbidden_stub_locator,
+    DECODER, FAMILIES, PREFIX, WIRE, is_forbidden_basis_target, is_forbidden_stub_locator,
 )
+from products_journey_profiler import TRIAD_CHANNELS, profile_journey_graph
+from products_occurrences import validate_products_payload
 
 NAMESPACE = "repo-managed-ai-domain-products"
 MANIFEST = "codegraph-main-manifest"
@@ -919,7 +922,66 @@ class AuthenticatedProductsB3Receiver:
             "b3-P4-T": p4_t,
         }
 
-    def _eval_p1(self, content: dict, inc_state: dict) -> dict[str, dict[str, dict]]:
+    def _eval_assertion_intervals(
+        self,
+        predicate: str,
+        family: str,
+        assertions: list[dict],
+        inc_state: dict,
+        now: datetime,
+    ) -> dict[str, dict]:
+        """Evaluate temporal effective_interval, retraction, and basis currency for a family."""
+        duty_name = f"{predicate.split('.')[1].split('/')[0]}-assertion-interval"
+        src_t = f"{predicate}:interval"
+        if not assertions or inc_state["currency_gaps"]:
+            reason = (
+                "; ".join(inc_state["currency_gaps"])
+                if inc_state["currency_gaps"]
+                else f"no live {predicate} assertions in incidence inventory"
+            )
+            return {duty_name: _hold_duty(src_t, "interval", f"{family}-T", reason)}
+        exp_t, act_t, adv_t, gaps_t = [], [], [], []
+        for idx, row in enumerate(assertions):
+            a = row["assertion"]
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            retract = (a.get("supersession_or_retraction") or {}).get("action") == "retracts"
+            interval = a.get("effective_interval") or {}
+            start_raw = interval.get("from")
+            until_raw = interval.get("until")
+            interval_ok = False
+            try:
+                start = datetime.fromisoformat(start_raw)
+                end = datetime.fromisoformat(until_raw) if until_raw is not None else None
+                if start.tzinfo is not None and start <= now and (end is None or now < end):
+                    interval_ok = True
+                elif start.tzinfo is not None and start > now:
+                    gaps_t.append(f"{row['owner_id']} effective_interval starts in future")
+                else:
+                    adv_t.append(f"{row['owner_id']} effective_interval expired or naive")
+            except (TypeError, ValueError):
+                adv_t.append(f"{row['owner_id']} malformed effective_interval")
+            if retract:
+                adv_t.append(f"{row['owner_id']} assertion retracted")
+            if row["stale"]:
+                gaps_t.append(f"{row['owner_id']} basis pins stale")
+            exp_t.append(_item(a_src, "effective_active", idx, "+", "temporal", f"{family}-T", [True, False]))
+            act_t.append(_item(a_src, "effective_active", idx, "+", "temporal", f"{family}-T", [interval_ok, retract]))
+        if adv_t:
+            return {duty_name: _duty(exp_t, act_t, adverse=adv_t, gaps=gaps_t)}
+        if gaps_t:
+            return {duty_name: _hold_duty(src_t, "interval", f"{family}-T", "; ".join(gaps_t))}
+        return {duty_name: _duty(exp_t, act_t)}
+
+    @staticmethod
+    def _required_roles(predicate: str) -> set[str]:
+        return {
+            token
+            for part in FAMILIES[predicate]
+            for token in part.split()
+            if not token.endswith("*")
+        }
+
+    def _eval_p1(self, content: dict, inc_state: dict, now: datetime) -> dict[str, dict[str, dict]]:
         gated = self._family_gate("P1", "products.promises/1", inc_state)
         if gated is not None:
             return gated
@@ -948,54 +1010,118 @@ class AuthenticatedProductsB3Receiver:
         }
 
         p1_assertions = inc_state["assertions_by_predicate"].get("products.promises/1", [])
-        if not p1_assertions:
-            p1_c = {
-                "promises-capability-coverage": _hold_duty(
-                    "products.promises/1", "coverage", "P1-C",
-                    "no products.promises/1 assertions materialized in products-incidence/v1",
-                )
-            }
+        req_roles = self._required_roles("products.promises/1")
+
+        # b3-P1-C: Promise role & standing handoff coverage over live products.promises/1 assertions.
+        exp_c, act_c, adv_c = [], [], []
+        for idx, row in enumerate(p1_assertions):
+            a = row["assertion"]
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            unresolved = (a.get("typed_parameters") or {}).get("unresolved") or []
+            bound_roles = {s.get("role") for s in (a.get("ordered_slots") or ()) if isinstance(s, dict)}
+            missing_roles = sorted(req_roles - bound_roles)
+            if unresolved:
+                adv_c.append(f"unresolved promise roles in {row['owner_id']}: {len(unresolved)}")
+            if missing_roles:
+                adv_c.append(f"missing required promise roles in {row['owner_id']}: {', '.join(missing_roles)}")
+            exp_c.append(_item(a_src, "roles_complete", idx, "+", "coverage", "P1-C", [0, []]))
+            act_c.append(_item(a_src, "roles_complete", idx, "+", "coverage", "P1-C", [len(unresolved), missing_roles]))
+        op_pd = (content.get("operational") or {}).get("oulipoly-products") or {}
+        if op_pd:
+            handoff_ok = op_pd.get("linked") is True and op_pd.get("drift") == []
+            exp_c.append(_item("oulipoly-products", "standing_handoffs", len(p1_assertions), "+", "coverage", "P1-C", True))
+            act_c.append(_item("oulipoly-products", "standing_handoffs", len(p1_assertions), "+", "coverage", "P1-C", handoff_ok))
+            if not handoff_ok:
+                adv_c.append("oulipoly-products standing handoff drift or unlinked")
+        p1_c = {"promises-capability-coverage": _duty(exp_c, act_c, adverse=adv_c)}
+
+        # b3-P1-J: Joint feasibility over embedded promise-obligation and surface-fiber graphs.
+        exp_j, act_j, adv_j = [], [], []
+        checked_graphs = 0
+        for row in p1_assertions:
+            ext = row["assertion"].get("extensions") or {}
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            po_graph = ext.get("promise_obligation_graph")
+            if po_graph is not None:
+                checked_graphs += 1
+                po_ok = True
+                try:
+                    validate_products_payload("products-promise-obligation-graph", po_graph)
+                    for item in po_graph.get("promises") or ():
+                        if not valid_agency_remit(item.get("agency_remit") or {}):
+                            po_ok = False
+                            adv_j.append(f"invalid agency_remit in {row['owner_id']}:{item.get('promise_id')}")
+                except Exception as exc:
+                    po_ok = False
+                    adv_j.append(f"invalid promise_obligation_graph in {row['owner_id']}: {exc}")
+                exp_j.append(_item(a_src, "promise_obligation_graph", checked_graphs, "+", "joint", "P1-J", True))
+                act_j.append(_item(a_src, "promise_obligation_graph", checked_graphs, "+", "joint", "P1-J", po_ok))
+            sf_graph = ext.get("surface_fiber_graph")
+            if sf_graph is not None:
+                checked_graphs += 1
+                sf_ok = True
+                try:
+                    validate_products_payload("products-surface-fiber-graph", sf_graph)
+                    if not all(f.get("verdicts_independent") is True for f in sf_graph.get("fibers") or ()):
+                        sf_ok = False
+                        adv_j.append(f"collapsed Products/Communication verdict in {row['owner_id']}")
+                except Exception as exc:
+                    sf_ok = False
+                    adv_j.append(f"invalid surface_fiber_graph in {row['owner_id']}: {exc}")
+                exp_j.append(_item(a_src, "surface_fiber_graph", checked_graphs, "+", "joint", "P1-J", True))
+                act_j.append(_item(a_src, "surface_fiber_graph", checked_graphs, "+", "joint", "P1-J", sf_ok))
+        if checked_graphs == 0:
             p1_j = {
                 "promises-joint-assignment": _hold_duty(
                     "products.promises/1", "joint", "P1-J",
-                    "awaiting products-capability-scope and products-auth-profile assertions",
-                )
-            }
-            p1_t = {
-                "promises-effective-interval": _hold_duty(
-                    "products.promises/1", "temporal", "P1-T",
-                    "no products.promises/1 assertions with effective_interval materialized",
+                    "no schema-validated promise-obligation or surface-fiber graphs attached to products.promises/1 assertions",
                 )
             }
         else:
-            # Future path: once products.promises/1 assertions are materialized, still keep HOLD
-            # until capability-scope & auth-profile verifiers are explicitly implemented.
-            p1_c = {
-                "promises-capability-coverage": _hold_duty(
-                    "products.promises/1", "coverage", "P1-C",
-                    "products.promises/1 coverage verifier awaiting capability-scope inventory",
+            p1_j = {"promises-joint-assignment": _duty(exp_j, act_j, adverse=adv_j)}
+
+        # b3-P1-V: Honest verdict (unmet obligations -> FAIL; unmeasured human comprehension or open obligations -> HOLD).
+        comp = w392.get("reader_comprehension")
+        unmet_obls, open_obls = [], []
+        for row in p1_assertions:
+            po_graph = (row["assertion"].get("extensions") or {}).get("promise_obligation_graph") or {}
+            for obl in po_graph.get("surface_obligations") or ():
+                st = obl.get("standing")
+                if st == "unmet":
+                    unmet_obls.append(f"{row['owner_id']}:{obl.get('obligation_id')}")
+                elif st in ("open", "hold"):
+                    open_obls.append(f"{row['owner_id']}:{obl.get('obligation_id')}")
+        if unmet_obls:
+            p1_v = {
+                "wave-392a-reader-comprehension": _duty(
+                    [_item("products.promises/1:obligations", "standing", 0, "+", "verdict", "P1-V", [])],
+                    [_item("products.promises/1:obligations", "standing", 0, "+", "verdict", "P1-V", unmet_obls)],
+                    adverse=[f"unmet surface obligations: {', '.join(unmet_obls)}"],
                 )
             }
-            p1_j = {
-                "promises-joint-assignment": _hold_duty(
-                    "products.promises/1", "joint", "P1-J",
-                    "products.promises/1 joint verifier awaiting auth-profile inventory",
+        elif comp != "measured" or open_obls:
+            reasons = []
+            if comp != "measured":
+                reasons.append(f"reader_comprehension={comp!r} (human comprehension evidence absent)")
+            if open_obls:
+                reasons.append(f"open surface obligations: {', '.join(open_obls)}")
+            p1_v = {
+                "wave-392a-reader-comprehension": _hold_duty(
+                    "products.promises/1:Wave-392A", "reader_comprehension", "P1-V",
+                    "; ".join(reasons),
                 )
             }
-            p1_t = {
-                "promises-effective-interval": _hold_duty(
-                    "products.promises/1", "temporal", "P1-T",
-                    "products.promises/1 temporal verifier awaiting capability-scope inventory",
+        else:
+            p1_v = {
+                "wave-392a-reader-comprehension": _duty(
+                    [_item("products.promises/1:Wave-392A", "reader_comprehension", 0, "+", "verdict", "P1-V", "measured")],
+                    [_item("products.promises/1:Wave-392A", "reader_comprehension", 0, "+", "verdict", "P1-V", comp)],
                 )
             }
 
-        comp = w392.get("reader_comprehension")
-        p1_v = {
-            "wave-392a-reader-comprehension": _hold_duty(
-                "products.promises/1:Wave-392A", "reader_comprehension", "P1-V",
-                f"reader_comprehension={comp!r} (human comprehension evidence absent)",
-            )
-        }
+        # b3-P1-T: Temporal & currency boundary for products.promises/1 assertions.
+        p1_t = self._eval_assertion_intervals("products.promises/1", "P1", p1_assertions, inc_state, now)
+
         return {
             "b3-P1-B": p1_b,
             "b3-P1-C": p1_c,
@@ -1004,18 +1130,152 @@ class AuthenticatedProductsB3Receiver:
             "b3-P1-T": p1_t,
         }
 
-    def _eval_p2(self, inc_state: dict) -> dict[str, dict[str, dict]]:
+    def _eval_p2(self, content: dict, inc_state: dict, now: datetime) -> dict[str, dict[str, dict]]:
         gated = self._family_gate("P2", "products.travels/1", inc_state)
         if gated is not None:
             return gated
-        return {
-            f"b3-P2-{dim}": {
-                f"travels-journey-{dim.lower()}": _hold_duty(
-                    "products.travels/1", f"journey_{dim.lower()}", f"P2-{dim}",
-                    "products.travels/1 journey verifier awaiting live journey episodes",
+        p2_assertions = inc_state["assertions_by_predicate"].get("products.travels/1", [])
+        req_roles = self._required_roles("products.travels/1")
+
+        # b3-P2-B: Binding & provenance of live products.travels/1 assertions and embedded journey graphs.
+        exp_b, act_b, adv_b = [], [], []
+        for idx, row in enumerate(p2_assertions):
+            a = row["assertion"]
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            bound_roles = {s.get("role") for s in (a.get("ordered_slots") or ()) if isinstance(s, dict)}
+            missing_roles = sorted(req_roles - bound_roles)
+            has_prov = bool(a.get("provenance_occurrences"))
+            jg = (a.get("extensions") or {}).get("journey_graph")
+            jg_ok = True
+            if jg is not None:
+                try:
+                    validate_products_payload("products-journey-graph", jg)
+                    profile_journey_graph(jg)
+                except Exception as exc:
+                    jg_ok = False
+                    adv_b.append(f"invalid journey_graph in {row['owner_id']}: {exc}")
+            if missing_roles:
+                adv_b.append(f"missing required travel roles in {row['owner_id']}: {', '.join(missing_roles)}")
+            if not has_prov:
+                adv_b.append(f"missing provenance_occurrences in {row['owner_id']}")
+            exp_b.append(_item(a_src, "travel_binding", idx, "+", "binding", "P2-B", [[], True, True]))
+            act_b.append(_item(a_src, "travel_binding", idx, "+", "binding", "P2-B", [missing_roles, has_prov, jg_ok]))
+        p2_b = {"travels-journey-binding": _duty(exp_b, act_b, adverse=adv_b)}
+
+        # b3-P2-C: Route & products-journey-graph/1 coverage (unresolved roles -> FAIL; zero journey graphs -> HOLD).
+        exp_c, act_c, adv_c = [], [], []
+        wired_or_embedded = 0
+        for idx, row in enumerate(p2_assertions):
+            a = row["assertion"]
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            unresolved = (a.get("typed_parameters") or {}).get("unresolved") or []
+            if unresolved:
+                adv_c.append(f"unresolved travel roles in {row['owner_id']}: {len(unresolved)}")
+            ext = a.get("extensions") or {}
+            has_journey = bool(ext.get("journey_graph") or ext.get("wired_journey_records"))
+            owner_pair = inc_state["owners"].get((NAMESPACE, row["owner_id"]))
+            if not has_journey and owner_pair is not None:
+                owner_doc = owner_pair[1]
+                for pin in owner_doc.get("basis") or ():
+                    if str(pin.get("id", "")).startswith("journey-"):
+                        has_journey = True
+                        break
+            if has_journey:
+                wired_or_embedded += 1
+            exp_c.append(_item(a_src, "unresolved_slots", idx, "+", "coverage", "P2-C", 0))
+            act_c.append(_item(a_src, "unresolved_slots", idx, "+", "coverage", "P2-C", len(unresolved)))
+        if adv_c:
+            p2_c = {"travels-journey-coverage": _duty(exp_c, act_c, adverse=adv_c)}
+        elif wired_or_embedded == 0:
+            p2_c = {
+                "travels-journey-coverage": _hold_duty(
+                    "products.travels/1", "journey_c", "P2-C",
+                    "no products-journey-graph/1 records wired or embedded in products.travels/1 assertions",
                 )
             }
-            for dim in "BCJVT"
+        else:
+            p2_c = {"travels-journey-coverage": _duty(exp_c, act_c)}
+
+        # b3-P2-J: Joint feasibility via Triad-channel journey profiling (C_journey, C_graph, C_fidelity).
+        exp_j, act_j, adv_j = [], [], []
+        profiled_count = 0
+        for row in p2_assertions:
+            jg = (row["assertion"].get("extensions") or {}).get("journey_graph")
+            if jg is None:
+                continue
+            profiled_count += 1
+            a_src = f"{NAMESPACE}:{row['owner_id']}@{row['owner_version']}"
+            triad_ok = set((jg.get("triad_contract") or {}).get("channels") or ()) == set(TRIAD_CHANNELS)
+            prof_ok = False
+            try:
+                prof = profile_journey_graph(jg)
+                prof_ok = isinstance(prof, dict) and prof.get("journey_id") == jg.get("journey_id")
+            except Exception as exc:
+                adv_j.append(f"journey profiler failed on {row['owner_id']}: {exc}")
+            if not triad_ok:
+                adv_j.append(f"incomplete triad channels on {row['owner_id']}")
+            exp_j.append(_item(a_src, "journey_triad_feasible", profiled_count, "+", "joint", "P2-J", [True, True]))
+            act_j.append(_item(a_src, "journey_triad_feasible", profiled_count, "+", "joint", "P2-J", [triad_ok, prof_ok]))
+        if profiled_count == 0:
+            p2_j = {
+                "travels-journey-joint": _hold_duty(
+                    "products.travels/1", "journey_j", "P2-J",
+                    "no profiled products-journey-graph/1 documents attached to products.travels/1 assertions",
+                )
+            }
+        else:
+            p2_j = {"travels-journey-joint": _duty(exp_j, act_j, adverse=adv_j)}
+
+        # b3-P2-V: Honest journey verdict against live Wave-276A/297A & UX journey outcomes (zero fake greens).
+        w276 = (content.get("tertiary") or {}).get("Wave-276A") or {}
+        w297 = (content.get("tertiary") or {}).get("Wave-297A") or {}
+        ux = (content.get("operational") or {}).get("oulipoly-products-ux") or {}
+        outcomes = w276.get("outcomes") or {}
+        not_met = sorted(k for k, v in outcomes.items() if v == "not met")
+        unmeasured = sorted(k for k, v in outcomes.items() if v == "not known")
+        drift = sorted(w297.get("drift") or [])
+        open_rows = sorted(w297.get("open") or [])
+        ux_unmet = list(ux.get("unmet") or [])
+        src_v = "products.travels/1:live-journeys"
+        exp_v = [
+            _item(src_v, "wave_276a_not_met", 0, "+", "verdict", "P2-V", []),
+            _item(src_v, "wave_297a_drift", 1, "+", "verdict", "P2-V", []),
+            _item(src_v, "wave_297a_open", 2, "+", "verdict", "P2-V", []),
+            _item(src_v, "ux_unmet", 3, "+", "verdict", "P2-V", []),
+        ]
+        act_v = [
+            _item(src_v, "wave_276a_not_met", 0, "+", "verdict", "P2-V", not_met),
+            _item(src_v, "wave_297a_drift", 1, "+", "verdict", "P2-V", drift),
+            _item(src_v, "wave_297a_open", 2, "+", "verdict", "P2-V", open_rows),
+            _item(src_v, "ux_unmet", 3, "+", "verdict", "P2-V", ux_unmet),
+        ]
+        adv_v, gaps_v = [], []
+        if not_met:
+            adv_v.append(f"Wave-276A journey checks not met: {', '.join(not_met)}")
+        if drift:
+            adv_v.append(f"Wave-297A journey duty drift: {', '.join(drift)}")
+        if ux.get("verdict") == "not met" or ux_unmet:
+            adv_v.append(f"oulipoly-products-ux journey/surface conditions unmet: {len(ux_unmet)}")
+        if unmeasured or not outcomes:
+            gaps_v.append(f"unmeasured Wave-276A journey checks: {', '.join(unmeasured) if unmeasured else 'none'}")
+        if open_rows:
+            gaps_v.append(f"open Wave-297A owner-return rows: {', '.join(open_rows)}")
+        if adv_v:
+            p2_v = {"travels-journey-verdict": _duty(exp_v, act_v, adverse=adv_v, gaps=gaps_v)}
+        elif gaps_v:
+            p2_v = {"travels-journey-verdict": _hold_duty(src_v, "journey_v", "P2-V", "; ".join(gaps_v))}
+        else:
+            p2_v = {"travels-journey-verdict": _duty(exp_v, act_v)}
+
+        # b3-P2-T: Temporal & currency boundary for products.travels/1 assertions.
+        p2_t = self._eval_assertion_intervals("products.travels/1", "P2", p2_assertions, inc_state, now)
+
+        return {
+            "b3-P2-B": p2_b,
+            "b3-P2-C": p2_c,
+            "b3-P2-J": p2_j,
+            "b3-P2-V": p2_v,
+            "b3-P2-T": p2_t,
         }
 
     def _eval_p3(self, content: dict, inc_state: dict) -> dict[str, dict[str, dict]]:
@@ -1171,8 +1431,8 @@ class AuthenticatedProductsB3Receiver:
         actual["b3-incidence-parity"] = self._eval_incidence_parity(inc_state)
         actual["b3-currency"] = self._eval_currency(content, inc_state, base, cut_epoch)
         actual["b3-portal-return"] = self._eval_portal_return(content)
-        actual.update(self._eval_p1(content, inc_state))
-        actual.update(self._eval_p2(inc_state))
+        actual.update(self._eval_p1(content, inc_state, now))
+        actual.update(self._eval_p2(content, inc_state, now))
         actual.update(self._eval_p3(content, inc_state))
         actual.update(self._eval_p4(content, inc_state, now))
 

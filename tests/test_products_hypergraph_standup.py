@@ -52,13 +52,26 @@ DEFECTS = {
 
 
 def test_anti_stub_locator_guard_blocks_metadata_pointers():
-    for bad in ("/content/by", "/content/author", "/content/as_of", "/content/also_on_record", "/content/assignee"):
+    from products_incidence import is_forbidden_basis_target
+
+    for bad in (
+        "/content/by",
+        "/content/author",
+        "/content/as_of",
+        "/content/also_on_record",
+        "/content/assignee",
+        "/content/path",
+        "/content/artifact_id",
+        "/content/title",
+    ):
         assert bad in FORBIDDEN_STUB_LOCATORS
         assert is_forbidden_stub_locator(bad) is True
     assert is_forbidden_stub_locator("") is True
     assert is_forbidden_stub_locator(None) is True
     for good in ("/content/rows", "/content/promise", "/content/routes", "/content/key_findings", "/content/not_settled"):
         assert is_forbidden_stub_locator(good) is False
+    for bad_target in ("products-hypergraph-standup", "products-graph-standup", "custom-standup-v1"):
+        assert is_forbidden_basis_target(bad_target) is True
 
 
 def test_domain_json_declares_discoverable_products_hypergraphs():
@@ -262,11 +275,11 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
             pub.publish_graph_heads(admin, ns, changes, emit_receipt=False)
 
         # Seed realistic non-witness records across home and foreign namespaces.
-        seed(NAMESPACE, "mod-products_incidence-py", "code-module", {"path": "products_incidence.py"})
-        seed(NAMESPACE, "mod-products_capability_release-py", "code-module", {"path": "products_capability_release.py"})
-        seed("repo-code-review-workflows", "mod-architecture_health-catalogue-json", "code-module", {"path": "catalogue.json"})
-        seed("repo-managed-ai-domain-presentation", "mod-presentation_surface_profiler-py", "code-module", {"path": "presentation_surface_profiler.py"})
-        seed("repo-managed-ai-domain-business", "mod-bindings-binding-json", "code-module", {"path": "bindings/binding.json"})
+        seed(NAMESPACE, "mod-products_incidence-py", "code-module", {"enrichment": {"blob": "a" * 40, "state": "indexed"}})
+        seed(NAMESPACE, "mod-products_capability_release-py", "code-module", {"enrichment": {"blob": "b" * 40, "state": "indexed"}})
+        seed("repo-code-review-workflows", "mod-architecture_health-catalogue-json", "code-module", {"enrichment": {"blob": "c" * 40, "state": "indexed"}})
+        seed("repo-managed-ai-domain-presentation", "mod-presentation_surface_profiler-py", "code-module", {"enrichment": {"blob": "d" * 40, "state": "indexed"}})
+        seed("repo-managed-ai-domain-business", "mod-bindings-binding-json", "code-module", {"enrichment": {"blob": "e" * 40, "state": "indexed"}})
         seed("latvor-business-operations", "business-commercial-probing-graph-latvor", "business-commercial-probing-graph", {"owner": "business"})
         seed("latvor-communication", "decision-p2767-communication-and-products-share-the-meaning-and-keep-their-own-verdicts-20261231", "decision", {"answer": "share meaning, keep independent verdicts"})
         seed("latvor-communication", "obligation-latvor-journey-handoff-to-products-20261225", "obligation", {"in_short": "journey handoff"})
@@ -298,7 +311,7 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
         seed("oulipoly-products-ux", "cux-spec-console-shell", "ux-specification", {"goal": "console shell", "acceptance": "verified"})
         seed("oulipoly-products-ux", "cux-spec-recovery", "ux-specification", {"routes": ["/recovery"], "closes_when": "verified"})
         seed("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "obligation", {
-            "as_it_stands": {"says": "6 open"}, "title": "limit stop", "order": ["J1", "J2"],
+            "as_it_stands": {"says": "6 open"}, "in_short": "limit stop and way back", "order": ["J1", "J2"],
             "has_to_keep_working": ["no words lost"], "rows": [{"id": "J1", "state": "open"}],
             "return_condition": "pinned commit",
         })
