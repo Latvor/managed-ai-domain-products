@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "products-sensor-binding/1",
   "title": "Products Sensor Binding",
   "description": "Products observation channels with bounded batch sizes and Tier 1 semantic resolution.",

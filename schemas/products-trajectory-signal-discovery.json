@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "products-trajectory-signal-discovery/1",
+  "title": "Products Trajectory Signal-Discovery Model Hypergraph",
+  "description": "Closed Draft 2020-12 schema for Wave-758A Trajectory Signal-Discovery Model Graph: conditional trajectory distribution, 7-stage signal pipeline, 6 signal cost channels, 4 outcome families, effective successful-route breadth B_success, and measured discoverability anchors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "research_basis",
+    "signal_pipeline",
+    "signal_cost_channels",
+    "outcome_families",
+    "triad_channels",
+    "empirical_anchors"
+  ],
+  "$defs": {
+    "non_empty": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    }
+  },
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "products-trajectory-signal-discovery/1"
+    },
+    "research_basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wave",
+        "record",
+        "model_equation",
+        "breadth_equation"
+      ],
+      "properties": {
+        "wave": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "record": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "model_equation": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "breadth_equation": {
+          "$ref": "#/$defs/non_empty"
+        }
+      }
+    },
+    "signal_pipeline": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "string",
+        "enum": [
+          "available",
+          "encountered",
+          "noticed",
+          "decoded",
+          "connected",
+          "relied_upon",
+          "tested_by_consequence"
+        ]
+      }
+    },
+    "signal_cost_channels": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "enum": [
+          "exposure_and_navigation_cost",
+          "perceptual_difficulty",
+          "decoding_and_prerequisite_knowledge",
+          "joining_to_related_evidence",
+          "verification_effort_and_confidence",
+          "opportunity_cost_of_route"
+        ]
+      }
+    },
+    "outcome_families": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "desired_conclusion",
+        "competing_conclusion",
+        "unexpected_conclusion",
+        "chasm"
+      ],
+      "properties": {
+        "desired_conclusion": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "competing_conclusion": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "unexpected_conclusion": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "chasm": {
+          "$ref": "#/$defs/non_empty"
+        }
+      }
+    },
+    "triad_channels": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "C_journey",
+          "C_graph",
+          "C_fidelity"
+        ]
+      }
+    },
+    "empirical_anchors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wave372a_roads",
+        "note_says_done",
+        "latvor_and_ux_discoverability"
+      ],
+      "properties": {
+        "wave372a_roads": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unillustrated_complete_answers",
+            "unillustrated_successful_routes",
+            "unillustrated_b_success",
+            "illustrated_complete_answers",
+            "illustrated_successful_routes",
+            "illustrated_b_success",
+            "discoverability_bottleneck"
+          ],
+          "properties": {
+            "unillustrated_complete_answers": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "unillustrated_successful_routes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unillustrated_b_success": {
+              "type": "number",
+              "minimum": 0
+            },
+            "illustrated_complete_answers": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "illustrated_successful_routes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "illustrated_b_success": {
+              "type": "number",
+              "minimum": 0
+            },
+            "discoverability_bottleneck": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        },
+        "note_says_done": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spontaneous_cost_recognition_round_h",
+            "spontaneous_cost_recognition_round_i",
+            "directed_recovery_both_rounds",
+            "reading_complaints_shift"
+          ],
+          "properties": {
+            "spontaneous_cost_recognition_round_h": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "spontaneous_cost_recognition_round_i": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "directed_recovery_both_rounds": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "reading_complaints_shift": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        },
+        "latvor_and_ux_discoverability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "latvor_open_rows",
+            "ux_unsettled_forecasts",
+            "ux_unmet_conditions",
+            "studies_unmet_conditions",
+            "studies_count"
+          ],
+          "properties": {
+            "latvor_open_rows": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/non_empty"
+              }
+            },
+            "ux_unsettled_forecasts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ux_unmet_conditions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "studies_unmet_conditions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "studies_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

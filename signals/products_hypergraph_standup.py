@@ -146,9 +146,18 @@ EXISTING_CLEAN_OWNERS: tuple[str, ...] = (
 GRAPH_STANDUP_OWNERS: dict[str, tuple[str, ...]] = {
     "P_Journey": (
         "products-assertion-p-journey-latvor-limit-stop-v1",
+        "products-assertion-p-journey-latvor-coming-back-v1",
+        "products-assertion-p-journey-latvor-something-owed-v1",
+        "products-assertion-p-journey-visitor-entry-v1",
         "products-assertion-p-journey-ux-workspace-v1",
         "products-assertion-flagship-travels-v1",
         "products-assertion-ux-travels-v1",
+    ),
+    "P_Promise_Obligation": (
+        "products-assertion-p-promise-obligation-v1",
+        "products-assertion-oulipoly-products-promises-v1",
+        "products-assertion-ux-promises-v1",
+        "products-assertion-landing-promises-v1",
     ),
     "P_Surface": (
         "products-assertion-p-surface-contextual-fibers-v1",
@@ -166,10 +175,32 @@ GRAPH_STANDUP_OWNERS: dict[str, tuple[str, ...]] = {
     "P_Trajectory_Discovery": (
         "products-assertion-p-trajectory-signal-discovery-v1",
     ),
+    "P_UX_Ergonomics": (
+        "products-assertion-p-ux-ergonomics-v1",
+        "products-assertion-ux-travels-v1",
+        "products-assertion-ux-qualifies-v1",
+    ),
     "OptionB_CrossDomain": (
         "products-assertion-cross-domain-option-b-v1",
     ),
 }
+
+CATALOG_INDEX_SPECS: tuple[dict[str, str], ...] = (
+    {
+        "index_id": SEMANTIC_INDEX,
+        "kind": "Graph",
+        "description": "Products Step-3 semantic incidence hypergraph (products-qualification)",
+    },
+)
+
+LIVE_JOURNEY_GRAPH_TARGETS: tuple[tuple[str, str], ...] = (
+    ("latvor-product", "journey-latvor-coming-back"),
+    ("latvor-product", "journey-latvor-something-owed"),
+    ("oulipoly-products", "journey-latvor-coming-back"),
+    ("oulipoly-products", "journey-latvor-something-owed"),
+    ("oulipoly-products", "journey-visitor-latvor"),
+    ("oulipoly-products", "journey-visitor-oulipoly-ai"),
+)
 
 
 def effective_route_breadth(route_counts: dict[str, int]) -> float:
@@ -472,7 +503,7 @@ def build_trajectory_discovery_model(
     """Build the Wave-758A Trajectory Signal-Discovery Model Graph payload from measured defects."""
     wave372a_unillustrated = {"route_a": 4, "route_b": 3}
     wave372a_illustrated = {f"route_{i}": 3 if i < 6 else 4 for i in range(9)}
-    return {
+    model = {
         "format": "products-trajectory-signal-discovery/1",
         "research_basis": {
             "wave": "Wave-758A",
@@ -525,6 +556,290 @@ def build_trajectory_discovery_model(
             ),
         },
     }
+    validate_products_payload("products-trajectory-signal-discovery", model)
+    return model
+
+
+def build_surface_fiber_graph(edition_ref: str) -> dict[str, Any]:
+    """Build and Draft-2020-12 validate the P_Surface contextual fiber hypergraph."""
+    doc: dict[str, Any] = {
+        "format": "products-surface-fiber-graph/1",
+        "graph_id": "products-surface-contextual-fibers",
+        "fiber_operator": "pi_c(H)",
+        "edition_ref": edition_ref,
+        "triad_channels": ["C_graph", "C_fidelity"],
+        "fibers": [
+            {
+                "fiber_id": "shared-workspace-limit-refusal",
+                "surface_route": "/workspace",
+                "surface_kind": "workspace",
+                "audiences": ["owner", "administrator", "operator"],
+                "shown_elements": [
+                    {
+                        "element_id": "shared-workspace-three-space-canvas",
+                        "real_or_illustrative": "real-product",
+                        "source_ref": "latvor-product:surface-shared-workspace-canvas",
+                        "proof_kind": "operational-evidence",
+                    }
+                ],
+                "shared_capacity_constraints": [
+                    "owner spending limit stop and console way-back without losing draft words"
+                ],
+                "products_verdict_scope": "behavior, state change, limit enforcement, way-back recovery",
+                "communication_verdict_scope": "comprehension and wording at encounter",
+                "verdicts_independent": True,
+                "sheaf_check": {
+                    "method": "scoped_deterministic_elimination",
+                    "restriction_maps": [
+                        "workspace-to-console-limit",
+                        "console-limit-to-way-back",
+                    ],
+                    "obstruction_status": "obstructed",
+                },
+            },
+            {
+                "fiber_id": "console-history-and-setup-surfaces",
+                "surface_route": "/console/history",
+                "surface_kind": "dashboard",
+                "audiences": ["operator", "owner", "newcomer"],
+                "shown_elements": [
+                    {
+                        "element_id": "console-history-surface",
+                        "real_or_illustrative": "real-product",
+                        "source_ref": "oulipoly-products-ux:surface-console-history",
+                        "proof_kind": "operational-evidence",
+                    }
+                ],
+                "shared_capacity_constraints": [
+                    "single plan catalog authority across landing, console, and workspace"
+                ],
+                "products_verdict_scope": "surface state, recovery path, failure-state visibility",
+                "communication_verdict_scope": "unfamiliar-reader comprehension and calibrated stop wording",
+                "verdicts_independent": True,
+                "sheaf_check": {
+                    "method": "scoped_set_difference_and_parity",
+                    "restriction_maps": [
+                        "landing-offer-to-console-plan",
+                        "console-history-to-audit-export",
+                    ],
+                    "obstruction_status": "clear",
+                },
+            },
+        ],
+        "design_relations": [
+            {
+                "relation_id": "a-pair-needs-its-third",
+                "namespace": "oulipoly-products",
+                "record_id": "design-relation-a-pair-needs-its-third",
+                "rule": "Pairwise display comparison requires explicit third anchor to prevent reader misattribution",
+            },
+            {
+                "relation_id": "owed-and-lost-on-the-way",
+                "namespace": "oulipoly-products",
+                "record_id": "design-relation-owed-and-lost-on-the-way",
+                "rule": "Decisions that fail to reach acting makers stay open until verified return",
+            },
+            {
+                "relation_id": "what-let-it-pass-and-what-held",
+                "namespace": "oulipoly-products",
+                "record_id": "design-relation-what-let-it-pass-and-what-held",
+                "rule": "Independent record verification detects defects missed by local self-checks",
+            },
+        ],
+    }
+    validate_products_payload("products-surface-fiber-graph", doc)
+    return doc
+
+
+def build_promise_obligation_graph(
+    edition_ref: str,
+    latvor_defect_summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Build and Draft-2020-12 validate the P_Promise_Obligation hypergraph."""
+    open_rows = list(latvor_defect_summary.get("open_rows") or ())
+    doc: dict[str, Any] = {
+        "format": "products-promise-obligation-graph/1",
+        "graph_id": "products-promise-capability-obligations",
+        "product": "latvor",
+        "namespace": "latvor-product",
+        "edition_ref": edition_ref,
+        "triad_channels": list(TRIAD_CHANNELS),
+        "promises": [
+            {
+                "promise_id": "latvor-limit-stop-and-way-back",
+                "capability_id": "workspace.limit-stop-way-back",
+                "beneficiary": "workspace-owner-and-operator",
+                "need": "clear refusal at limit with deterministic owner adjustment and return to same room",
+                "authority": "latvor-product:contract-latvor-model-access-20261225",
+                "scope": "Shared Workspace and Console limit-management flow",
+                "limits": "refusal classifies stop reason without losing user draft text or impersonating owner authority",
+                "modality": "declared",
+                "agency_remit": {
+                    "user_choice": "reserved",
+                    "ai_remit": "recommend",
+                    "outcome_authority": "user",
+                },
+                "promised_outcome": "user returns to same room with original words preserved after limit update",
+                "acceptance_criterion": "all J1..J7 owner-return rows closed with verified commit and live check",
+                "business_policy_ref": "latvor-business-operations:business-commercial-probing-graph-latvor",
+            },
+            {
+                "promise_id": "single-plan-catalog-surface-parity",
+                "capability_id": "funnel.plan-catalog-parity",
+                "beneficiary": "prospective-buyer-and-account-owner",
+                "need": "consistent price, limit, and availability disclosure across every surface",
+                "authority": "oulipoly-products-ux:funnel-journey-architecture",
+                "scope": "Public landing, plans, checkout rail, and Console billing surfaces",
+                "limits": "no surface states an unpinned price, discount, or unavailable plan tier",
+                "modality": "required",
+                "agency_remit": {
+                    "user_choice": "reserved",
+                    "ai_remit": "recommend",
+                    "outcome_authority": "user",
+                },
+                "promised_outcome": "every surface reads from the single authoritative plan catalog",
+                "acceptance_criterion": "zero stale free-plan or unpinned price statements across live surfaces",
+                "business_policy_ref": "oulipoly-products:obligation-business-demand-intake-20261225",
+            },
+        ],
+        "surface_obligations": [
+            {
+                "obligation_id": "obl-latvor-owner-return-rows",
+                "promise_id": "latvor-limit-stop-and-way-back",
+                "surface_route": "/workspace",
+                "disclosure_required": True,
+                "availability_state": "limited" if open_rows else "open",
+                "owner_role": "products-latvor-owner",
+                "reopen_trigger": "any limit-refusal, console-handoff, or draft-preservation regression",
+                "standing": "open" if open_rows else "met",
+                "evidence_records": [
+                    "latvor-product:obligation-latvor-limit-stop-and-way-back-owner-return-20261225",
+                    "latvor-product:contract-latvor-workspace-handoff-20261225",
+                ],
+            },
+            {
+                "obligation_id": "obl-products-standing-business-intake",
+                "promise_id": "single-plan-catalog-surface-parity",
+                "surface_route": "/plans",
+                "disclosure_required": True,
+                "availability_state": "limited",
+                "owner_role": "products-department-owner",
+                "reopen_trigger": "any pricing, capacity, or plan-availability change in Business",
+                "standing": "open",
+                "evidence_records": [
+                    "oulipoly-products:obligation-business-demand-intake-20261225",
+                    "oulipoly-products-ux:funnel-journey-architecture",
+                ],
+            },
+        ],
+        "cross_domain_joins": {
+            "business_g_domain": "latvor-business-operations:business-commercial-probing-graph-latvor",
+            "code_h_code": "repo-managed-ai-domain-products:mod-products_capability_release-py",
+            "communication_verdict_boundary": "latvor-product:decision-latvor-products-and-communication-share-the-meaning-and-keep-their-own-verdicts-20261231",
+        },
+    }
+    validate_products_payload("products-promise-obligation-graph", doc)
+    return doc
+
+
+def build_ux_ergonomics_graph(
+    edition_ref: str,
+    ux_defect_summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Build and Draft-2020-12 validate the P_UX_Ergonomics semantic hypergraph."""
+    unmet_count = int(ux_defect_summary["unmet_count"])
+    unsettled_forecasts = int(ux_defect_summary["unsettled_forecasts"])
+    doc: dict[str, Any] = {
+        "format": "products-ux-ergonomics-graph/1",
+        "graph_id": "products-ux-interaction-and-ergonomics",
+        "namespace": "oulipoly-products-ux",
+        "edition_ref": edition_ref,
+        "triad_channels": list(TRIAD_CHANNELS),
+        "wave750a_anti_collapse_guards": {
+            "preserves_design_judgment_kind": True,
+            "preserves_typed_edges": True,
+            "forbids_static_proxy_substitution": True,
+            "research_record": "oulipoly-research-studies:study-wave750a-interactive-communication-ux-20261227",
+        },
+        "interaction_surfaces": [
+            {
+                "surface_id": "shared-workspace-three-space",
+                "route": "/workspace",
+                "space_model": "three-space-canvas",
+                "spatial_continuity_invariant": "No 60-degree node swap on timestamp update; open marks keep position across completions and Back across List toggle",
+                "intent_target_contract": "IntentBar resolves explicit user target without wrong-target substitution",
+                "edge_epistemics_preserved": True,
+                "ergonomic_checks": {
+                    "keyboard_navigation": "unmet",
+                    "screen_reader_by_ear": "unmet",
+                    "touch_target_floor": "unmet",
+                    "boundary_contrast": "unmet",
+                    "newcomer_clarity": "unmet",
+                    "partial_stop_wording": "unmet",
+                },
+            },
+            {
+                "surface_id": "console-shell-and-history",
+                "route": "/console/history",
+                "space_model": "console-shell",
+                "spatial_continuity_invariant": "Console boundary contrast and recovery navigation stay deterministic across desktop and mobile",
+                "intent_target_contract": "Approval decision grammar and stop control scope bind to exact selected target",
+                "edge_epistemics_preserved": True,
+                "ergonomic_checks": {
+                    "keyboard_navigation": "unmet",
+                    "screen_reader_by_ear": "unmet",
+                    "touch_target_floor": "unmet",
+                    "boundary_contrast": "unmet",
+                    "newcomer_clarity": "unmet",
+                    "partial_stop_wording": "unmet",
+                },
+            },
+        ],
+        "ergonomic_defects": [
+            {
+                "defect_id": "ux-people-by-ear-by-keys-and-new",
+                "source_record": "oulipoly-products-ux:ing885-task-people-by-ear-by-keys-and-new",
+                "category": "accessibility",
+                "severity": "critical",
+                "standing": "open",
+                "closes_when": "Keyboard, screen-reader, and unfamiliar-reader passes verified on live builds",
+            },
+            {
+                "defect_id": "ux-sw-touch-targets-and-phone-nav",
+                "source_record": "oulipoly-products-ux:task-rc-sw-touch-targets",
+                "category": "mobile_navigation",
+                "severity": "high",
+                "standing": "open",
+                "closes_when": "Shared Workspace touch targets and phone navigation order meet minimum floor",
+            },
+            {
+                "defect_id": "ux-console-boundary-contrast",
+                "source_record": "oulipoly-products-ux:task-rc-console-boundary-contrast",
+                "category": "visual_contrast",
+                "severity": "high",
+                "standing": "open",
+                "closes_when": "Console boundary contrast verified against accessibility tokens",
+            },
+            {
+                "defect_id": "ux-pig-approval-and-stop-grammar",
+                "source_record": "oulipoly-products-ux:task-pig-approval-decision-grammar",
+                "category": "interaction_grammar",
+                "severity": "critical",
+                "standing": "open",
+                "closes_when": "Approval decision grammar and stop control scope verified end-to-end",
+            },
+            {
+                "defect_id": "ux-forecast-settlement-and-unmet-conditions",
+                "source_record": "oulipoly-products-ux:ing2608-settlement-48-forecasts-tried-here-20261231",
+                "category": "forecast_settlement",
+                "severity": "high",
+                "standing": "unmet" if (unmet_count > 0 or unsettled_forecasts > 0) else "closed",
+                "closes_when": "All unsettled forecasts tried and graph-flow-signals conditions reconciled",
+            },
+        ],
+    }
+    validate_products_payload("products-ux-ergonomics-graph", doc)
+    return doc
 
 
 def _select_semantic_field(content: dict[str, Any], *, preferred: tuple[str, ...] = ()) -> str | None:
@@ -703,6 +1018,9 @@ def build_standup_specs(
     """Build all real, non-stub Products & Products-UX hypergraph owner specs."""
     edition_ref = f"managed-ai-domain-products@{commit}"
     journeys = build_p_journey_documents()
+    surface_fiber_graph = build_surface_fiber_graph(edition_ref)
+    promise_obligation_graph = build_promise_obligation_graph(edition_ref, latvor_defect_summary)
+    ux_ergonomics_graph = build_ux_ergonomics_graph(edition_ref, ux_defect_summary)
     trajectory_model = build_trajectory_discovery_model(
         study_defects_by_ns=study_defects_by_ns,
         ux_defect_summary=ux_defect_summary,
@@ -809,6 +1127,192 @@ def build_standup_specs(
         qualifiers={"hypergraph": "P_Journey", "channels": list(TRIAD_CHANNELS)},
     )
 
+    # 2b. P_Journey (live wired): journey-latvor-coming-back (latvor-product + oulipoly-products)
+    specs["products-assertion-p-journey-latvor-coming-back-v1"] = _owner(
+        "products-assertion-p-journey-latvor-coming-back-v1",
+        [
+            _make_recipe(
+                owner_id="products-assertion-p-journey-latvor-coming-back-v1",
+                ordinal_idx=1,
+                predicate="products.travels/1",
+                modality="possible",
+                support_class="p-journey-live-wired",
+                guard="latvor-coming-back-journey-graph",
+                purpose="P_Journey: wire live latvor-product & oulipoly-products journey-latvor-coming-back products-journey-graph/1 into products-incidence/v1",
+                episode="latvor-coming-back-2027",
+                scope="latvor-product/p-journey/coming-back",
+                inventory_name="latvor-product",
+                boundary="home-only Option-B; binds live products-journey-graph/1 nodes, edges, and triad contract",
+                role_bindings={
+                    "prior_state": [("latvor-product", "journey-latvor-coming-back", "/content/entry_node", "products-journey-graph")],
+                    "intended_job": [("latvor-product", "journey-latvor-coming-back", "/content/journey_id", "products-journey-graph")],
+                    "actor": [("latvor-product", "contract-latvor-model-access-20261225", "/content/by_audience", "design-contract")],
+                    "authorization": [("latvor-product", "cux-spec-closure-and-restriction", "/content/states", "ux-specification")],
+                    "route": [("latvor-product", "journey-latvor-coming-back", "/content/edges", "products-journey-graph")],
+                    "choice": [("latvor-product", "journey-latvor-coming-back", "/content/nodes", "products-journey-graph")],
+                    "constraints": [("latvor-product", "journey-latvor-coming-back", "/content/triad_contract", "products-journey-graph")],
+                    "competing_commitment": [
+                        ("oulipoly-products", "journey-latvor-coming-back", "/content/edges", "products-journey-graph"),
+                    ],
+                    "next_state": [("latvor-product", "journey-latvor-coming-back", "/content/nodes/5", "products-journey-graph")],
+                    "outcome": [("latvor-product", "journey-latvor-coming-back", "/content/terminal_nodes", "products-journey-graph")],
+                    "exit_or_recovery": [("latvor-product", "journey-latvor-coming-back", "/content/edges/1", "products-journey-graph")],
+                },
+                resolve_entry=resolve_entry,
+                now_iso=now_iso,
+                extensions={
+                    "hypergraph_id": "P_Journey",
+                    "wired_journey_records": [
+                        "latvor-product:journey-latvor-coming-back",
+                        "oulipoly-products:journey-latvor-coming-back",
+                    ],
+                    "triad_channels": list(TRIAD_CHANNELS),
+                },
+                qualifiers={"hypergraph": "P_Journey", "journey_id": "latvor-coming-back", "target_namespace": "latvor-product"},
+            )
+        ],
+        qualifiers={"hypergraph": "P_Journey", "wired_live_journey": "journey-latvor-coming-back"},
+    )
+
+    # 2c. P_Journey (live wired): journey-latvor-something-owed (latvor-product + oulipoly-products)
+    specs["products-assertion-p-journey-latvor-something-owed-v1"] = _owner(
+        "products-assertion-p-journey-latvor-something-owed-v1",
+        [
+            _make_recipe(
+                owner_id="products-assertion-p-journey-latvor-something-owed-v1",
+                ordinal_idx=1,
+                predicate="products.travels/1",
+                modality="possible",
+                support_class="p-journey-live-wired",
+                guard="latvor-something-owed-journey-graph",
+                purpose="P_Journey: wire live latvor-product & oulipoly-products journey-latvor-something-owed products-journey-graph/1 into products-incidence/v1",
+                episode="latvor-something-owed-2027",
+                scope="latvor-product/p-journey/something-owed",
+                inventory_name="latvor-product",
+                boundary="home-only Option-B; binds live products-journey-graph/1 nodes, edges, and triad contract",
+                role_bindings={
+                    "prior_state": [("latvor-product", "journey-latvor-something-owed", "/content/entry_node", "products-journey-graph")],
+                    "intended_job": [("latvor-product", "journey-latvor-something-owed", "/content/journey_id", "products-journey-graph")],
+                    "actor": [("latvor-product", "contract-latvor-model-access-20261225", "/content/by_audience", "design-contract")],
+                    "authorization": [("latvor-product", "contract-latvor-workspace-handoff-20261225", "/content/console_outcomes", "design-contract")],
+                    "route": [("latvor-product", "journey-latvor-something-owed", "/content/edges", "products-journey-graph")],
+                    "choice": [("latvor-product", "journey-latvor-something-owed", "/content/nodes", "products-journey-graph")],
+                    "constraints": [("latvor-product", "journey-latvor-something-owed", "/content/triad_contract", "products-journey-graph")],
+                    "competing_commitment": [
+                        ("oulipoly-products", "journey-latvor-something-owed", "/content/edges", "products-journey-graph"),
+                    ],
+                    "next_state": [("latvor-product", "journey-latvor-something-owed", "/content/nodes/2", "products-journey-graph")],
+                    "outcome": [("latvor-product", "journey-latvor-something-owed", "/content/terminal_nodes", "products-journey-graph")],
+                    "exit_or_recovery": [("latvor-product", "journey-latvor-something-owed", "/content/edges/1", "products-journey-graph")],
+                },
+                resolve_entry=resolve_entry,
+                now_iso=now_iso,
+                extensions={
+                    "hypergraph_id": "P_Journey",
+                    "wired_journey_records": [
+                        "latvor-product:journey-latvor-something-owed",
+                        "oulipoly-products:journey-latvor-something-owed",
+                    ],
+                    "triad_channels": list(TRIAD_CHANNELS),
+                },
+                qualifiers={"hypergraph": "P_Journey", "journey_id": "latvor-something-owed", "target_namespace": "latvor-product"},
+            )
+        ],
+        qualifiers={"hypergraph": "P_Journey", "wired_live_journey": "journey-latvor-something-owed"},
+    )
+
+    # 2d. P_Journey (live wired): visitor entry journeys (journey-visitor-latvor + journey-visitor-oulipoly-ai)
+    specs["products-assertion-p-journey-visitor-entry-v1"] = _owner(
+        "products-assertion-p-journey-visitor-entry-v1",
+        [
+            _make_recipe(
+                owner_id="products-assertion-p-journey-visitor-entry-v1",
+                ordinal_idx=1,
+                predicate="products.travels/1",
+                modality="possible",
+                support_class="p-journey-live-wired",
+                guard="visitor-entry-journey-graphs",
+                purpose="P_Journey: wire live oulipoly-products visitor journey-visitor-latvor and journey-visitor-oulipoly-ai into products-incidence/v1",
+                episode="visitor-entry-journeys-2027",
+                scope="oulipoly-products/p-journey/visitor-entry",
+                inventory_name="oulipoly-products",
+                boundary="home-only Option-B; binds both live visitor products-journey-graph/1 records",
+                role_bindings={
+                    "prior_state": [("oulipoly-products", "journey-visitor-latvor", "/content/entry_node", "products-journey-graph")],
+                    "intended_job": [("oulipoly-products", "journey-visitor-latvor", "/content/journey_id", "products-journey-graph")],
+                    "actor": [("oulipoly-products", "journey-visitor-oulipoly-ai", "/content/lens", "products-journey-graph")],
+                    "authorization": [("oulipoly-products", "journey-visitor-latvor", "/content/lens", "products-journey-graph")],
+                    "route": [("oulipoly-products", "journey-visitor-latvor", "/content/edges", "products-journey-graph")],
+                    "choice": [("oulipoly-products", "journey-visitor-oulipoly-ai", "/content/edges", "products-journey-graph")],
+                    "constraints": [("oulipoly-products", "journey-visitor-latvor", "/content/triad_contract", "products-journey-graph")],
+                    "competing_commitment": [
+                        ("oulipoly-products", "journey-visitor-oulipoly-ai", "/content/nodes", "products-journey-graph"),
+                    ],
+                    "next_state": [("oulipoly-products", "journey-visitor-oulipoly-ai", "/content/entry_node", "products-journey-graph")],
+                    "outcome": [("oulipoly-products", "journey-visitor-latvor", "/content/terminal_nodes", "products-journey-graph")],
+                    "exit_or_recovery": [("oulipoly-products", "journey-visitor-oulipoly-ai", "/content/terminal_nodes", "products-journey-graph")],
+                },
+                resolve_entry=resolve_entry,
+                now_iso=now_iso,
+                extensions={
+                    "hypergraph_id": "P_Journey",
+                    "wired_journey_records": [
+                        "oulipoly-products:journey-visitor-latvor",
+                        "oulipoly-products:journey-visitor-oulipoly-ai",
+                    ],
+                    "triad_channels": list(TRIAD_CHANNELS),
+                },
+                qualifiers={"hypergraph": "P_Journey", "target_namespace": "oulipoly-products"},
+            )
+        ],
+        qualifiers={"hypergraph": "P_Journey", "wired_live_journeys": ["journey-visitor-latvor", "journey-visitor-oulipoly-ai"]},
+    )
+
+    # 2e. P_Promise_Obligation: Product Promises, Capability Scope, Agency Remit & Surface Obligations
+    specs["products-assertion-p-promise-obligation-v1"] = _owner(
+        "products-assertion-p-promise-obligation-v1",
+        [
+            _make_recipe(
+                owner_id="products-assertion-p-promise-obligation-v1",
+                ordinal_idx=1,
+                predicate="products.promises/1",
+                modality="declared",
+                support_class="p-promise-obligation-hypergraph",
+                guard="promise-capability-surface-obligation",
+                purpose="P_Promise_Obligation: bind product promises, agency remit (Wave-392A), surface obligations, and Business G_Domain policy joins",
+                episode="p-promise-obligation-2027",
+                scope="products/p-promise-obligation",
+                inventory_name="latvor-and-products-promises",
+                boundary="home-only Option-B; zero writes to operational namespaces",
+                role_bindings={
+                    "product_identity": [("latvor-product", "surface-shared-workspace-canvas", "/content/title", "product-design-surface")],
+                    "capability": [("latvor-product", "contract-latvor-model-access-20261225", "/content/promise", "design-contract")],
+                    "beneficiary": [("latvor-product", "contract-latvor-model-access-20261225", "/content/by_audience", "design-contract")],
+                    "need": [("oulipoly-research-studies", "study-wave392a-unfamiliar-reader-clarity-agency-benefit-20261224", "/content/question", "study")],
+                    "authority": [("oulipoly-products-ux", "funnel-journey-architecture", "/content/bearing", "cw-decision")],
+                    "scope": [("latvor-product", "cux-spec-closure-and-restriction", "/content/routes", "ux-specification")],
+                    "limits": [("latvor-product", "cux-spec-closure-and-restriction", "/content/design_limits", "ux-specification")],
+                    "modality": [("oulipoly-products", "design-relation-owed-and-lost-on-the-way", "/content/beside_it", "design-relation")],
+                    "promised_outcome": [("latvor-product", "contract-latvor-workspace-handoff-20261225", "/content/promise", "design-contract")],
+                    "acceptance_criterion": [("oulipoly-research-studies", "study-wave392a-unfamiliar-reader-clarity-agency-benefit-20261224", "/content/answer", "study")],
+                },
+                resolve_entry=resolve_entry,
+                now_iso=now_iso,
+                extensions={
+                    "hypergraph_id": "P_Promise_Obligation",
+                    "promise_obligation_graph": promise_obligation_graph,
+                    "research_studies": [
+                        "products-five-domains-c321cddc",
+                        "study-wave392a-unfamiliar-reader-clarity-agency-benefit-20261224",
+                    ],
+                    "triad_channels": list(TRIAD_CHANNELS),
+                },
+                qualifiers={"hypergraph": "P_Promise_Obligation", "schema": "products-promise-obligation-graph/1"},
+            )
+        ],
+        qualifiers={"hypergraph": "P_Promise_Obligation", "schema": "products-promise-obligation-graph/1"},
+    )
+
     # 3. P_Surface & Tier-1 Contextual Fibers pi_c(H) (Wave-767A + Wave-804A + products-five-domains)
     specs["products-assertion-p-surface-contextual-fibers-v1"] = _owner(
         "products-assertion-p-surface-contextual-fibers-v1",
@@ -826,43 +1330,29 @@ def build_standup_specs(
                 inventory_name="latvor-and-ux-surfaces",
                 boundary="home-only Option-B; deterministic scoped sheaf checks per Wave-804A",
                 role_bindings={
-                    "product_identity": [("oulipoly-research-studies", "products-five-domains-c321cddc", "/content/decision", "research-claim")],
+                    "product_identity": [("latvor-product", "surface-shared-workspace-canvas", "/content/summary", "product-design-surface")],
                     "capability": [("oulipoly-research-studies", "products-five-domains-c321cddc", "/content/defined", "research-claim")],
                     "beneficiary": [("oulipoly-products-ux", "surface-console-history", "/content/summary", "product-design-surface")],
                     "need": [("oulipoly-research-studies", "study-wave767a-product-communication-20261227", "/content/question", "research-study")],
                     "authority": [("latvor-product", "decision-latvor-products-and-communication-share-the-meaning-and-keep-their-own-verdicts-20261231", "/content/answer", "decision")],
                     "scope": [("oulipoly-research-studies", "study-wave767a-product-communication-20261227", "/content/decision_rule", "research-study")],
                     "limits": [("oulipoly-research-studies", "study-wave804a-latvor-sheaf-20261227", "/content/decision", "research-study")],
-                    "modality": [("oulipoly-products-ux", "cux-spec-affiliate-self-serve", "/content/boundary", "ux-specification")],
+                    "modality": [("oulipoly-products", "design-relation-a-pair-needs-its-third", "/content/in_short", "design-relation")],
                     "promised_outcome": [("oulipoly-research-studies", "study-wave767a-product-communication-20261227", "/content/recommendation", "research-study")],
-                    "acceptance_criterion": [("oulipoly-research-studies", "study-wave804a-latvor-sheaf-20261227", "/content/answer", "research-study")],
+                    "acceptance_criterion": [("oulipoly-products", "design-relation-what-let-it-pass-and-what-held", "/content/by_what_was_changed", "design-relation")],
                 },
                 resolve_entry=resolve_entry,
                 now_iso=now_iso,
                 extensions={
                     "hypergraph_id": "P_Surface",
                     "fiber_operator": "pi_c(H)",
+                    "surface_fiber_graph": surface_fiber_graph,
                     "research_studies": [
                         "products-five-domains-c321cddc",
                         "study-wave767a-product-communication-20261227",
                         "study-wave804a-latvor-sheaf-20261227",
                     ],
                     "triad_channels": ["C_graph", "C_fidelity"],
-                    "contextual_fibers": [
-                        {
-                            "fiber": "shared-workspace-limit-refusal",
-                            "surface": "web",
-                            "audiences": ["owner", "administrator", "operator"],
-                            "products_verdict_scope": "behavior, state change, limit enforcement, way-back recovery",
-                            "communication_verdict_scope": "comprehension and wording at encounter",
-                        },
-                        {
-                            "fiber": "console-history-and-setup-surfaces",
-                            "surface": "dashboard",
-                            "audiences": ["operator", "owner", "newcomer"],
-                            "sheaf_invariant": "scoped deterministic set-difference & parity forest per Wave-804A",
-                        },
-                    ],
                 },
                 qualifiers={"hypergraph": "P_Surface", "wave_pins": ["Wave-767A", "Wave-804A"]},
             ),
@@ -910,11 +1400,8 @@ def build_standup_specs(
                     "triad_channels": ["C_graph", "C_fidelity"],
                     "release_state_separation": {
                         "candidate": "index-latvor-release-points-and-dev-patch-queue-20261225",
-                        "built_pending_check": 4,
-                        "finished": 5,
-                        "runnable_now": 13,
-                        "left": 34,
-                        "open_return_rows": ["J1", "J2", "J3", "J4", "J5", "J7"],
+                        "launch_steps": dict(latvor_defect_summary.get("launch_steps") or {}),
+                        "open_return_rows": list(latvor_defect_summary.get("open_rows") or ()),
                     },
                 },
                 qualifiers={"hypergraph": "P_Release", "target_namespace": "latvor-product"},
@@ -962,6 +1449,53 @@ def build_standup_specs(
             ),
         ],
         qualifiers={"hypergraph": "P_Trajectory_Discovery", "wave": "Wave-758A"},
+    )
+
+    # 5b. P_UX_Ergonomics: UX Interaction Grammar, Accessibility & Ergonomics Semantic Hypergraph (Wave-750A)
+    specs["products-assertion-p-ux-ergonomics-v1"] = _owner(
+        "products-assertion-p-ux-ergonomics-v1",
+        [
+            _make_recipe(
+                owner_id="products-assertion-p-ux-ergonomics-v1",
+                ordinal_idx=1,
+                predicate="products.qualifies/1",
+                modality="observed",
+                support_class="p-ux-ergonomics-hypergraph",
+                guard="wave750a-ux-ergonomics-anti-collapse",
+                purpose="P_UX_Ergonomics: interaction grammar, accessibility, spatial continuity, and Wave-750A anti-collapse guards",
+                episode="p-ux-ergonomics-2027",
+                scope="oulipoly-products-ux/p-ux-ergonomics",
+                inventory_name="oulipoly-products-ux",
+                boundary="home-only Option-B; zero writes to oulipoly-products-ux",
+                role_bindings={
+                    "display_claim": [("oulipoly-research-studies", "study-wave750a-interactive-communication-ux-20261227", "/content/key_findings", "research-study")],
+                    "promise": [("oulipoly-products-ux", "cux-spec-console-shell", "/content/goal", "ux-specification")],
+                    "served_variant": [("oulipoly-products-ux", "cux-spec-recovery", "/content/routes", "ux-specification")],
+                    "audience": [("oulipoly-products-ux", "ing885-task-people-by-ear-by-keys-and-new", "/content/duties_by_ear_and_by_keys", "cw-task")],
+                    "evidence_opportunity": [("oulipoly-products-ux", "surface-console-history", "/content/failure_states", "product-design-surface")],
+                    "criterion": [("oulipoly-products-ux", "cux-spec-console-shell", "/content/acceptance", "ux-specification")],
+                    "comparator": [("oulipoly-products-ux", "task-gvx-edge-epistemics-contract", "/content/description", "cw-task")],
+                    "decision": [("oulipoly-products-ux", "task-pig-approval-decision-grammar", "/content/description", "cw-task")],
+                    "discrepancy": [
+                        ("oulipoly-products-ux", "task-rc-sw-touch-targets", "/content/description", "cw-task"),
+                        ("oulipoly-products-ux", "task-rc-sw-phone-nav-and-order", "/content/description", "cw-task"),
+                        ("oulipoly-products-ux", "task-rc-console-boundary-contrast", "/content/description", "cw-task"),
+                        ("oulipoly-products-ux", "task-pig-stop-control-scope", "/content/description", "cw-task"),
+                    ],
+                    "return_due": [("oulipoly-products-ux", "cux-spec-recovery", "/content/closes_when", "ux-specification")],
+                },
+                resolve_entry=resolve_entry,
+                now_iso=now_iso,
+                extensions={
+                    "hypergraph_id": "P_UX_Ergonomics",
+                    "ux_ergonomics_graph": ux_ergonomics_graph,
+                    "research_studies": ["study-wave750a-interactive-communication-ux-20261227"],
+                    "triad_channels": list(TRIAD_CHANNELS),
+                },
+                qualifiers={"hypergraph": "P_UX_Ergonomics", "wave": "Wave-750A", "schema": "products-ux-ergonomics-graph/1"},
+            ),
+        ],
+        qualifiers={"hypergraph": "P_UX_Ergonomics", "wave": "Wave-750A"},
     )
 
     # 6. Option-B Cross-Domain Links: H_Code, Presentation, Communication, Business (zero foreign writes)
@@ -1418,6 +1952,13 @@ def materialize_products_hypergraph(
 
     now = now_iso or datetime.now(timezone.utc).isoformat()
     registry, reg_digest = _ensure_registry(store, namespace)
+    if hasattr(inc, "ensure_catalog_indexes"):
+        try:
+            inc.ensure_catalog_indexes(store, namespace, CATALOG_INDEX_SPECS)
+        except Exception:
+            # Mock/in-memory stores or read-only catalog views may omit collection endpoints;
+            # live Membus registration is verified separately in verify_discoverability.
+            pass
 
     # Cache source record lookups so every owner reads a consistent edition view.
     cache: dict[tuple[str, str], Any] = {}
@@ -1690,8 +2231,37 @@ def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
     require(set(standup.get("triad_channels") or ()) == set(TRIAD_CHANNELS), "missing triad channels")
 
     graphs = standup.get("graphs") or {}
-    for gname in ("P_Journey", "P_Surface", "P_Release", "P_Trajectory_Discovery"):
+    expected_graphs = (
+        "P_Journey",
+        "P_Promise_Obligation",
+        "P_Surface",
+        "P_Release",
+        "P_Trajectory_Discovery",
+        "P_UX_Ergonomics",
+    )
+    for gname in expected_graphs:
         require(gname in graphs, f"missing graph declaration {gname}")
+
+    # Verify all declared standalone Draft 2020-12 schema files exist and validate cleanly.
+    root = domain_path.resolve().parent
+    checked_schemas: set[str] = set()
+    for gname, gspec in graphs.items():
+        paths = list(gspec.get("schema_paths") or ())
+        if gspec.get("schema_path"):
+            paths.append(gspec["schema_path"])
+        require(paths, f"{gname} missing schema_path declaration")
+        for rel in paths:
+            schema_file = root / rel
+            require(schema_file.is_file(), f"missing schema file {rel}")
+            schema_doc = strict_json_loads(schema_file.read_bytes(), label=rel)
+            require(
+                schema_doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema",
+                f"{rel} missing Draft 2020-12 $schema declaration",
+            )
+            checked_schemas.add(rel)
+
+    ingestion_targets = standup.get("semantic_ingestion_targets") or {}
+    require(len(ingestion_targets) >= 6, "incomplete semantic_ingestion_targets")
 
     # Verify live inventory and watermark in Membus.
     batch_req = [
@@ -1735,6 +2305,7 @@ def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
 
     stub_hits: list[str] = []
     forbidden_hits: list[str] = []
+    wired_journeys: set[tuple[str, str]] = set()
     total_groups = 0
     total_slots = 0
     for row, reply in zip(inv, owner_res, strict=True):
@@ -1747,9 +2318,14 @@ def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
                 stub_hits.append(f"{row[1]}:{pin.get('locator')}")
             if is_forbidden_basis_target(pin.get("id", "")):
                 forbidden_hits.append(f"{row[1]}:{pin.get('id')}")
+            target_pair = (pin.get("namespace"), pin.get("id"))
+            if target_pair in LIVE_JOURNEY_GRAPH_TARGETS:
+                wired_journeys.add(target_pair)
 
     require(not stub_hits, f"stub locators found: {stub_hits[:5]}")
     require(not forbidden_hits, f"forbidden targets found: {forbidden_hits[:5]}")
+    missing_journeys = sorted(set(LIVE_JOURNEY_GRAPH_TARGETS) - wired_journeys)
+    require(not missing_journeys, f"unwired live products-journey-graph/1 records: {missing_journeys}")
 
     # Check READY watermark.
     wm_raw = subprocess.run(
@@ -1771,6 +2347,9 @@ def verify_discoverability(domain_path: Path, origin: str) -> dict[str, Any]:
         "discoverable": True,
         "format": STANDUP_FORMAT,
         "declared_graphs": sorted(graphs.keys()),
+        "draft_2020_12_schemas": sorted(checked_schemas),
+        "semantic_ingestion_targets": sorted(ingestion_targets.keys()),
+        "wired_live_journey_records": sorted(f"{ns}:{rid}" for ns, rid in wired_journeys),
         "live_inventory_owners": len(inv),
         "inventory_version": inv_ver,
         "intent_version": intent_ver,

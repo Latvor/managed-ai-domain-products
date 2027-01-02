@@ -103,8 +103,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for capability-release-unit/1.",
       "exposure": "available",
-      "bytes": 8707,
-      "sha256": "d4f9bfc91d8497b5a5ece65975b10ae6e06fc5511442799fff90619e043cacdb"
+      "bytes": 8768,
+      "sha256": "b42d40424163fd16fb64d2e8051f6949d06d3ac9b0963c9bba1236f65d6f0468"
     },
     {
       "id": "products/schemas/capability-release-input.json",
@@ -113,8 +113,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for capability-release-input/1.",
       "exposure": "available",
-      "bytes": 8821,
-      "sha256": "fd30bda45d53bb3f8a6e0cf6652f13e9b8703d5859cdc33396df120b5b8cf736"
+      "bytes": 8882,
+      "sha256": "19bfcc9948b3c279d5cc28c3f08e7793df64b94836b77e7c2f6c169abe6af8b4"
     },
     {
       "id": "products/practices/sensor-discovery-and-orthogonal-basis.md",
@@ -133,8 +133,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-sensor-binding/1.",
       "exposure": "available",
-      "bytes": 4168,
-      "sha256": "4d2e797770610265334f88a0407ef2df3018eb252cedf816b0a23d19cfa944bc"
+      "bytes": 4229,
+      "sha256": "91ea42195eb1ad51f6cbc605cbc9d02435faf6c3814b45e0e37daa49208fa578"
     },
     {
       "id": "products/practices/continuous-journey-probing-and-cost-profiling.md",
@@ -153,8 +153,8 @@
       "kind": "schema",
       "summary": "Closed wire schema for products-journey-graph/1.",
       "exposure": "available",
-      "bytes": 15036,
-      "sha256": "b7e1e15cbbf9a9e877a627037ec4f32fceea727b84d0373dfdd8770a3bdca267"
+      "bytes": 15097,
+      "sha256": "28fb656a6e1c57ed5c8cce0dbdddbc204cbb7278beafe43b1b3efe32d65b1208"
     },
     {
       "id": "products/schemas/products-assertion.json",
@@ -171,10 +171,50 @@
       "path": "products-graph-standup.json",
       "title": "Products Hypergraph Standup Declaration",
       "kind": "document",
-      "summary": "Discoverable k-ary Products and Products-UX hypergraph standup contract declaring P_Journey, P_Surface, P_Release, P_Trajectory_Discovery, Option-B cross-domain links, anti-stub locator guards, and live defect targets.",
+      "summary": "Discoverable k-ary Products and Products-UX hypergraph standup contract declaring P_Journey, P_Promise_Obligation, P_Surface, P_Release, P_Trajectory_Discovery, and P_UX_Ergonomics with Draft 2020-12 schemas, Membus catalog indexes, wired live products-journey-graph/1 records, governed semantic ingestion targets, Option-B cross-domain links, anti-stub guards, and live defect targets.",
       "exposure": "available",
-      "bytes": 7312,
-      "sha256": "8a7ebabf42f130a4c0979c96f5030feed6bf2e6fa29cf825aede1f9ac6580b61"
+      "bytes": 16132,
+      "sha256": "e5a08c3088bf513a984b52457ff9850cb1f67f25c43e3270f103f1d506f2a72c"
+    },
+    {
+      "id": "products/schemas/products-surface-fiber-graph.json",
+      "path": "schemas/products-surface-fiber-graph.json",
+      "title": "Products Surface, Affordance, and Tier-1 Contextual Fibers Hypergraph",
+      "kind": "schema",
+      "summary": "Closed Draft 2020-12 wire schema for products-surface-fiber-graph/1 (P_Surface contextual fibers pi_c(H), independent Products vs Communication verdicts, Things Shown attribution, situated design relations, and deterministic scoped sheaf checks).",
+      "exposure": "available",
+      "bytes": 5466,
+      "sha256": "3b17743b70beea1c65d038efd4ddf26c5ef1863190ace394117dfa4419ec3c61"
+    },
+    {
+      "id": "products/schemas/products-promise-obligation-graph.json",
+      "path": "schemas/products-promise-obligation-graph.json",
+      "title": "Products Promise, Capability-Scope, and Surface-Obligation Hypergraph",
+      "kind": "schema",
+      "summary": "Closed Draft 2020-12 wire schema for products-promise-obligation-graph/1 (P_Promise_Obligation product promises, capability scopes, Wave-392A agency remit, Wave-339A availability/disclosure obligations, and cross-domain joins).",
+      "exposure": "available",
+      "bytes": 5889,
+      "sha256": "a204da8ae7066e93fdeb6569d0ab89058e86f40b8f1e3065d0063c3478ea55a0"
+    },
+    {
+      "id": "products/schemas/products-trajectory-signal-discovery.json",
+      "path": "schemas/products-trajectory-signal-discovery.json",
+      "title": "Products Trajectory Signal-Discovery Model Hypergraph",
+      "kind": "schema",
+      "summary": "Closed Draft 2020-12 wire schema for products-trajectory-signal-discovery/1 (Wave-758A trajectory signal pipeline, cost channels, outcome families, and effective successful-route breadth B_success).",
+      "exposure": "available",
+      "bytes": 6365,
+      "sha256": "7e53e1454f24c602bddbc55b6e11f8bd6fe5f821e12e53e8d02ff844095e720f"
+    },
+    {
+      "id": "products/schemas/products-ux-ergonomics-graph.json",
+      "path": "schemas/products-ux-ergonomics-graph.json",
+      "title": "Products-UX Interaction Grammar, Accessibility, and Ergonomics Semantic Hypergraph",
+      "kind": "schema",
+      "summary": "Closed Draft 2020-12 wire schema for products-ux-ergonomics-graph/1 (P_UX_Ergonomics interaction surfaces, spatial continuity, accessibility/ergonomic checks, defect targets, and Wave-750A anti-collapse guards).",
+      "exposure": "available",
+      "bytes": 5719,
+      "sha256": "7a3a4318914ff3559bd813216ee7b6e83ce98a15da7b73c32f8252ee53a5a479"
     }
   ]
 }

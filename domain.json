@@ -10,11 +10,11 @@
   "requires_domains": [],
   "catalogue": {
     "path": "catalogue.json",
-    "sha256": "5249f590477b675e32ecf883f24f6ce537f56f564d71ec41a4ce8df678340469"
+    "sha256": "a7ac390b00773549553eb342e2292d958f006f6a0e8524688fe4b01fec7bc03b"
   },
   "binding": {
     "path": "bindings/binding.json",
-    "sha256": "03b40477a12cbad457de4ae85eb95a1f704f1d89ba8e8852e4c24aa6d8a925f1"
+    "sha256": "bbdc6f2cc1501a9ee15d5096f1ff5897bc30ffe1c25ef03dc7f174f2fe5bd123"
   },
   "entry_sources": [
     "products/README.md",
@@ -3010,6 +3010,7 @@
       }
     },
     "capability-release-unit": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "capability-release-unit/1",
       "title": "Capability Release Unit",
       "type": "object",
@@ -3428,6 +3429,7 @@
       }
     },
     "capability-release-input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "capability-release-input/1",
       "title": "Capability Release Input",
       "type": "object",
@@ -4078,6 +4080,7 @@
       }
     },
     "products-sensor-binding": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "products-sensor-binding/1",
       "title": "Products Sensor Binding",
       "description": "Products observation channels with bounded batch sizes and Tier 1 semantic resolution.",
@@ -4258,6 +4261,7 @@
       }
     },
     "products-journey-graph": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "products-journey-graph/1",
       "title": "Products Structural User-Journey Graph and Compounding-Cost Input",
       "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, Study 11 workload_mode and distribution_envelope annotations, growth-bounds/1 node metadata, and Mechanism A 3-Way Triad bindings.",
@@ -5406,6 +5410,957 @@
         "groups"
       ],
       "type": "object"
+    },
+    "products-surface-fiber-graph": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "products-surface-fiber-graph/1",
+      "title": "Products Surface, Affordance, and Tier-1 Contextual Fibers Hypergraph",
+      "description": "Closed Draft 2020-12 schema for P_Surface contextual fibers pi_c(H): preserves independent Products behavior verdicts and Communication encounter verdicts (Wave-767A), Things Shown attribution (Wave-316A), shared-capacity promises (Wave-411A), situated judgment relations (Wave-434A), and deterministic scoped sheaf elimination checks (Wave-804A/811A).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "graph_id",
+        "fiber_operator",
+        "edition_ref",
+        "triad_channels",
+        "fibers",
+        "design_relations"
+      ],
+      "$defs": {
+        "non_empty": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "shown_element": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "element_id",
+            "real_or_illustrative",
+            "source_ref",
+            "proof_kind"
+          ],
+          "properties": {
+            "element_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "real_or_illustrative": {
+              "type": "string",
+              "enum": [
+                "real-product",
+                "illustrative",
+                "recorded-action",
+                "specimen"
+              ]
+            },
+            "source_ref": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "proof_kind": {
+              "type": "string",
+              "enum": [
+                "operational-evidence",
+                "product-capture",
+                "diagram",
+                "words-only"
+              ]
+            }
+          }
+        },
+        "sheaf_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "restriction_maps",
+            "obstruction_status"
+          ],
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": [
+                "scoped_deterministic_elimination",
+                "scoped_set_difference_and_parity"
+              ]
+            },
+            "restriction_maps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/non_empty"
+              }
+            },
+            "obstruction_status": {
+              "type": "string",
+              "enum": [
+                "clear",
+                "obstructed",
+                "unmeasured"
+              ]
+            }
+          }
+        },
+        "contextual_fiber": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fiber_id",
+            "surface_route",
+            "surface_kind",
+            "audiences",
+            "shown_elements",
+            "shared_capacity_constraints",
+            "products_verdict_scope",
+            "communication_verdict_scope",
+            "verdicts_independent",
+            "sheaf_check"
+          ],
+          "properties": {
+            "fiber_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "surface_route": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "surface_kind": {
+              "type": "string",
+              "enum": [
+                "web",
+                "dashboard",
+                "workspace",
+                "landing",
+                "cli",
+                "api",
+                "mobile"
+              ]
+            },
+            "audiences": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/non_empty"
+              }
+            },
+            "shown_elements": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/shown_element"
+              }
+            },
+            "shared_capacity_constraints": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/non_empty"
+              }
+            },
+            "products_verdict_scope": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "communication_verdict_scope": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "verdicts_independent": {
+              "type": "boolean",
+              "const": true
+            },
+            "sheaf_check": {
+              "$ref": "#/$defs/sheaf_check"
+            }
+          }
+        },
+        "design_relation_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relation_id",
+            "namespace",
+            "record_id",
+            "rule"
+          ],
+          "properties": {
+            "relation_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "namespace": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "record_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "rule": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        }
+      },
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-surface-fiber-graph/1"
+        },
+        "graph_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "fiber_operator": {
+          "type": "string",
+          "const": "pi_c(H)"
+        },
+        "edition_ref": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "triad_channels": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "C_journey",
+              "C_graph",
+              "C_fidelity"
+            ]
+          }
+        },
+        "fibers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/contextual_fiber"
+          }
+        },
+        "design_relations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/design_relation_ref"
+          }
+        }
+      }
+    },
+    "products-promise-obligation-graph": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "products-promise-obligation-graph/1",
+      "title": "Products Promise, Capability-Scope, and Surface-Obligation Hypergraph",
+      "description": "Closed Draft 2020-12 schema for P_Promise_Obligation: binds product identity, capability scope, agency remit (Wave-392A), availability/disclosure boundaries (Wave-339A), surface obligations, acceptance criteria, and read-only cross-domain joins to Business G_Domain, H_Code, and Communication.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "graph_id",
+        "product",
+        "namespace",
+        "edition_ref",
+        "triad_channels",
+        "promises",
+        "surface_obligations",
+        "cross_domain_joins"
+      ],
+      "$defs": {
+        "non_empty": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "agency_remit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "user_choice",
+            "ai_remit",
+            "outcome_authority"
+          ],
+          "properties": {
+            "user_choice": {
+              "type": "string",
+              "enum": [
+                "reserved",
+                "none",
+                "shared"
+              ]
+            },
+            "ai_remit": {
+              "type": "string",
+              "enum": [
+                "recommend",
+                "act",
+                "draft"
+              ]
+            },
+            "outcome_authority": {
+              "type": "string",
+              "enum": [
+                "user",
+                "ai",
+                "joint"
+              ]
+            }
+          }
+        },
+        "product_promise": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "promise_id",
+            "capability_id",
+            "beneficiary",
+            "need",
+            "authority",
+            "scope",
+            "limits",
+            "modality",
+            "agency_remit",
+            "promised_outcome",
+            "acceptance_criterion"
+          ],
+          "properties": {
+            "promise_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "capability_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "beneficiary": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "need": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "authority": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "scope": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "limits": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "modality": {
+              "type": "string",
+              "enum": [
+                "required",
+                "permitted",
+                "prohibited",
+                "declared",
+                "possible",
+                "observed"
+              ]
+            },
+            "agency_remit": {
+              "$ref": "#/$defs/agency_remit"
+            },
+            "promised_outcome": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "acceptance_criterion": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "business_policy_ref": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/non_empty"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "surface_obligation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "obligation_id",
+            "promise_id",
+            "surface_route",
+            "disclosure_required",
+            "availability_state",
+            "owner_role",
+            "reopen_trigger",
+            "standing",
+            "evidence_records"
+          ],
+          "properties": {
+            "obligation_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "promise_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "surface_route": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "disclosure_required": {
+              "type": "boolean"
+            },
+            "availability_state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "not-open-yet",
+                "retired"
+              ]
+            },
+            "owner_role": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "reopen_trigger": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "standing": {
+              "type": "string",
+              "enum": [
+                "met",
+                "unmet",
+                "hold",
+                "open"
+              ]
+            },
+            "evidence_records": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/non_empty"
+              }
+            }
+          }
+        }
+      },
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-promise-obligation-graph/1"
+        },
+        "graph_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "product": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "namespace": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "edition_ref": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "triad_channels": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "C_journey",
+              "C_graph",
+              "C_fidelity"
+            ]
+          }
+        },
+        "promises": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/product_promise"
+          }
+        },
+        "surface_obligations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/surface_obligation"
+          }
+        },
+        "cross_domain_joins": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "business_g_domain",
+            "code_h_code",
+            "communication_verdict_boundary"
+          ],
+          "properties": {
+            "business_g_domain": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "code_h_code": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "communication_verdict_boundary": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        }
+      }
+    },
+    "products-trajectory-signal-discovery": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "products-trajectory-signal-discovery/1",
+      "title": "Products Trajectory Signal-Discovery Model Hypergraph",
+      "description": "Closed Draft 2020-12 schema for Wave-758A Trajectory Signal-Discovery Model Graph: conditional trajectory distribution, 7-stage signal pipeline, 6 signal cost channels, 4 outcome families, effective successful-route breadth B_success, and measured discoverability anchors.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "research_basis",
+        "signal_pipeline",
+        "signal_cost_channels",
+        "outcome_families",
+        "triad_channels",
+        "empirical_anchors"
+      ],
+      "$defs": {
+        "non_empty": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-trajectory-signal-discovery/1"
+        },
+        "research_basis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wave",
+            "record",
+            "model_equation",
+            "breadth_equation"
+          ],
+          "properties": {
+            "wave": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "record": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "model_equation": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "breadth_equation": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        },
+        "signal_pipeline": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "string",
+            "enum": [
+              "available",
+              "encountered",
+              "noticed",
+              "decoded",
+              "connected",
+              "relied_upon",
+              "tested_by_consequence"
+            ]
+          }
+        },
+        "signal_cost_channels": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "enum": [
+              "exposure_and_navigation_cost",
+              "perceptual_difficulty",
+              "decoding_and_prerequisite_knowledge",
+              "joining_to_related_evidence",
+              "verification_effort_and_confidence",
+              "opportunity_cost_of_route"
+            ]
+          }
+        },
+        "outcome_families": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "desired_conclusion",
+            "competing_conclusion",
+            "unexpected_conclusion",
+            "chasm"
+          ],
+          "properties": {
+            "desired_conclusion": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "competing_conclusion": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "unexpected_conclusion": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "chasm": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        },
+        "triad_channels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "C_journey",
+              "C_graph",
+              "C_fidelity"
+            ]
+          }
+        },
+        "empirical_anchors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wave372a_roads",
+            "note_says_done",
+            "latvor_and_ux_discoverability"
+          ],
+          "properties": {
+            "wave372a_roads": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "unillustrated_complete_answers",
+                "unillustrated_successful_routes",
+                "unillustrated_b_success",
+                "illustrated_complete_answers",
+                "illustrated_successful_routes",
+                "illustrated_b_success",
+                "discoverability_bottleneck"
+              ],
+              "properties": {
+                "unillustrated_complete_answers": {
+                  "$ref": "#/$defs/non_empty"
+                },
+                "unillustrated_successful_routes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unillustrated_b_success": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "illustrated_complete_answers": {
+                  "$ref": "#/$defs/non_empty"
+                },
+                "illustrated_successful_routes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "illustrated_b_success": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "discoverability_bottleneck": {
+                  "$ref": "#/$defs/non_empty"
+                }
+              }
+            },
+            "note_says_done": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "spontaneous_cost_recognition_round_h",
+                "spontaneous_cost_recognition_round_i",
+                "directed_recovery_both_rounds",
+                "reading_complaints_shift"
+              ],
+              "properties": {
+                "spontaneous_cost_recognition_round_h": {
+                  "$ref": "#/$defs/non_empty"
+                },
+                "spontaneous_cost_recognition_round_i": {
+                  "$ref": "#/$defs/non_empty"
+                },
+                "directed_recovery_both_rounds": {
+                  "$ref": "#/$defs/non_empty"
+                },
+                "reading_complaints_shift": {
+                  "$ref": "#/$defs/non_empty"
+                }
+              }
+            },
+            "latvor_and_ux_discoverability": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "latvor_open_rows",
+                "ux_unsettled_forecasts",
+                "ux_unmet_conditions",
+                "studies_unmet_conditions",
+                "studies_count"
+              ],
+              "properties": {
+                "latvor_open_rows": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/non_empty"
+                  }
+                },
+                "ux_unsettled_forecasts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ux_unmet_conditions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "studies_unmet_conditions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "studies_count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "products-ux-ergonomics-graph": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "products-ux-ergonomics-graph/1",
+      "title": "Products-UX Interaction Grammar, Accessibility, and Ergonomics Semantic Hypergraph",
+      "description": "Closed Draft 2020-12 schema for P_UX_Ergonomics grounded in Wave-750A (interactive communication & UX anti-collapse guards), Wave-392A (unfamiliar-reader clarity), Wave-450A/463A (design hypergraph), and live oulipoly-products-ux interaction, accessibility, spatial continuity, and ergonomic defect bindings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "graph_id",
+        "namespace",
+        "edition_ref",
+        "triad_channels",
+        "wave750a_anti_collapse_guards",
+        "interaction_surfaces",
+        "ergonomic_defects"
+      ],
+      "$defs": {
+        "non_empty": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "check_state": {
+          "type": "string",
+          "enum": [
+            "met",
+            "unmet",
+            "unmeasured",
+            "blocked"
+          ]
+        },
+        "ergonomic_checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keyboard_navigation",
+            "screen_reader_by_ear",
+            "touch_target_floor",
+            "boundary_contrast",
+            "newcomer_clarity",
+            "partial_stop_wording"
+          ],
+          "properties": {
+            "keyboard_navigation": {
+              "$ref": "#/$defs/check_state"
+            },
+            "screen_reader_by_ear": {
+              "$ref": "#/$defs/check_state"
+            },
+            "touch_target_floor": {
+              "$ref": "#/$defs/check_state"
+            },
+            "boundary_contrast": {
+              "$ref": "#/$defs/check_state"
+            },
+            "newcomer_clarity": {
+              "$ref": "#/$defs/check_state"
+            },
+            "partial_stop_wording": {
+              "$ref": "#/$defs/check_state"
+            }
+          }
+        },
+        "interaction_surface": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "surface_id",
+            "route",
+            "space_model",
+            "spatial_continuity_invariant",
+            "intent_target_contract",
+            "edge_epistemics_preserved",
+            "ergonomic_checks"
+          ],
+          "properties": {
+            "surface_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "route": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "space_model": {
+              "type": "string",
+              "enum": [
+                "three-space-canvas",
+                "console-shell",
+                "landing-public",
+                "funnel-checkout",
+                "fleet-supervision"
+              ]
+            },
+            "spatial_continuity_invariant": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "intent_target_contract": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "edge_epistemics_preserved": {
+              "type": "boolean"
+            },
+            "ergonomic_checks": {
+              "$ref": "#/$defs/ergonomic_checks"
+            }
+          }
+        },
+        "ergonomic_defect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "defect_id",
+            "source_record",
+            "category",
+            "severity",
+            "standing",
+            "closes_when"
+          ],
+          "properties": {
+            "defect_id": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "source_record": {
+              "$ref": "#/$defs/non_empty"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "accessibility",
+                "spatial_continuity",
+                "intent_targeting",
+                "interaction_grammar",
+                "forecast_settlement",
+                "holderless_duty",
+                "mobile_navigation",
+                "visual_contrast"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "standing": {
+              "type": "string",
+              "enum": [
+                "open",
+                "blocked",
+                "unmet",
+                "closed"
+              ]
+            },
+            "closes_when": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        }
+      },
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "products-ux-ergonomics-graph/1"
+        },
+        "graph_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "namespace": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "edition_ref": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "triad_channels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "C_journey",
+              "C_graph",
+              "C_fidelity"
+            ]
+          }
+        },
+        "wave750a_anti_collapse_guards": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "preserves_design_judgment_kind",
+            "preserves_typed_edges",
+            "forbids_static_proxy_substitution",
+            "research_record"
+          ],
+          "properties": {
+            "preserves_design_judgment_kind": {
+              "type": "boolean",
+              "const": true
+            },
+            "preserves_typed_edges": {
+              "type": "boolean",
+              "const": true
+            },
+            "forbids_static_proxy_substitution": {
+              "type": "boolean",
+              "const": true
+            },
+            "research_record": {
+              "$ref": "#/$defs/non_empty"
+            }
+          }
+        },
+        "interaction_surfaces": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/interaction_surface"
+          }
+        },
+        "ergonomic_defects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ergonomic_defect"
+          }
+        }
+      }
     }
   }
 }

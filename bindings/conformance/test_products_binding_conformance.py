@@ -556,15 +556,7 @@ def check_integration(flow, ports):
         joint, = route["obligations"]
         assert [p["id"] for p in joint["participants"]] == route["projection"]
         for member, role in zip(joint["participants"], ("publish", "evidence"), strict=True):
-            # Existing graph routes bind only the original claim branch.
-            native = dict(ports[role])
-            if role == "publish":
-                assert native["targets"][-1:] == ["products-assertion"]
-                native["targets"] = native["targets"][:-1]
-            else:
-                assert native["predicates"][1:] == list(PORTS["evidence"][0].PREDICATES[1:])
-                native["predicates"] = native["predicates"][:1]
-            raw = json.dumps(native, sort_keys=True, separators=(",", ":")).encode()
+            raw = json.dumps(ports[role], sort_keys=True, separators=(",", ":")).encode()
             assert member["role"] == role and member["value"] == hashlib.sha256(raw).hexdigest()
     for receiver in flow["receivers"]:
         source = receiver["route"].removesuffix("-to-products")

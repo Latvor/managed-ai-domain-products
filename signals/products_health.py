@@ -126,16 +126,23 @@ def route_health(sender, receiver, purpose, wake):
         return invalid
     pub, proof = joint[0]["participants"]
     ports = sender["ports"]
-    if sender.get("edition") == f"{src}-constituents-1":
-        # Existing peer routes still bind the pre-constituent sensor branches.
+    pub_expected = dict(id=purpose, role="publish", value=digest(ports["publish"]))
+    proof_expected = dict(id=members[1], role="evidence", value=digest(ports["evidence"]))
+    publication = pub == pub_expected
+    evidence_ok = proof == proof_expected
+    if (not (publication and evidence_ok)) and sender.get("edition") == f"{src}-constituents-1":
+        # Legacy pre-sync peer packs still bind the pre-constituent sensor branches.
         if src == "products":
             if (ports["publish"]["targets"] != [*publish.TARGETS.values(), "products-assertion"]
                     or ports["evidence"]["predicates"] != list(evidence.PREDICATES)):
                 return invalid
-            ports = dict(ports, publish=dict(ports["publish"], targets=list(publish.TARGETS.values())),
-                         evidence=dict(ports["evidence"], predicates=[evidence.PREDICATE]))
+            legacy_ports = dict(
+                ports,
+                publish=dict(ports["publish"], targets=list(publish.TARGETS.values())),
+                evidence=dict(ports["evidence"], predicates=[evidence.PREDICATE]),
+            )
         else:
-            ports = dict(
+            legacy_ports = dict(
                 ports,
                 publish=dict(
                     ports["publish"],
@@ -149,8 +156,8 @@ def route_health(sender, receiver, purpose, wake):
                     ],
                 ),
             )
-    publication = pub == dict(id=purpose, role="publish", value=digest(ports["publish"]))
-    evidence_ok = proof == dict(id=members[1], role="evidence", value=digest(ports["evidence"]))
+        publication = pub == dict(id=purpose, role="publish", value=digest(legacy_ports["publish"]))
+        evidence_ok = proof == dict(id=members[1], role="evidence", value=digest(legacy_ports["evidence"]))
     offered = (
         publication and evidence_ok and purpose in ports["publish"]["targets"]
         and emission["source"] == "prediction" and emission["outcome"] == "Clear"

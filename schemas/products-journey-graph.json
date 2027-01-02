@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "products-journey-graph/1",
   "title": "Products Structural User-Journey Graph and Compounding-Cost Input",
   "description": "Closed contract for directed user-journey graphs, high-frequency compounding action cost inputs, sibling flow comparisons, Study 11 workload_mode and distribution_envelope annotations, growth-bounds/1 node metadata, and Mechanism A 3-Way Triad bindings.",

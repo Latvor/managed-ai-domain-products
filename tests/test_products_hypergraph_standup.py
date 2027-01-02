@@ -22,11 +22,16 @@ from products_journey_profiler import TRIAD_CHANNELS, profile_journey_graph
 from products_occurrences import validate_products_payload
 from signals.products_b3_receiver import AuthenticatedProductsB3Receiver, NAMESPACE, SEMANTIC_INDEX
 from signals.products_hypergraph_standup import (
+    CATALOG_INDEX_SPECS,
+    LIVE_JOURNEY_GRAPH_TARGETS,
     STANDUP_CATALOGUE_ID,
     STANDUP_FORMAT,
     build_p_journey_documents,
+    build_promise_obligation_graph,
     build_standup_specs,
+    build_surface_fiber_graph,
     build_trajectory_discovery_model,
+    build_ux_ergonomics_graph,
     effective_route_breadth,
     load_standup_declaration,
     materialize_products_hypergraph,
@@ -74,10 +79,40 @@ def test_domain_json_declares_discoverable_products_hypergraphs():
     assert set(standup["triad_channels"]) == set(TRIAD_CHANNELS)
     assert set(standup["graphs"].keys()) == {
         "P_Journey",
+        "P_Promise_Obligation",
         "P_Surface",
         "P_Release",
         "P_Trajectory_Discovery",
+        "P_UX_Ergonomics",
     }
+    for gname, gspec in standup["graphs"].items():
+        assert gspec["schema_dialect"] == "https://json-schema.org/draft/2020-12/schema", gname
+        paths = list(gspec.get("schema_paths") or ())
+        if gspec.get("schema_path"):
+            paths.append(gspec["schema_path"])
+        assert paths, gname
+        for rel in paths:
+            schema_doc = json.loads((ROOT / rel).read_bytes().decode("utf-8"))
+            assert schema_doc["$schema"] == "https://json-schema.org/draft/2020-12/schema", rel
+
+    assert set(standup["semantic_ingestion_targets"].keys()) == {
+        "user-journey-ingestion",
+        "promise-capability-obligation-ingestion",
+        "surface-contextual-fiber-ingestion",
+        "capability-release-ingestion",
+        "trajectory-signal-discovery-ingestion",
+        "ux-ergonomics-ingestion",
+    }
+    assert set(standup["graphs"]["P_Journey"]["wired_live_journey_records"]) == {
+        f"{ns}:{rid}" for ns, rid in LIVE_JOURNEY_GRAPH_TARGETS
+    }
+    assert standup["catalog_indexes"] == list(CATALOG_INDEX_SPECS)
+
+    # Verify declared_indexes round-trips cleanly through managed-ai-domain-sdk build_domain_pack.
+    from managed_ai_domain_sdk.pack import build_domain_pack, declared_indexes_from_pack
+
+    packed = build_domain_pack(ROOT, "a" * 40)
+    assert declared_indexes_from_pack(packed) == list(CATALOG_INDEX_SPECS)
     assert set(standup["cross_domain_links"].keys()) == {
         "H_Code",
         "Presentation",
@@ -105,6 +140,7 @@ def test_p_journey_documents_and_wave758a_trajectory_model_validate():
         assert set(doc["triad_contract"]["channels"]) == set(TRIAD_CHANNELS)
 
     model = build_trajectory_discovery_model(**DEFECTS)
+    validate_products_payload("products-trajectory-signal-discovery", model)
     assert model["format"] == "products-trajectory-signal-discovery/1"
     assert len(model["signal_pipeline"]) == 7
     assert set(model["outcome_families"].keys()) == {
@@ -117,6 +153,21 @@ def test_p_journey_documents_and_wave758a_trajectory_model_validate():
     assert model["empirical_anchors"]["wave372a_roads"]["illustrated_b_success"] > (
         model["empirical_anchors"]["wave372a_roads"]["unillustrated_b_success"]
     )
+
+    # Validate the new Draft 2020-12 P_Surface, P_Promise_Obligation, and P_UX_Ergonomics builders.
+    edition_ref = "managed-ai-domain-products@" + ("a" * 40)
+    sf = build_surface_fiber_graph(edition_ref)
+    validate_products_payload("products-surface-fiber-graph", sf)
+    assert sf["fiber_operator"] == "pi_c(H)"
+    assert all(f["verdicts_independent"] is True for f in sf["fibers"])
+
+    po = build_promise_obligation_graph(edition_ref, DEFECTS["latvor_defect_summary"])
+    validate_products_payload("products-promise-obligation-graph", po)
+    assert len(po["promises"]) >= 2 and len(po["surface_obligations"]) >= 2
+
+    ux = build_ux_ergonomics_graph(edition_ref, DEFECTS["ux_defect_summary"])
+    validate_products_payload("products-ux-ergonomics-graph", ux)
+    assert ux["wave750a_anti_collapse_guards"]["forbids_static_proxy_substitution"] is True
 
 
 def test_trajectory_model_reports_the_defects_it_was_given():
@@ -222,8 +273,30 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
         seed("oulipoly-communication", "00-start-here", "front-page", {"in_short": "communication home"})
         seed("oulipoly-research-studies", "products-five-domains-c321cddc", "research-claim", {"decision": "attainable promised result", "defined": "P1-P4 incidence"})
         seed("oulipoly-research-studies", "study-wave758a-trajectory-signal-discovery-20261227", "research-study", {"wave": "Wave-758A", "key_findings": {"discoverability_gap": "0/38 vs 36/40"}})
+        seed("oulipoly-research-studies", "study-wave750a-interactive-communication-ux-20261227", "research-study", {"wave": "Wave-750A", "key_findings": {"design_judgment_misclassification": "101/101"}})
+        seed("oulipoly-research-studies", "study-wave392a-unfamiliar-reader-clarity-agency-benefit-20261224", "study", {"question": "does remit stay clear?", "answer": "keep advice vs delegation separate"})
         seed("oulipoly-research-studies", "study-wave767a-product-communication-20261227", "research-study", {"question": "fold?", "decision_rule": "preserve both", "recommendation": "Option B"})
         seed("oulipoly-research-studies", "study-wave804a-latvor-sheaf-20261227", "research-study", {"answer": "scoped deterministic checks", "decision": "retain source occurrences"})
+        seed("latvor-product", "surface-shared-workspace-canvas", "product-design-surface", {"title": "Shared Workspace three-space canvas", "summary": "three spaces", "route": "/workspace"})
+        seed("latvor-product", "cux-spec-closure-and-restriction", "ux-specification", {"states": ["open", "restricted"], "routes": ["/workspace"], "design_limits": ["no silent drop"]})
+        journey_sample = {
+            "format": "products-journey-graph/1",
+            "journey_id": "sample",
+            "entry_node": "n0",
+            "terminal_nodes": ["n5"],
+            "lens": "journey-continuity-recovery",
+            "triad_contract": {"channels": ["C_journey", "C_graph", "C_fidelity"], "mechanism": "A_direct_triad", "model_floor": "flash"},
+            "nodes": [{"id": f"n{i}", "kind": "step", "surface": "web", "daily_frequency": 1.0, "cognitive_decisions": 1, "clicks_or_switches": 1, "wait_ms": 100, "recovery_loop_cost": 0.0} for i in range(6)],
+            "edges": [{"source": "n0", "target": "n1", "kind": "error"}, {"source": "n1", "target": "n5", "kind": "recovery"}],
+        }
+        for ns, jid in LIVE_JOURNEY_GRAPH_TARGETS:
+            seed(ns, jid, "products-journey-graph", dict(journey_sample, journey_id=jid))
+        seed("oulipoly-products", "design-relation-a-pair-needs-its-third", "design-relation", {"in_short": "pair needs third"})
+        seed("oulipoly-products", "design-relation-owed-and-lost-on-the-way", "design-relation", {"beside_it": {"note": "reach acting maker"}})
+        seed("oulipoly-products", "design-relation-what-let-it-pass-and-what-held", "design-relation", {"by_what_was_changed": {"check": "independent check"}})
+        seed("oulipoly-products-ux", "funnel-journey-architecture", "cw-decision", {"bearing": "single plan catalog"})
+        seed("oulipoly-products-ux", "cux-spec-console-shell", "ux-specification", {"goal": "console shell", "acceptance": "verified"})
+        seed("oulipoly-products-ux", "cux-spec-recovery", "ux-specification", {"routes": ["/recovery"], "closes_when": "verified"})
         seed("latvor-product", "obligation-latvor-limit-stop-and-way-back-owner-return-20261225", "obligation", {
             "as_it_stands": {"says": "6 open"}, "title": "limit stop", "order": ["J1", "J2"],
             "has_to_keep_working": ["no words lost"], "rows": [{"id": "J1", "state": "open"}],
@@ -306,12 +379,12 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
             existing_clean_owner_ids=(),
             now_iso=NOW,
         )
-        assert result["owners_count"] == 13
+        assert result["owners_count"] == 18
         assert result["stub_locator_count"] == 0
         assert result["foreign_relation_count"] == 0
-        assert result["hyperedge_groups"] == 13
+        assert result["hyperedge_groups"] == 18
         assert result["projected_edges"] == result["hyperedge_slots"]
-        assert result["projected_edges"] > 100
+        assert result["projected_edges"] > 150
 
         # Verify AuthenticatedProductsB3Receiver reads back READY parity + currency with 0 forbidden hits!
         b3 = AuthenticatedProductsB3Receiver(origin, writer, root=ROOT)
@@ -320,6 +393,13 @@ def test_disposable_membus_full_hypergraph_standup_option_b_and_zero_stubs(tmp_p
         assert inc_state["parity_gaps"] == []
         assert inc_state["currency_gaps"] == []
         assert inc_state["forbidden_basis"] == []
-        assert len(inc_state["owners"]) == 13
+        assert len(inc_state["owners"]) == 18
+        wired_journeys = set()
+        for _key, (_ent, doc) in inc_state["owners"].items():
+            for pin in doc["basis"]:
+                pair = (pin["namespace"], pin["id"])
+                if pair in LIVE_JOURNEY_GRAPH_TARGETS:
+                    wired_journeys.add(pair)
+        assert wired_journeys == set(LIVE_JOURNEY_GRAPH_TARGETS)
         for pred in ("products.promises/1", "products.travels/1", "products.realizes/1", "products.qualifies/1"):
             assert len(inc_state["assertions_by_predicate"].get(pred) or ()) >= 1

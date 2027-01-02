@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "products-surface-fiber-graph/1",
+  "title": "Products Surface, Affordance, and Tier-1 Contextual Fibers Hypergraph",
+  "description": "Closed Draft 2020-12 schema for P_Surface contextual fibers pi_c(H): preserves independent Products behavior verdicts and Communication encounter verdicts (Wave-767A), Things Shown attribution (Wave-316A), shared-capacity promises (Wave-411A), situated judgment relations (Wave-434A), and deterministic scoped sheaf elimination checks (Wave-804A/811A).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "graph_id",
+    "fiber_operator",
+    "edition_ref",
+    "triad_channels",
+    "fibers",
+    "design_relations"
+  ],
+  "$defs": {
+    "non_empty": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "shown_element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "element_id",
+        "real_or_illustrative",
+        "source_ref",
+        "proof_kind"
+      ],
+      "properties": {
+        "element_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "real_or_illustrative": {
+          "type": "string",
+          "enum": [
+            "real-product",
+            "illustrative",
+            "recorded-action",
+            "specimen"
+          ]
+        },
+        "source_ref": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "proof_kind": {
+          "type": "string",
+          "enum": [
+            "operational-evidence",
+            "product-capture",
+            "diagram",
+            "words-only"
+          ]
+        }
+      }
+    },
+    "sheaf_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "restriction_maps",
+        "obstruction_status"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "scoped_deterministic_elimination",
+            "scoped_set_difference_and_parity"
+          ]
+        },
+        "restriction_maps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/non_empty"
+          }
+        },
+        "obstruction_status": {
+          "type": "string",
+          "enum": [
+            "clear",
+            "obstructed",
+            "unmeasured"
+          ]
+        }
+      }
+    },
+    "contextual_fiber": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fiber_id",
+        "surface_route",
+        "surface_kind",
+        "audiences",
+        "shown_elements",
+        "shared_capacity_constraints",
+        "products_verdict_scope",
+        "communication_verdict_scope",
+        "verdicts_independent",
+        "sheaf_check"
+      ],
+      "properties": {
+        "fiber_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "surface_route": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "surface_kind": {
+          "type": "string",
+          "enum": [
+            "web",
+            "dashboard",
+            "workspace",
+            "landing",
+            "cli",
+            "api",
+            "mobile"
+          ]
+        },
+        "audiences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/non_empty"
+          }
+        },
+        "shown_elements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/shown_element"
+          }
+        },
+        "shared_capacity_constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/non_empty"
+          }
+        },
+        "products_verdict_scope": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "communication_verdict_scope": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "verdicts_independent": {
+          "type": "boolean",
+          "const": true
+        },
+        "sheaf_check": {
+          "$ref": "#/$defs/sheaf_check"
+        }
+      }
+    },
+    "design_relation_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relation_id",
+        "namespace",
+        "record_id",
+        "rule"
+      ],
+      "properties": {
+        "relation_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "namespace": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "record_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "rule": {
+          "$ref": "#/$defs/non_empty"
+        }
+      }
+    }
+  },
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "products-surface-fiber-graph/1"
+    },
+    "graph_id": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "fiber_operator": {
+      "type": "string",
+      "const": "pi_c(H)"
+    },
+    "edition_ref": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "triad_channels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "C_journey",
+          "C_graph",
+          "C_fidelity"
+        ]
+      }
+    },
+    "fibers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/contextual_fiber"
+      }
+    },
+    "design_relations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/design_relation_ref"
+      }
+    }
+  }
+}

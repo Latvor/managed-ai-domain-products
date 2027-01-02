@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "products-promise-obligation-graph/1",
+  "title": "Products Promise, Capability-Scope, and Surface-Obligation Hypergraph",
+  "description": "Closed Draft 2020-12 schema for P_Promise_Obligation: binds product identity, capability scope, agency remit (Wave-392A), availability/disclosure boundaries (Wave-339A), surface obligations, acceptance criteria, and read-only cross-domain joins to Business G_Domain, H_Code, and Communication.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "graph_id",
+    "product",
+    "namespace",
+    "edition_ref",
+    "triad_channels",
+    "promises",
+    "surface_obligations",
+    "cross_domain_joins"
+  ],
+  "$defs": {
+    "non_empty": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "agency_remit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_choice",
+        "ai_remit",
+        "outcome_authority"
+      ],
+      "properties": {
+        "user_choice": {
+          "type": "string",
+          "enum": [
+            "reserved",
+            "none",
+            "shared"
+          ]
+        },
+        "ai_remit": {
+          "type": "string",
+          "enum": [
+            "recommend",
+            "act",
+            "draft"
+          ]
+        },
+        "outcome_authority": {
+          "type": "string",
+          "enum": [
+            "user",
+            "ai",
+            "joint"
+          ]
+        }
+      }
+    },
+    "product_promise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "promise_id",
+        "capability_id",
+        "beneficiary",
+        "need",
+        "authority",
+        "scope",
+        "limits",
+        "modality",
+        "agency_remit",
+        "promised_outcome",
+        "acceptance_criterion"
+      ],
+      "properties": {
+        "promise_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "capability_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "beneficiary": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "need": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "authority": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "scope": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "limits": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "modality": {
+          "type": "string",
+          "enum": [
+            "required",
+            "permitted",
+            "prohibited",
+            "declared",
+            "possible",
+            "observed"
+          ]
+        },
+        "agency_remit": {
+          "$ref": "#/$defs/agency_remit"
+        },
+        "promised_outcome": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "acceptance_criterion": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "business_policy_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/non_empty"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "surface_obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "obligation_id",
+        "promise_id",
+        "surface_route",
+        "disclosure_required",
+        "availability_state",
+        "owner_role",
+        "reopen_trigger",
+        "standing",
+        "evidence_records"
+      ],
+      "properties": {
+        "obligation_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "promise_id": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "surface_route": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "disclosure_required": {
+          "type": "boolean"
+        },
+        "availability_state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "limited",
+            "not-open-yet",
+            "retired"
+          ]
+        },
+        "owner_role": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "reopen_trigger": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "standing": {
+          "type": "string",
+          "enum": [
+            "met",
+            "unmet",
+            "hold",
+            "open"
+          ]
+        },
+        "evidence_records": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/non_empty"
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "products-promise-obligation-graph/1"
+    },
+    "graph_id": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "product": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "namespace": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "edition_ref": {
+      "$ref": "#/$defs/non_empty"
+    },
+    "triad_channels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "C_journey",
+          "C_graph",
+          "C_fidelity"
+        ]
+      }
+    },
+    "promises": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/product_promise"
+      }
+    },
+    "surface_obligations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/surface_obligation"
+      }
+    },
+    "cross_domain_joins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_g_domain",
+        "code_h_code",
+        "communication_verdict_boundary"
+      ],
+      "properties": {
+        "business_g_domain": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "code_h_code": {
+          "$ref": "#/$defs/non_empty"
+        },
+        "communication_verdict_boundary": {
+          "$ref": "#/$defs/non_empty"
+        }
+      }
+    }
+  }
+}

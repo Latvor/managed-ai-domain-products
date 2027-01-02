@@ -3,6 +3,14 @@
   "home_namespace": "repo-managed-ai-domain-products",
   "incidence_prefix": "products-incidence/v1/",
   "semantic_index_id": "managed-ai-footprint-v1-products-semantic",
+  "conditional_view_index_id": "managed-ai-footprint-v1-view-g-products",
+  "catalog_indexes": [
+    {
+      "index_id": "managed-ai-footprint-v1-products-semantic",
+      "kind": "Graph",
+      "description": "Products Step-3 semantic incidence hypergraph (products-qualification)"
+    }
+  ],
   "witness_record": "records/products-claim-health-v2",
   "materializer_module": "signals.products_hypergraph_standup",
   "health_module": "signals.products_health",
@@ -26,6 +34,7 @@
     "P_Journey": {
       "schema": "products-journey-graph/1",
       "schema_path": "schemas/products-journey-graph.json",
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
       "predicate_families": [
         "products.travels/1"
       ],
@@ -34,16 +43,49 @@
         "C_graph",
         "C_fidelity"
       ],
+      "wired_live_journey_records": [
+        "latvor-product:journey-latvor-coming-back",
+        "latvor-product:journey-latvor-something-owed",
+        "oulipoly-products:journey-latvor-coming-back",
+        "oulipoly-products:journey-latvor-something-owed",
+        "oulipoly-products:journey-visitor-latvor",
+        "oulipoly-products:journey-visitor-oulipoly-ai"
+      ],
       "owners": [
         "products-assertion-p-journey-latvor-limit-stop-v1",
+        "products-assertion-p-journey-latvor-coming-back-v1",
+        "products-assertion-p-journey-latvor-something-owed-v1",
+        "products-assertion-p-journey-visitor-entry-v1",
         "products-assertion-p-journey-ux-workspace-v1",
         "products-assertion-flagship-travels-v1",
         "products-assertion-ux-travels-v1"
       ],
-      "purpose": "Directed user-journey graphs with compounding-cost profiles, recovery loops, and open-defect route bindings."
+      "purpose": "Directed user-journey graphs with compounding-cost profiles, recovery loops, live products-journey-graph/1 wiring, and open-defect route bindings."
+    },
+    "P_Promise_Obligation": {
+      "schema": "products-promise-obligation-graph/1",
+      "schema_path": "schemas/products-promise-obligation-graph.json",
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+      "predicate_families": [
+        "products.promises/1"
+      ],
+      "channels": [
+        "C_journey",
+        "C_graph",
+        "C_fidelity"
+      ],
+      "owners": [
+        "products-assertion-p-promise-obligation-v1",
+        "products-assertion-oulipoly-products-promises-v1",
+        "products-assertion-ux-promises-v1",
+        "products-assertion-landing-promises-v1"
+      ],
+      "purpose": "Product promises, capability scopes, agency remit boundaries (Wave-392A), availability/disclosure obligations (Wave-339A), and Business G_Domain policy joins."
     },
     "P_Surface": {
-      "schema": "products-assertion/1",
+      "schema": "products-surface-fiber-graph/1",
+      "schema_path": "schemas/products-surface-fiber-graph.json",
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
       "fiber_operator": "pi_c(H)",
       "predicate_families": [
         "products.promises/1",
@@ -61,7 +103,7 @@
         "products-assertion-landing-promises-v1",
         "products-assertion-register-qualifies-v1"
       ],
-      "purpose": "Tier-1 contextual fibers preserving independent Products behavior verdicts and Communication encounter verdicts with deterministic scoped sheaf checks."
+      "purpose": "Tier-1 contextual fibers preserving independent Products behavior verdicts and Communication encounter verdicts (Wave-767A), Things Shown attribution (Wave-316A), situated judgment relations (Wave-434A), and deterministic scoped sheaf elimination checks (Wave-804A/811A)."
     },
     "P_Release": {
       "schemas": [
@@ -73,6 +115,7 @@
         "schemas/capability-release-unit.json",
         "schemas/capability-release-input.json"
       ],
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
       "predicate_families": [
         "products.realizes/1"
       ],
@@ -89,6 +132,8 @@
     },
     "P_Trajectory_Discovery": {
       "schema": "products-trajectory-signal-discovery/1",
+      "schema_path": "schemas/products-trajectory-signal-discovery.json",
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
       "predicate_families": [
         "products.travels/1",
         "products.qualifies/1"
@@ -116,7 +161,170 @@
       "owners": [
         "products-assertion-p-trajectory-signal-discovery-v1"
       ],
-      "purpose": "Conditional trajectory signal-discovery distribution, discoverability bottlenecks, and effective successful-route breadth B_success."
+      "purpose": "Conditional trajectory signal-discovery distribution, discoverability bottlenecks, and effective successful-route breadth B_success (Wave-758A)."
+    },
+    "P_UX_Ergonomics": {
+      "schema": "products-ux-ergonomics-graph/1",
+      "schema_path": "schemas/products-ux-ergonomics-graph.json",
+      "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+      "predicate_families": [
+        "products.travels/1",
+        "products.qualifies/1"
+      ],
+      "channels": [
+        "C_journey",
+        "C_graph",
+        "C_fidelity"
+      ],
+      "owners": [
+        "products-assertion-p-ux-ergonomics-v1",
+        "products-assertion-ux-travels-v1",
+        "products-assertion-ux-qualifies-v1"
+      ],
+      "purpose": "UX interaction grammar, accessibility (by-ear/by-keys/touch/contrast), spatial continuity, intent targeting, and Wave-750A anti-collapse guards over live oulipoly-products-ux records."
+    }
+  },
+  "semantic_ingestion_targets": {
+    "user-journey-ingestion": {
+      "hypergraph": "P_Journey",
+      "schema": "products-journey-graph/1",
+      "schema_path": "schemas/products-journey-graph.json",
+      "predicate_edition": "products.travels/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-journey-<slug>-v1",
+      "source_namespaces": [
+        "latvor-product",
+        "oulipoly-products",
+        "oulipoly-products-ux"
+      ],
+      "b3_signals": [
+        "b3-P2-B",
+        "b3-P2-C",
+        "b3-P2-J",
+        "b3-P2-V",
+        "b3-P2-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
+    },
+    "promise-capability-obligation-ingestion": {
+      "hypergraph": "P_Promise_Obligation",
+      "schema": "products-promise-obligation-graph/1",
+      "schema_path": "schemas/products-promise-obligation-graph.json",
+      "predicate_edition": "products.promises/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-promise-<slug>-v1",
+      "source_namespaces": [
+        "latvor-product",
+        "oulipoly-products",
+        "oulipoly-products-ux",
+        "latvor-business-operations"
+      ],
+      "b3_signals": [
+        "b3-P1-B",
+        "b3-P1-C",
+        "b3-P1-J",
+        "b3-P1-V",
+        "b3-P1-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
+    },
+    "surface-contextual-fiber-ingestion": {
+      "hypergraph": "P_Surface",
+      "schema": "products-surface-fiber-graph/1",
+      "schema_path": "schemas/products-surface-fiber-graph.json",
+      "predicate_edition": "products.promises/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-surface-<slug>-v1",
+      "source_namespaces": [
+        "latvor-product",
+        "oulipoly-products",
+        "oulipoly-products-ux",
+        "latvor-communication"
+      ],
+      "b3_signals": [
+        "b3-P1-B",
+        "b3-P4-B",
+        "b3-P4-C",
+        "b3-P4-J",
+        "b3-P4-V",
+        "b3-P4-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
+    },
+    "capability-release-ingestion": {
+      "hypergraph": "P_Release",
+      "schema": "capability-release-unit/1",
+      "schema_path": "schemas/capability-release-unit.json",
+      "predicate_edition": "products.realizes/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-release-<slug>-v1",
+      "source_namespaces": [
+        "latvor-product",
+        "oulipoly-products",
+        "repo-managed-ai-domain-products"
+      ],
+      "b3_signals": [
+        "b3-P3-B",
+        "b3-P3-C",
+        "b3-P3-J",
+        "b3-P3-V",
+        "b3-P3-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
+    },
+    "trajectory-signal-discovery-ingestion": {
+      "hypergraph": "P_Trajectory_Discovery",
+      "schema": "products-trajectory-signal-discovery/1",
+      "schema_path": "schemas/products-trajectory-signal-discovery.json",
+      "predicate_edition": "products.qualifies/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-trajectory-<slug>-v1",
+      "source_namespaces": [
+        "oulipoly-products-ux",
+        "latvor-product",
+        "oulipoly-study-*"
+      ],
+      "b3_signals": [
+        "b3-P4-B",
+        "b3-P4-C",
+        "b3-P4-J",
+        "b3-P4-V",
+        "b3-P4-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
+    },
+    "ux-ergonomics-ingestion": {
+      "hypergraph": "P_UX_Ergonomics",
+      "schema": "products-ux-ergonomics-graph/1",
+      "schema_path": "schemas/products-ux-ergonomics-graph.json",
+      "predicate_edition": "products.qualifies/1",
+      "owner_namespace": "repo-managed-ai-domain-products",
+      "owner_key_pattern": "records/products-assertion-p-ux-ergonomics-<slug>-v1",
+      "source_namespaces": [
+        "oulipoly-products-ux",
+        "latvor-product",
+        "oulipoly-products"
+      ],
+      "b3_signals": [
+        "b3-P4-B",
+        "b3-P4-C",
+        "b3-P4-J",
+        "b3-P4-V",
+        "b3-P4-T",
+        "b3-incidence-parity",
+        "b3-currency"
+      ],
+      "write_contract": "open_receiver('products','writer') -> products_incidence.Receiver.publish -> products-incidence/v1/ READY/DUAL"
     }
   },
   "cross_domain_links": {
@@ -158,14 +366,19 @@
       "primary_records": [
         "obligation-latvor-limit-stop-and-way-back-owner-return-20261225",
         "index-latvor-launch-order",
-        "observation-latvor-ing-2501-rows-behind-the-two-lists-on-todays-mains-20261227"
+        "observation-latvor-ing-2501-rows-behind-the-two-lists-on-todays-mains-20261227",
+        "journey-latvor-coming-back",
+        "journey-latvor-something-owed"
       ],
       "hypergraph_owners": [
         "products-assertion-p-journey-latvor-limit-stop-v1",
+        "products-assertion-p-journey-latvor-coming-back-v1",
+        "products-assertion-p-journey-latvor-something-owed-v1",
+        "products-assertion-p-promise-obligation-v1",
         "products-assertion-p-release-latvor-capability-units-v1",
         "products-assertion-latvor-operational-realizes-v1"
       ],
-      "target_defects": "open owner-return rows (J1-J5, J7) and launch-order remaining steps"
+      "target_defects": "open owner-return rows and launch-order remaining steps (measured live against obligation-latvor-limit-stop-and-way-back-owner-return-20261225 and index-latvor-launch-order)"
     },
     "oulipoly-products": {
       "namespace": "oulipoly-products",
@@ -174,13 +387,17 @@
         "open-duties-01-obligations-gaps-letters",
         "obligation-business-demand-intake-20261225",
         "obligation-demonstration-to-communication-20261225",
-        "obligation-dp3-development-and-semantic-return-20261225"
+        "obligation-dp3-development-and-semantic-return-20261225",
+        "journey-visitor-latvor",
+        "journey-visitor-oulipoly-ai"
       ],
       "hypergraph_owners": [
         "products-assertion-oulipoly-products-promises-v1",
+        "products-assertion-p-journey-visitor-entry-v1",
+        "products-assertion-p-promise-obligation-v1",
         "products-assertion-flagship-travels-v1"
       ],
-      "target_defects": "standing handoff duties and open-duties table reconciliation"
+      "target_defects": "standing handoff duties, open-duties table reconciliation, and visitor entry journeys"
     },
     "oulipoly-products-ux": {
       "namespace": "oulipoly-products-ux",
@@ -194,11 +411,12 @@
       ],
       "hypergraph_owners": [
         "products-assertion-p-journey-ux-workspace-v1",
+        "products-assertion-p-ux-ergonomics-v1",
         "products-assertion-ux-promises-v1",
         "products-assertion-ux-travels-v1",
         "products-assertion-ux-qualifies-v1"
       ],
-      "target_defects": "unmet signal conditions, unsettled forecasts, critical-blocked tasks, and holderless duties (measured live against graph-flow-signals and the health witness)"
+      "target_defects": "unmet signal conditions, unsettled forecasts, critical-blocked tasks, ergonomic/a11y defects, and holderless duties (measured live against graph-flow-signals and the health witness)"
     },
     "oulipoly-study-*": {
       "namespace_prefix": "oulipoly-study-",

@@ -591,5 +591,12 @@
       ]
     }
   },
+  "declared_indexes": [
+    {
+      "index_id": "managed-ai-footprint-v1-products-semantic",
+      "kind": "Graph",
+      "description": "Products Step-3 semantic incidence hypergraph (products-qualification)"
+    }
+  ],
   "conformance": "bindings/conformance/"
 }
